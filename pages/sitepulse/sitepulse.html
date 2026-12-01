@@ -3002,6 +3002,7 @@
         function stopMapSimulation() {
             mapVehicleSimulation.stop();
             document.getElementById('main-dashboard').classList.remove('map-simulation-clear-panels');
+            if (groundMap.visible) updateGroundMapAttribution();
             updateMapSimulationButton(false);
         }
         function mapSimulationFitOptions() {
@@ -3046,12 +3047,12 @@
             stopVehicleSimulation();
             resetGroundMapLocation();
             hideGroundMap.hidden = groundMapLayers.hidden = groundMapTools.hidden = false;
-            updateGroundMapAttribution();
             const { panelsHidden, ...fitOptions } = mapSimulationFitOptions();
             mapVehicleSimulation.start(groundMap.interactiveMap, fitOptions);
+            updateGroundMapAttribution();
             updateGroundMapLinks();
             updateMapSimulationButton(true);
-            showToast(`Simulating a direct demo route, not a road route.${panelsHidden ? ' Side panels are hidden until the simulation is stopped.' : ''}`, 'success');
+            showToast(`Following mapped roads. The vehicle stops about 567 m from the end pin; the dashed line shows the gap.${panelsHidden ? ' Side panels are hidden until the simulation is stopped.' : ''}`, 'success');
         });
 
         function updateGroundMapLinks() {
@@ -3067,6 +3068,9 @@
 
         function updateGroundMapAttribution() {
             mapAttribution.innerHTML = getMapLayer(groundMapLayer.value, groundMap.mode === 'overlay').attribution;
+            if (mapVehicleSimulation.visible) {
+                mapAttribution.innerHTML += ' | Route data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+            }
         }
 
         groundMapMode.addEventListener('change', () => {
