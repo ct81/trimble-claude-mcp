@@ -192,27 +192,29 @@ test('Explorer group labels select all descendant model elements, including thro
     assert.deepEqual(selected, [40, 41, 42], 'Search must not limit the contents selected for a group');
 });
 
-test('map simulation uses one play/stop toggle on the ground overlay', () => {
+test('map simulation switches to interactive ground map and uses one play/stop toggle', () => {
     const elements = Object.fromEntries(['btn-map-sim-play', 'map-sim-icon', 'map-sim-label']
         .map(id => [id, new Element()]));
-    const anchors = [], starts = [];
-    let running = false, available = true;
-    const target = { x: 25, z: 80, set(x, y, z) { Object.assign(this, { x, y, z }); } };
-    const groundMapLayer = { value: 'Satellite' }, hideGroundMap = { hidden: true };
+    const anchors = [], starts = [], map = {};
+    let running = false, available = true, visible = false, mode = 'overlay';
+    const target = { x: 25, z: 80 };
+    const groundMapLayer = { value: 'Satellite' }, groundMapMode = { value: 'overlay' }, hideGroundMap = { hidden: true };
     const context = vm.createContext({
         document: { getElementById: id => elements[id] },
         mapVehicleSimulation: {
             get running() { return running; },
-            start(focus) { running = true; starts.push(focus); },
+            start(map) { running = true; starts.push(map); },
             stop() { running = false; }
         },
         groundMap: {
-            show(anchor, layer) { anchors.push({ ...anchor, layer }); return available; },
-            fromLatLng(anchor) { return { x: anchor.x, z: anchor.z }; }
+            get visible() { return visible; },
+            get mode() { return mode; },
+            get interactiveMap() { return map; },
+            setMode(value) { mode = value; return true; },
+            show(anchor, layer) { anchors.push({ ...anchor, layer }); visible = available; return available; }
         },
-        controls: { target, update() {} },
-        camera: { position: { set() {} } }, groundY: -.15,
-        groundMapLayer, hideGroundMap, groundMapLayers: {}, groundMapTools: {},
+        controls: { target },
+        groundMapLayer, groundMapMode, hideGroundMap, groundMapLayers: {}, groundMapTools: {},
         stopVehicleSimulation() {}, resetGroundMapLocation() {},
         updateGroundMapAttribution() {}, updateGroundMapLinks() {}, showToast() {}
     });
@@ -220,20 +222,22 @@ test('map simulation uses one play/stop toggle on the ground overlay', () => {
     const end = page.indexOf('        function updateGroundMapLinks()', start);
     vm.runInContext(page.slice(start, end), context);
     elements['btn-map-sim-play'].listeners.click();
-    assert.deepEqual(anchors[0], { lat: 1.3521, lng: 103.8198, x: 25, z: 80, layer: 'Street' });
-    assert.equal(groundMapLayer.value, 'Street');
+    assert.deepEqual(anchors[0], { lat: 1.3521, lng: 103.8198, x: 25, z: 80, layer: 'Satellite' });
+    assert.equal(groundMapMode.value, 'interactive');
+    assert.equal(groundMapLayer.value, 'Satellite');
     assert.equal(hideGroundMap.hidden, false);
     assert.equal(running, true);
     assert.equal(elements['map-sim-icon'].textContent, '■');
     assert.equal(elements['map-sim-label'].textContent, 'Stop Map');
     assert.equal(elements['btn-map-sim-play'].getAttribute('aria-label'), 'Stop map vehicle simulation');
-    assert.equal(starts[0].x, 25);
+    assert.equal(starts[0], map);
     elements['btn-map-sim-play'].listeners.click();
     assert.equal(starts.length, 1, 'Clicking Stop must not restart the simulation');
     assert.equal(running, false);
     assert.equal(elements['map-sim-icon'].textContent, '▶');
     assert.equal(elements['map-sim-label'].textContent, 'Play Map');
     assert.equal(elements['btn-map-sim-play'].getAttribute('aria-label'), 'Play map vehicle simulation');
+    visible = false;
     available = false;
     elements['btn-map-sim-play'].listeners.click();
     assert.equal(starts.length, 1, 'Failed ground map initialization must not start a vehicle');

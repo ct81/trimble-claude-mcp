@@ -85,6 +85,12 @@
         }
         #interactive-ground-map[hidden] { display: none; }
         #canvas-container.interactive-ground-active { background: none; pointer-events: none; }
+        .map-simulation-vehicle {
+            font-size: 26px;
+            line-height: 32px;
+            text-align: center;
+            filter: drop-shadow(0 1px 2px #000);
+        }
 
         .ground-map-controls {
             position: absolute;
@@ -2540,6 +2546,7 @@
         import { IfcAPI, IFCPROJECT, IFCPRODUCT, IFCRELAGGREGATES, IFCRELNESTS, IFCRELCONTAINEDINSPATIALSTRUCTURE } from 'web-ifc';
         import { createGroundMap, getMapLayer } from './sitepulse-ground-map.js';
         import { createVehicleSimulation } from './sitepulse-vehicle.js';
+        import { createMapSimulation } from './sitepulse-map-simulation.js';
         import { buildExplorerTree } from './sitepulse-explorer.js';
 
         const container = document.getElementById('canvas-container');
@@ -2591,7 +2598,7 @@
         const groundY = gridHelper.position.y - 0.05;
         const groundMap = createGroundMap(THREE, scene, groundY, showToast, { camera, controls, container });
         const vehicleSimulation = createVehicleSimulation(THREE, scene, groundY);
-        const mapVehicleSimulation = createVehicleSimulation(THREE, scene, groundY);
+        const mapVehicleSimulation = createMapSimulation(globalThis.L);
 
         const selectionBoxes = new THREE.Group();
         scene.add(selectionBoxes);
@@ -2935,7 +2942,7 @@
             if (mode === 'single') { btnSingle.classList.add('active'); hintEl.innerText = 'Single selection — click any element'; }
             else if (mode === 'area') { btnArea.classList.add('active'); hintEl.innerText = 'Area selection — drag a rectangle across the canvas'; }
             else if (mode === 'assembly') { btnAssembly.classList.add('active'); hintEl.innerText = 'Assembly selection — click to select parent + all parts'; }
-            controls.enabled = (mode !== 'area');
+            controls.enabled = mode !== 'area' && !(groundMap.visible && groundMap.mode === 'interactive');
             areaSelectBox.style.display = 'none';
         }
         btnSingle.addEventListener('click', () => setSelectionMode('single'));
@@ -2996,21 +3003,23 @@
                 stopMapSimulation();
                 return;
             }
-            const anchor = { lat: 1.3521, lng: 103.8198, x: controls.target.x, z: controls.target.z };
-            if (!groundMap.show(anchor, 'Street')) return;
+            if (!groundMap.setMode('interactive')) {
+                groundMapMode.value = groundMap.mode;
+                return;
+            }
+            groundMapMode.value = 'interactive';
+            if (!groundMap.visible) {
+                const anchor = { lat: 1.3521, lng: 103.8198, x: controls.target.x, z: controls.target.z };
+                if (!groundMap.show(anchor, groundMapLayer.value)) return;
+            }
             stopVehicleSimulation();
             resetGroundMapLocation();
-            groundMapLayer.value = 'Street';
             hideGroundMap.hidden = groundMapLayers.hidden = groundMapTools.hidden = false;
             updateGroundMapAttribution();
-            const focus = groundMap.fromLatLng(anchor, controls.target);
-            controls.target.set(focus.x, groundY, focus.z);
-            camera.position.set(focus.x + 45, groundY + 45, focus.z + 45);
-            controls.update();
+            mapVehicleSimulation.start(groundMap.interactiveMap);
             updateGroundMapLinks();
-            mapVehicleSimulation.start(focus);
             updateMapSimulationButton(true);
-            showToast('Simulating a vehicle on the ground map near 1.3521, 103.8198 (demo loop, not a road route).', 'success');
+            showToast('Simulating a direct demo route between the pins; it does not follow roads.', 'success');
         });
 
         function updateGroundMapLinks() {
@@ -3029,6 +3038,7 @@
         }
 
         groundMapMode.addEventListener('change', () => {
+            if (groundMapMode.value !== groundMap.mode) stopMapSimulation();
             if (!groundMap.setMode(groundMapMode.value)) {
                 groundMapMode.value = groundMap.mode;
                 if (!groundMap.visible) {
@@ -3037,6 +3047,7 @@
                 }
                 return;
             }
+            if (groundMap.mode === 'overlay') controls.enabled = selectionMode !== 'area';
             if (groundMap.visible) {
                 updateGroundMapAttribution();
                 updateGroundMapLinks();
@@ -3046,8 +3057,8 @@
             e.preventDefault();
             const [lat, lng, x, z] = ['map-lat', 'map-lng', 'map-x', 'map-z']
                 .map(id => document.getElementById(id).valueAsNumber);
+            stopMapSimulation();
             if (groundMap.show({ lat, lng, x, z }, groundMapLayer.value)) {
-                stopMapSimulation();
                 stopVehicleSimulation();
                 resetGroundMapLocation();
                 hideGroundMap.hidden = groundMapLayers.hidden = groundMapTools.hidden = false;
@@ -3056,8 +3067,9 @@
             }
         });
         hideGroundMap.addEventListener('click', () => {
-            groundMap.hide();
             stopMapSimulation();
+            groundMap.hide();
+            controls.enabled = selectionMode !== 'area';
             stopVehicleSimulation();
             resetGroundMapLocation();
             hideGroundMap.hidden = groundMapLayers.hidden = groundMapTools.hidden = true;
@@ -5325,7 +5337,7 @@
             if (controls.enabled) controls.update();
             if (groundMap.update(camera)) updateGroundMapLinks();
             vehicleSimulation.update(time);
-            mapVehicleSimulation.update(time);
+            if (mapVehicleSimulation.update(time)) updateMapSimulationButton(false);
             renderer.render(scene, camera);
         }
         requestAnimationFrame(animate);

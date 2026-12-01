@@ -321,6 +321,7 @@ function createInteractiveGroundMap(groundY, showToast, { camera, controls, cont
     }
     return {
         show, hide, setLayer, update,
+        get map() { return map; },
         getLinks: focus => getMapLinks(placement.toLatLng(focus), map.getZoom()),
         fromLatLng: (point, focus) => placement.fromLatLng(point, focus)
     };
@@ -333,6 +334,7 @@ export function createGroundMap(THREE, scene, groundY, showToast, view) {
     return {
         get mode() { return mode; },
         get visible() { return active !== null; },
+        get interactiveMap() { return active === interactive ? interactive.map : null; },
         show(nextAnchor, nextLayer) {
             const target = mode === 'interactive' ? interactive : overlay;
             if (active) active.hide();
