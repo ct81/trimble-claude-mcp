@@ -298,7 +298,7 @@ test('Explorer group labels select all descendant model elements, including thro
 });
 
 test('map simulation switches to interactive ground map and uses one play/stop toggle', () => {
-    const elements = Object.fromEntries(['btn-map-sim-play', 'map-sim-icon', 'map-sim-label', 'main-dashboard', 'left-panel', 'right-panel']
+    const elements = Object.fromEntries(['btn-map-sim-play', 'map-sim-icon', 'main-dashboard', 'left-panel', 'right-panel']
         .map(id => [id, new Element()]));
     const classes = new Set();
     elements['main-dashboard'].classList = { add: name => classes.add(name), remove: name => classes.delete(name) };
@@ -312,7 +312,7 @@ test('map simulation switches to interactive ground map and uses one play/stop t
     const groundMapLayer = { value: 'Satellite' }, groundMapMode = { value: 'overlay' }, hideGroundMap = { hidden: true };
     const context = vm.createContext({
         document: {
-            getElementById: id => elements[id],
+            getElementById: id => elements[id] ?? null,
             querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 114 }) })
         },
         window: { innerWidth: 1440 },
@@ -336,6 +336,9 @@ test('map simulation switches to interactive ground map and uses one play/stop t
     const start = page.indexOf("        const simulationPlay =");
     const end = page.indexOf('        function updateGroundMapLinks()', start);
     vm.runInContext(page.slice(start, end), context);
+    vm.runInContext('stopMapSimulation()', context);
+    assert.equal(elements['map-sim-icon'].textContent, '▶');
+    assert.equal(elements['btn-map-sim-play'].getAttribute('aria-pressed'), 'false');
     elements['btn-map-sim-play'].listeners.click();
     assert.deepEqual(anchors[0], { lat: 1.3521, lng: 103.8198, x: 25, z: 80, layer: 'Satellite' });
     assert.equal(groundMapMode.value, 'interactive');
@@ -343,7 +346,6 @@ test('map simulation switches to interactive ground map and uses one play/stop t
     assert.equal(hideGroundMap.hidden, false);
     assert.equal(running, true);
     assert.equal(elements['map-sim-icon'].textContent, '■');
-    assert.equal(elements['map-sim-label'].textContent, 'Stop Map');
     assert.equal(elements['btn-map-sim-play'].getAttribute('aria-label'), 'Stop map vehicle simulation');
     assert.equal(starts[0].map, map);
     assert.deepEqual(Array.from(starts[0].options.paddingTopLeft), [410, 169]);
@@ -352,7 +354,6 @@ test('map simulation switches to interactive ground map and uses one play/stop t
     assert.equal(starts.length, 1, 'Clicking Stop must not restart the simulation');
     assert.equal(running, false);
     assert.equal(elements['map-sim-icon'].textContent, '▶');
-    assert.equal(elements['map-sim-label'].textContent, 'Play Map');
     assert.equal(elements['btn-map-sim-play'].getAttribute('aria-label'), 'Play map vehicle simulation');
     context.window.innerWidth = 390;
     elements['btn-map-sim-play'].listeners.click();
@@ -366,7 +367,7 @@ test('map simulation switches to interactive ground map and uses one play/stop t
     elements['btn-map-sim-play'].listeners.click();
     assert.equal(starts.length, 2, 'Failed ground map initialization must not start a vehicle');
     assert.equal(elements['btn-map-sim-play'].getAttribute('aria-pressed'), 'false');
-    assert.equal(elements['map-sim-label'].textContent, 'Play Map');
+    assert.equal(elements['map-sim-icon'].textContent, '▶');
 });
 
 test('ground map settings apply the selected mode using the displayed default coordinates', () => {

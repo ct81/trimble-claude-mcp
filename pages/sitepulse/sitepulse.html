@@ -3417,7 +3417,6 @@
             simulationPlay.title = running ? 'Stop map vehicle simulation' : 'Play map vehicle simulation';
             simulationPlay.setAttribute('aria-label', simulationPlay.title);
             document.getElementById('map-sim-icon').textContent = running ? '■' : '▶';
-            document.getElementById('map-sim-label').textContent = running ? '■' : '▶';
         }
         function stopMapSimulation() {
             mapVehicleSimulation.stop();
