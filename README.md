@@ -43,6 +43,19 @@ editing in Google. Existing Google sessions must sign in again to grant the new
 permissions; a denied permission disables only the affected dashboard controls.
 Tokens are stored in the current tab and removed at sign-out or when found expired.
 
+Workflow Builder's **Import Services** provides Google Sheets, Docs, Gmail and
+Calendar nodes. Connect an account from the node and grant the requested
+permissions; tokens remain in memory and are not saved in workflows. The
+default client is the login page's Google client and may be overridden in
+Settings. Authorize the Workflow Builder origin, enable the Google Drive,
+Sheets, Docs, Gmail and Calendar APIs, and configure the requested OAuth scopes.
+Sheets and Docs additionally request `spreadsheets.readonly` and
+`documents.readonly` to import contents. Docs imports body text including tables;
+Gmail imports up to 10 recent inbox messages (plain-text bodies when available),
+and Calendar imports up to 10 upcoming primary-calendar events. These imports
+can be passed to connected workflow nodes; check those nodes before sending data
+to external services.
+
 Authenticated clients can send plain-text email using the MCP tool `send_resend_email`
 or `POST /api/mcp/resend/send`. Supply `subject`, `text`, and optionally `to`;
 when `to` is omitted, `NOTIFICATION_EMAIL` is required. Optional `attachments`

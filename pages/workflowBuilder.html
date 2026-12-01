@@ -595,7 +595,16 @@
       <div class="item" draggable="true" data-type="google_sheet">
         <span class="dot" style="background:#0f9d58"></span> Google Sheets
       </div>
-      <div class="hint">Connect your Google account, pick a spreadsheet from Drive, and its sheets are discovered automatically.</div>
+      <div class="item" draggable="true" data-type="google_doc">
+        <span class="dot" style="background:#4285f4"></span> Get Google Docs
+      </div>
+      <div class="item" draggable="true" data-type="google_gmail">
+        <span class="dot" style="background:#ea4335"></span> Get Gmail
+      </div>
+      <div class="item" draggable="true" data-type="google_calendar">
+        <span class="dot" style="background:#1a73e8"></span> Get Google Calendar
+      </div>
+      <div class="hint">Connect your own Google account with read-only access. Imported data is available to connected workflow nodes; tokens are not saved in workflows.</div>
     </div>
     <div class="palette-panel" id="panelBrain" role="tabpanel" aria-labelledby="tabBrain" hidden>
       <div class="item" draggable="true" data-type="brain">
@@ -837,9 +846,9 @@
     <label for="inputClientId">Trimble Client ID</label>
     <input type="password" id="inputClientId" placeholder="e.g. 6a3f9b1c-…" spellcheck="false" autocomplete="off" />
 
-    <label for="inputGoogleClientId">Google OAuth Client ID (for Google Sheets)</label>
-    <input type="text" id="inputGoogleClientId" placeholder="xxxx.apps.googleusercontent.com" spellcheck="false" autocomplete="off" />
-    <div class="hint-text">Create a <strong>Web application</strong> OAuth client in Google Cloud Console and add this page's origin under <strong>Authorized JavaScript origins</strong>. Enable the Drive and Sheets APIs.</div>
+    <label for="inputGoogleClientId">Google OAuth Client ID (optional override)</label>
+    <input type="text" id="inputGoogleClientId" placeholder="Default Google OAuth client" spellcheck="false" autocomplete="off" />
+    <div class="hint-text">The default client is used unless overridden. Authorize this page's origin and enable the Drive, Sheets, Docs, Gmail and Calendar APIs in its Google Cloud project.</div>
 
     <label for="inputRedirectUri">Redirect URI</label>
     <div class="row">
@@ -964,6 +973,9 @@ const TYPES = {
   upload_dxf: { label: "Upload DXF", color: "#7c3aed", icon: "📐", hasIn: true, hasOut: true },
   upload_pdf: { label: "Upload PDF", color: "#2563eb", icon: "📄", hasIn: true, hasOut: true },
   google_sheet: { label: "Google Sheets", color: "#0f9d58", icon: "🟩", hasIn: true, hasOut: true },
+  google_doc: { label: "Get Google Docs", color: "#4285f4", icon: "📄", hasIn: true, hasOut: true },
+  google_gmail: { label: "Get Gmail", color: "#ea4335", icon: "✉", hasIn: true, hasOut: true },
+  google_calendar: { label: "Get Google Calendar", color: "#1a73e8", icon: "📅", hasIn: true, hasOut: true },
   brain:  { label: "Brain",    color: "#e11d48", icon: "🧠", hasIn: true,  hasOut: true  },
   claude: { label: "Claude Chat", color: "#d97706", icon: "✦", hasIn: true, hasOut: true },
   api:    { label: "Call API",   color: "#0ea5e9", icon: "🌐", hasIn: true,  hasOut: true  },
@@ -1380,6 +1392,17 @@ function bodyFor(type, id) {
                           <label style="display:block;margin-top:6px;font-size:11px"><input type="checkbox" class="gs-header" checked> First row is header</label>
                           <div class="status">not connected</div>
                           <div class="gs-preview" style="max-height:140px;overflow:auto;font-size:11px;margin-top:6px"></div>`;
+    case "google_doc": return `<button type="button" class="google-connect" style="width:100%">Connect Google account</button>
+                          <button type="button" class="google-switch" style="width:100%;margin-top:6px">Use another account</button>
+                          <select class="google-doc-file" style="width:100%;margin-top:6px" disabled><option value="">— document —</option></select>
+                          <div class="status">not connected</div>
+                          <pre class="google-preview" style="max-height:140px;overflow:auto;font-size:11px;white-space:pre-wrap"></pre>`;
+    case "google_gmail":
+    case "google_calendar": return `<button type="button" class="google-connect" style="width:100%">Connect Google account</button>
+                          <button type="button" class="google-switch" style="width:100%;margin-top:6px">Use another account</button>
+                          <div class="hint">${type === "google_gmail" ? "Imports up to 10 recent inbox messages." : "Imports up to 10 upcoming primary calendar events."}</div>
+                          <div class="status">not connected</div>
+                          <pre class="google-preview" style="max-height:140px;overflow:auto;font-size:11px;white-space:pre-wrap"></pre>`;
     case "api":    return `<input type="text" class="api-name" placeholder="API name" spellcheck="false" maxlength="60">
                           <div style="display:flex;gap:4px;margin-top:6px">
                             <select class="api-method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
@@ -1606,6 +1629,7 @@ function createNode(type, x, y, { autoLoad = true } = {}) {
   wireNode(node);
   updateStageSize();
   if (type === "google_sheet") wireGoogleSheet(el);
+  if (["google_doc", "google_gmail", "google_calendar"].includes(type)) wireGoogleImport(el, type);
   if (type === "api" && apiPreset) {
     el.querySelector(".api-name").value = apiPreset.name;
     el.querySelector(".api-method").value = apiPreset.method;
@@ -1815,6 +1839,12 @@ async function serializeWorkflow() {
           header: node.el.querySelector(".gs-header").checked
         };
       }
+      if (node.type === "google_doc") {
+        saved.settings = {
+          documentId: node.el.querySelector(".google-doc-file").value,
+          documentName: node.el.querySelector(".google-doc-file").selectedOptions[0]?.textContent || ""
+        };
+      }
       if (node.type === "api") {
         saved.settings = {
           name: node.el.querySelector(".api-name").value,
@@ -1870,6 +1900,10 @@ function validateLoadedWorkflow(workflow) {
         typeof node.settings.spreadsheetId !== "string" || typeof node.settings.spreadsheetName !== "string" ||
         typeof node.settings.sheet !== "string" || typeof node.settings.header !== "boolean")) {
       throw new Error("Saved workflow contains invalid Google Sheets settings");
+    }
+    if (node.type === "google_doc" && (!node.settings ||
+        typeof node.settings.documentId !== "string" || typeof node.settings.documentName !== "string")) {
+      throw new Error("Saved workflow contains invalid Google Docs settings");
     }
     if (node.type === "api" && (!node.settings ||
         !["name", "method", "url", "headers", "body"].every((k) => typeof node.settings[k] === "string") ||
@@ -2011,6 +2045,7 @@ function applyWorkflow(workflow) {
       loadTools(node.el);
     }
     if (saved.type === "google_sheet") restoreGoogleSheet(node.el, saved.settings);
+    if (saved.type === "google_doc") restoreGoogleDoc(node.el, saved.settings);
     if (saved.type === "api") {
       node.el.querySelector(".api-name").value = saved.settings.name;
       node.el.querySelector(".api-method").value = saved.settings.method;
@@ -2447,10 +2482,43 @@ document.getElementById("btnApiSave").addEventListener("click", () => {
 });
 renderApiList();
 
-/* Google Sheets import service */
-const GOOGLE_SCOPES = "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/spreadsheets.readonly";
-let googleAuth = { token: "", expiry: 0 };
+/* Google import services */
+const GOOGLE_DEFAULT_CLIENT_ID = "686880889717-2nkselb4gkoatahntg5pu9ojcnt6sfmb.apps.googleusercontent.com";
+const GOOGLE_BASE_SCOPES = [
+  "openid", "email", "profile", "https://www.googleapis.com/auth/gmail.readonly",
+  "https://www.googleapis.com/auth/calendar.events.readonly", "https://www.googleapis.com/auth/drive.metadata.readonly"
+];
+const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.metadata.readonly";
+const GOOGLE_SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
+const GOOGLE_DOCS_SCOPE = "https://www.googleapis.com/auth/documents.readonly";
+const GOOGLE_GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+const GOOGLE_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
+const GOOGLE_IMPORT_SCOPES = {
+  google_sheet: [GOOGLE_DRIVE_SCOPE, GOOGLE_SHEETS_SCOPE],
+  google_doc: [GOOGLE_DRIVE_SCOPE, GOOGLE_DOCS_SCOPE],
+  google_gmail: [GOOGLE_GMAIL_SCOPE],
+  google_calendar: [GOOGLE_CALENDAR_SCOPE]
+};
+let googleAuth = { token: "", expiry: 0, scopes: [], email: "" };
+let googleAuthGeneration = 0, googleConnecting = false;
 let googleScriptPromise = null;
+function clearGoogleAuth() {
+  googleAuthGeneration++;
+  googleAuth = { token: "", expiry: 0, scopes: [], email: "" };
+  for (const node of nodes.filter((entry) => Object.hasOwn(GOOGLE_IMPORT_SCOPES, entry.type))) {
+    const preview = node.el.querySelector(".gs-preview, .google-preview");
+    if (preview) preview.textContent = "";
+    const button = node.el.querySelector(".gs-connect, .google-connect");
+    if (button) button.textContent = "Connect Google account";
+    node.el.querySelector(".status").textContent = "not connected";
+    for (const select of node.el.querySelectorAll(".gs-file, .gs-sheet, .google-doc-file")) {
+      select.replaceChildren(new Option("— choose —", ""));
+      select.disabled = true;
+    }
+    const filter = node.el.querySelector(".gs-filter");
+    if (filter) filter.disabled = true;
+  }
+}
 function loadGoogleIdentity() {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
   if (!googleScriptPromise) {
@@ -2465,52 +2533,91 @@ function loadGoogleIdentity() {
   }
   return googleScriptPromise;
 }
-async function ensureGoogleToken(interactive, chooseAccount = false) {
-  if (!chooseAccount && googleAuth.token && Date.now() < googleAuth.expiry - 30000) return googleAuth.token;
-  const clientId = (settings.googleClientId || "").trim();
-  if (!clientId) {
-    openSettings();
-    throw new Error("Enter your Google OAuth Client ID in ⚙ Settings, then connect again");
-  }
-  await loadGoogleIdentity();
-  return new Promise((resolve, reject) => {
-    const client = google.accounts.oauth2.initTokenClient({
-      client_id: clientId,
-      scope: GOOGLE_SCOPES,
-      callback: (response) => {
-        if (response.error || !response.access_token) return reject(new Error(response.error_description || response.error || "Google sign-in failed"));
-        googleAuth = { token: response.access_token, expiry: Date.now() + Number(response.expires_in || 3600) * 1000 };
-        resolve(googleAuth.token);
-      },
-      error_callback: (err) => reject(new Error(err?.type === "popup_closed" ? "Google sign-in was cancelled" : (err?.message || "Google sign-in failed")))
+async function ensureGoogleToken(interactive, chooseAccount = false, requiredScopes = []) {
+  if (!chooseAccount && googleAuth.token && Date.now() < googleAuth.expiry - 30000 &&
+      requiredScopes.every((scope) => googleAuth.scopes.includes(scope))) return googleAuth.token;
+  if (!interactive) throw new Error("Connect Google and grant the required read-only permissions before running");
+  if (googleConnecting) throw new Error("Finish the current Google sign-in first");
+  if (chooseAccount) clearGoogleAuth();
+  const generation = googleAuthGeneration;
+  const clientId = (settings.googleClientId || GOOGLE_DEFAULT_CLIENT_ID).trim();
+  googleConnecting = true;
+  try {
+    await loadGoogleIdentity();
+    return await new Promise((resolve, reject) => {
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: [...new Set([...GOOGLE_BASE_SCOPES, ...requiredScopes])].join(" "),
+        callback: async (response) => {
+          try {
+            if (generation !== googleAuthGeneration) throw new Error("Google sign-in was superseded");
+            if (response.error || !response.access_token) throw new Error(response.error_description || response.error || "Google sign-in failed");
+            const scopes = (response.scope || "").split(/\s+/).filter(Boolean);
+            if (!requiredScopes.every((scope) => scopes.includes(scope))) throw new Error("Google did not grant the required read-only permissions");
+            const expiresIn = Number(response.expires_in);
+            if (!Number.isFinite(expiresIn) || expiresIn <= 0) throw new Error("Google returned an invalid token expiration");
+            const expiry = Date.now() + expiresIn * 1000;
+            const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+              headers: { Authorization: "Bearer " + response.access_token }
+            });
+            if (!profileResponse.ok) throw new Error(`Could not read the Google account profile (HTTP ${profileResponse.status})`);
+            const profile = await profileResponse.json();
+            if (generation !== googleAuthGeneration) throw new Error("Google sign-in was superseded");
+            if (typeof profile.email !== "string" || !profile.email) throw new Error("Google did not return an account email");
+            if (expiry <= Date.now()) throw new Error("Google access expired while connecting; try again");
+            if (googleAuth.email && googleAuth.email !== profile.email) clearGoogleAuth();
+            googleAuthGeneration++;
+            googleAuth = { token: response.access_token, expiry, scopes, email: profile.email };
+            resolve(googleAuth.token);
+          } catch (error) { reject(error); }
+        },
+        error_callback: (err) => reject(new Error(err?.type === "popup_closed" ? "Google sign-in was cancelled" : (err?.message || "Google sign-in failed")))
+      });
+      client.requestAccessToken({ prompt: "select_account" });
     });
-    client.requestAccessToken({ prompt: chooseAccount ? "select_account consent" : interactive ? "" : "none" });
-  });
+  } finally { googleConnecting = false; }
 }
-async function googleFetch(url) {
-  const token = await ensureGoogleToken(false);
+async function googleFetch(url, requiredScopes) {
+  const token = await ensureGoogleToken(false, false, requiredScopes);
+  const generation = googleAuthGeneration;
   const response = await fetch(url, { headers: { Authorization: "Bearer " + token } });
-  if (response.status === 401) googleAuth = { token: "", expiry: 0 };
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error?.message || `Google API error (HTTP ${response.status})`);
+  if (token !== googleAuth.token || generation !== googleAuthGeneration) throw new Error("Google account changed; connect again");
+  if (response.status === 401) {
+    clearGoogleAuth();
+    throw new Error("Google access expired; connect your account again");
+  }
+  let data;
+  try { data = await response.json(); }
+  catch { throw new Error(`Google API returned invalid JSON (HTTP ${response.status})`); }
+  if (token !== googleAuth.token || generation !== googleAuthGeneration) throw new Error("Google account changed; connect again");
+  if (!response.ok) throw new Error(`Google API error (HTTP ${response.status}): ${data.error?.message || "Request failed"}` +
+    (response.status === 403 ? " Check the granted permissions, enabled Google APIs and Workspace administrator settings." : ""));
   return data;
 }
-async function listGoogleSpreadsheets(nameFilter) {
-  const clauses = ["mimeType='application/vnd.google-apps.spreadsheet'", "trashed=false"];
+async function listGoogleFiles(mime, nameFilter = "") {
+  const clauses = [`mimeType='${mime}'`, "trashed=false"];
   if (nameFilter) clauses.push(`name contains '${nameFilter.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`);
   const params = new URLSearchParams({
     q: clauses.join(" and "), orderBy: "modifiedTime desc", pageSize: "50",
     fields: "files(id,name)", supportsAllDrives: "true", includeItemsFromAllDrives: "true"
   });
-  return (await googleFetch("https://www.googleapis.com/drive/v3/files?" + params)).files || [];
+  const data = await googleFetch("https://www.googleapis.com/drive/v3/files?" + params, [GOOGLE_DRIVE_SCOPE]);
+  if (data.files !== undefined && !Array.isArray(data.files)) throw new Error("Google Drive returned an invalid file list");
+  if ((data.files || []).some((file) => !file || typeof file.id !== "string" || !file.id || typeof file.name !== "string")) {
+    throw new Error("Google Drive returned an invalid file");
+  }
+  return data.files || [];
+}
+async function listGoogleSpreadsheets(nameFilter) {
+  return listGoogleFiles("application/vnd.google-apps.spreadsheet", nameFilter);
 }
 async function listGoogleSheetTitles(spreadsheetId) {
-  const data = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}?fields=sheets.properties.title`);
+  const data = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}?fields=sheets.properties.title`, [GOOGLE_SHEETS_SCOPE]);
   return (data.sheets || []).map((sheet) => sheet.properties.title);
 }
 async function readGoogleSheetRows(spreadsheetId, sheetTitle, hasHeader) {
   const range = encodeURIComponent(`'${sheetTitle.replace(/'/g, "''")}'`);
-  const data = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${range}?valueRenderOption=UNFORMATTED_VALUE`);
+  const data = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${range}?valueRenderOption=UNFORMATTED_VALUE`, [GOOGLE_SHEETS_SCOPE]);
   const values = data.values || [];
   if (!values.length) return [];
   const width = Math.max(...values.map((r) => r.length));
@@ -2565,8 +2672,12 @@ function wireGoogleSheet(el) {
     status.textContent = "Loading spreadsheets from Drive…";
     const files = await listGoogleSpreadsheets(filter.value.trim());
     const keep = fileSel.value;
+    const keepName = fileSel.selectedOptions[0]?.textContent || keep;
     fileSel.replaceChildren(new Option("— spreadsheet —", ""), ...files.map((f) => new Option(f.name, f.id)));
-    if (keep && files.some((f) => f.id === keep)) fileSel.value = keep;
+    if (keep) {
+      if (!files.some((f) => f.id === keep)) fileSel.add(new Option(keepName, keep));
+      fileSel.value = keep;
+    }
     fileSel.disabled = filter.disabled = false;
     status.textContent = `✔ ${files.length} spreadsheet(s) found`;
   };
@@ -2584,20 +2695,18 @@ function wireGoogleSheet(el) {
   el._gsLoadSheets = loadSheets;
   connect.addEventListener("click", async () => {
     try {
-      await ensureGoogleToken(true);
-      connect.textContent = "Google connected ✔ (refresh list)";
+      await ensureGoogleToken(true, false, GOOGLE_IMPORT_SCOPES.google_sheet);
+      connect.textContent = `Connected: ${googleAuth.email} (refresh list)`;
       await loadFiles();
     } catch (error) { fail(error); }
   });
   switchBtn.addEventListener("click", async () => {
     try {
-      if (googleAuth.token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(googleAuth.token, () => {});
-      googleAuth = { token: "", expiry: 0 };
       fileSel.replaceChildren(new Option("— spreadsheet —", ""));
       sheetSel.replaceChildren(new Option("— sheet —", ""));
       fileSel.disabled = sheetSel.disabled = filter.disabled = true;
-      await ensureGoogleToken(true, true);
-      connect.textContent = "Google connected ✔ (refresh list)";
+      await ensureGoogleToken(true, true, GOOGLE_IMPORT_SCOPES.google_sheet);
+      connect.textContent = `Connected: ${googleAuth.email} (refresh list)`;
       await loadFiles();
     } catch (error) { fail(error); }
   });
@@ -2630,6 +2739,115 @@ function restoreGoogleSheet(el, saved) {
   el.querySelector(".status").textContent = "Saved selection — connect Google to refresh the lists";
 }
 
+function googleDocText(document) {
+  const text = [];
+  function content(elements) {
+    for (const element of elements || []) {
+      for (const part of element.paragraph?.elements || []) {
+        if (typeof part.textRun?.content === "string") text.push(part.textRun.content);
+      }
+      for (const row of element.table?.tableRows || []) {
+        for (const cell of row.tableCells || []) content(cell.content);
+      }
+      if (element.tableOfContents) content(element.tableOfContents.content);
+    }
+  }
+  function tabs(items) {
+    for (const tab of items || []) {
+      content(tab.documentTab?.body?.content);
+      tabs(tab.childTabs);
+    }
+  }
+  if (document.tabs?.length) tabs(document.tabs);
+  else content(document.body?.content);
+  return text.join("");
+}
+async function readGoogleDoc(id) {
+  if (!id) throw new Error("Connect Google and choose a document");
+  const document = await googleFetch(`https://docs.googleapis.com/v1/documents/${encodeURIComponent(id)}?includeTabsContent=true`, [GOOGLE_DOCS_SCOPE]);
+  if (!document || typeof document !== "object" || typeof document.title !== "string") throw new Error("Google Docs returned an invalid document");
+  return [{ id, title: document.title, text: googleDocText(document) }];
+}
+function gmailPlainText(payload) {
+  const parts = [];
+  function visit(part) {
+    if (part?.mimeType === "text/plain" && part.body?.data) {
+      const base64 = part.body.data.replace(/-/g, "+").replace(/_/g, "/");
+      const binary = atob(base64);
+      parts.push(new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0))));
+    }
+    for (const child of part?.parts || []) visit(child);
+  }
+  visit(payload);
+  return parts;
+}
+async function readGoogleGmail() {
+  const list = await googleFetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&labelIds=INBOX", [GOOGLE_GMAIL_SCOPE]);
+  if (list.messages !== undefined && !Array.isArray(list.messages)) throw new Error("Gmail returned an invalid message list");
+  const messages = await Promise.all((list.messages || []).map((message) => {
+    if (typeof message?.id !== "string" || !message.id) throw new Error("Gmail returned an invalid message ID");
+    return googleFetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(message.id)}?format=full`, [GOOGLE_GMAIL_SCOPE]);
+  }));
+  return messages.map((message) => {
+    if (!message || typeof message.id !== "string" || !message.payload) throw new Error("Gmail returned an invalid message");
+    const header = (name) => (message.payload.headers || []).find((item) => item.name?.toLowerCase() === name)?.value || "";
+    const parts = gmailPlainText(message.payload);
+    return { id: message.id, subject: header("subject"), from: header("from"), date: header("date"),
+      snippet: message.snippet || "", body: parts.join("\n"), bodyAvailable: parts.length > 0 };
+  });
+}
+async function readGoogleCalendar() {
+  const params = new URLSearchParams({ maxResults: "10", singleEvents: "true", orderBy: "startTime", timeMin: new Date().toISOString() });
+  const result = await googleFetch("https://www.googleapis.com/calendar/v3/calendars/primary/events?" + params, [GOOGLE_CALENDAR_SCOPE]);
+  if (result.items !== undefined && !Array.isArray(result.items)) throw new Error("Google Calendar returned an invalid event list");
+  return (result.items || []).map((event) => {
+    if (!event || typeof event.id !== "string") throw new Error("Google Calendar returned an invalid event");
+    return { id: event.id, summary: event.summary || "", start: event.start?.dateTime || event.start?.date || "",
+      end: event.end?.dateTime || event.end?.date || "", location: event.location || "", description: event.description || "" };
+  });
+}
+async function readGoogleImport(type, el) {
+  if (type === "google_doc") return readGoogleDoc(el.querySelector(".google-doc-file").value);
+  if (type === "google_gmail") return readGoogleGmail();
+  if (type === "google_calendar") return readGoogleCalendar();
+  throw new Error("Unknown Google import service");
+}
+function wireGoogleImport(el, type) {
+  const status = el.querySelector(".status");
+  const connect = el.querySelector(".google-connect");
+  const documentSelect = el.querySelector(".google-doc-file");
+  async function connectAccount(chooseAccount) {
+    try {
+      await ensureGoogleToken(true, chooseAccount, GOOGLE_IMPORT_SCOPES[type]);
+      connect.textContent = `Connected: ${googleAuth.email}`;
+      if (documentSelect) {
+        const files = await listGoogleFiles("application/vnd.google-apps.document");
+        const keep = documentSelect.value;
+        const keepName = documentSelect.selectedOptions[0]?.textContent || keep;
+        documentSelect.replaceChildren(new Option("— document —", ""), ...files.map((file) => new Option(file.name, file.id)));
+        if (keep) {
+          if (!files.some((file) => file.id === keep)) documentSelect.add(new Option(keepName, keep));
+          documentSelect.value = keep;
+        }
+        documentSelect.disabled = false;
+        status.textContent = `✔ ${files.length} document(s) found; choose one and run the workflow`;
+      } else {
+        status.textContent = "✔ connected; run the workflow to import";
+      }
+    } catch (error) { status.textContent = "❌ " + error.message; }
+  }
+  connect.addEventListener("click", () => connectAccount(false));
+  el.querySelector(".google-switch").addEventListener("click", () => connectAccount(true));
+}
+function restoreGoogleDoc(el, saved) {
+  if (!saved.documentId) return;
+  const select = el.querySelector(".google-doc-file");
+  select.replaceChildren(new Option("— document —", ""), new Option(saved.documentName || saved.documentId, saved.documentId));
+  select.value = saved.documentId;
+  select.disabled = false;
+  el.querySelector(".status").textContent = "Saved selection — connect Google before running";
+}
+
 const settingsModal = document.getElementById("settingsModal");
 const inputClientId = document.getElementById("inputClientId");
 const inputRedirect = document.getElementById("inputRedirectUri");
@@ -2649,7 +2867,7 @@ document.getElementById("btnSettingsCancel").addEventListener("click", closeSett
 document.getElementById("btnSettingsSave").addEventListener("click", () => {
   settings.clientId = inputClientId.value.trim();
   const newGoogleId = document.getElementById("inputGoogleClientId").value.trim();
-  if (newGoogleId !== (settings.googleClientId || "")) googleAuth = { token: "", expiry: 0 };
+  if (newGoogleId !== (settings.googleClientId || "")) clearGoogleAuth();
   settings.googleClientId = newGoogleId;
   saveSettings(settings);
   closeSettings();
@@ -3042,6 +3260,18 @@ async function runWorkflowCore(signal) {
         state.result = { result: { structuredContent: { rows } } };
         renderGoogleSheetPreview(cur.el, rows);
         statusBox.textContent = `✔ ${rows.length} row(s) from "${sheet}"`;
+      }
+
+      if (["google_doc", "google_gmail", "google_calendar"].includes(cur.type)) {
+        const statusBox = cur.el.querySelector(".status");
+        statusBox.textContent = "Reading Google data…";
+        const rows = await readGoogleImport(cur.type, cur.el);
+        state.rows = null;
+        state.brainCalls = null;
+        state.fileName = state.fileText = state.fileBase64 = state.pdfBase64 = null;
+        state.result = { result: { structuredContent: { rows } } };
+        cur.el.querySelector(".google-preview").textContent = JSON.stringify(rows.slice(0, 3), null, 2);
+        statusBox.textContent = `✔ ${rows.length} item(s) from ${googleAuth.email}`;
       }
 
       if (cur.type === "brain") {
