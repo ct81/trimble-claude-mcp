@@ -414,21 +414,31 @@ test('walk mode spawns on model geometry and moves with keyboard input', () => {
     }
     class Model {
         visible = true;
-        children = [{ isMesh: true, visible: true, children: [], parent: this }];
+        children = [{ isMesh: true, visible: true, children: [], parent: this, bounds: {
+            min: { x: 0.5, y: 0, z: 0.5 }, max: { x: 1, y: 1, z: 1 }
+        } }];
         updateMatrixWorld() {}
         traverse(fn) { fn(this); this.children.forEach(fn); }
     }
     class Box {
-        setFromObject() { return this; }
+        setFromObject(object) { this.bounds = object.bounds; return this; }
         isEmpty() { return false; }
-        getCenter(vector) { return vector.set(0, 1.5, 0); }
-        getSize(vector) { return vector.set(2, 3, 2); }
-        get min() { return { x: -1, y: 0, z: -1 }; }
-        get max() { return { x: 1, y: 3, z: 1 }; }
+        getCenter(vector) {
+            const { min, max } = this.bounds || { min: { x: -1, y: 0, z: -1 }, max: { x: 1, y: 3, z: 1 } };
+            return vector.set((min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2);
+        }
+        getSize(vector) {
+            const { min, max } = this.bounds || { min: { x: -1, y: 0, z: -1 }, max: { x: 1, y: 3, z: 1 } };
+            return vector.set(max.x - min.x, max.y - min.y, max.z - min.z);
+        }
+        get min() { return this.bounds?.min || { x: -1, y: 0, z: -1 }; }
+        get max() { return this.bounds?.max || { x: 1, y: 3, z: 1 }; }
     }
+    let missingFloor = false;
     class Raycaster {
         set(origin, direction) { this.origin = origin; this.direction = direction; }
         intersectObjects() {
+            if (missingFloor && this.direction.y < -0.5) return [];
             return this.direction.y < -0.5
                 ? [{ point: { x: this.origin.x, y: 0, z: this.origin.z }, face: { normal: { y: 1 } } }]
                 : [];
@@ -457,6 +467,7 @@ test('walk mode spawns on model geometry and moves with keyboard input', () => {
         camera,
         controls: { target: new Vector(), enabled: true, update() {} },
         currentIfcModel: new Model(),
+        selectedMeshes: new Map([[1, null]]),
         groundMap: { visible: false, mode: 'overlay' },
         selectionMode: 'single',
         stopMapSimulation() {}, stopVehicleSimulation() {}, showToast() {},
@@ -466,15 +477,22 @@ test('walk mode spawns on model geometry and moves with keyboard input', () => {
     const start = page.indexOf('        const walkPanel =');
     const end = page.indexOf('        const guidToMeshMap =', start);
     assert.ok(start >= 0 && end > start);
+    context.selectedMeshes.set(1, context.currentIfcModel.children[0]);
     vm.runInContext(page.slice(start, end), context);
 
     elements['btn-walk'].listeners.click();
     assert.equal(elements['walk-panel'].hidden, false);
     assert.equal(context.controls.enabled, false);
     assert.equal(camera.position.y, 1.65);
+    assert.ok(Math.hypot(camera.position.x - 0.75, camera.position.z - 0.75) < 0.2, 'Spawn near the selected element');
+    const spawnZ = camera.position.z;
     listeners.keydown({ code: 'KeyW', target: { closest: () => null }, preventDefault() {} });
     vm.runInContext('updateWalkMode(100); updateWalkMode(200)', context);
-    assert.ok(Math.abs(camera.position.z + 0.15) < 1e-9);
+    assert.ok(Math.abs(camera.position.z - (spawnZ - 0.15)) < 1e-9);
+    missingFloor = true;
+    vm.runInContext('updateWalkMode(300)', context);
+    assert.ok(Math.abs(camera.position.z - (spawnZ - 0.15)) < 1e-9, 'Do not move off the last supported floor');
+    assert.equal(camera.position.y, 1.65, 'Stay grounded when the floor probe misses');
     elements['walk-exit'].listeners.click();
     assert.equal(elements['walk-panel'].hidden, true);
     assert.equal(context.controls.enabled, true);

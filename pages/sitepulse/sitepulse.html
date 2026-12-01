@@ -2047,7 +2047,7 @@
             </div>
             <div class="toolbar-group">
                 <button type="button" class="toolbar-btn" id="btn-vehicle" title="Start 3D vehicle" aria-label="Start 3D vehicle">▶</button>
-                <button type="button" class="toolbar-btn" id="btn-walk" title="Enter the 3D model" aria-label="Enter walk mode" aria-pressed="false">Walk</button>
+                <button type="button" class="toolbar-btn" id="btn-walk" title="Select a model element, then enter walk mode" aria-label="Enter walk mode near selected element" aria-pressed="false">Walk</button>
                 <button type="button" class="toolbar-btn" id="btn-map-sim-play" title="Play map vehicle simulation" aria-label="Play map vehicle simulation" aria-pressed="false"><span id="map-sim-icon" aria-hidden="true">▶</span><span class="label" id="map-sim-label">Play Map</span></button>
                 <button class="toolbar-btn" type="button" id="open-leaflet-map" aria-haspopup="dialog" title="Open Leaflet Map">
                     <span class="tb-icon" aria-hidden="true">🗺</span><span class="label">Map</span>
@@ -2812,22 +2812,48 @@
             return true;
         }
 
-        function findWalkSpawn(meshes) {
+        function findWalkSpawn(meshes, preferredMesh = null) {
             currentIfcModel.updateMatrixWorld(true);
             const bounds = new THREE.Box3().setFromObject(currentIfcModel);
             if (bounds.isEmpty()) return null;
             const center = bounds.getCenter(new THREE.Vector3());
             const size = bounds.getSize(new THREE.Vector3());
-            const points = [];
-            for (let ix = 0; ix <= 8; ix++) {
-                for (let iz = 0; iz <= 8; iz++) {
-                    points.push({
-                        x: bounds.min.x + size.x * ix / 8,
-                        z: bounds.min.z + size.z * iz / 8
-                    });
+            let points = [];
+            if (preferredMesh) {
+                const elementBounds = new THREE.Box3().setFromObject(preferredMesh);
+                if (!elementBounds.isEmpty()) {
+                    const elementCenter = elementBounds.getCenter(new THREE.Vector3());
+                    const margin = 1.5;
+                    const minX = Math.max(bounds.min.x, elementBounds.min.x - margin);
+                    const maxX = Math.min(bounds.max.x, elementBounds.max.x + margin);
+                    const minZ = Math.max(bounds.min.z, elementBounds.min.z - margin);
+                    const maxZ = Math.min(bounds.max.z, elementBounds.max.z + margin);
+                    for (let ix = 0; ix <= 6; ix++) {
+                        for (let iz = 0; iz <= 6; iz++) {
+                            points.push({
+                                x: minX + (maxX - minX) * ix / 6,
+                                z: minZ + (maxZ - minZ) * iz / 6
+                            });
+                        }
+                    }
+                    points.sort((a, b) =>
+                        Math.hypot(a.x - elementCenter.x, a.z - elementCenter.z) -
+                        Math.hypot(b.x - elementCenter.x, b.z - elementCenter.z));
                 }
             }
-            points.sort((a, b) => Math.hypot(a.x - center.x, a.z - center.z) - Math.hypot(b.x - center.x, b.z - center.z));
+            if (!points.length) {
+                for (let ix = 0; ix <= 8; ix++) {
+                    for (let iz = 0; iz <= 8; iz++) {
+                        points.push({
+                            x: bounds.min.x + size.x * ix / 8,
+                            z: bounds.min.z + size.z * iz / 8
+                        });
+                    }
+                }
+            }
+            if (!preferredMesh || !points.length) {
+                points.sort((a, b) => Math.hypot(a.x - center.x, a.z - center.z) - Math.hypot(b.x - center.x, b.z - center.z));
+            }
             for (const point of points) {
                 const hits = walkRaycast(point.x, bounds.max.y + 0.5, point.z, new THREE.Vector3(0, -1, 0), size.y + 1, meshes);
                 for (const hit of hits.slice().reverse()) {
@@ -2851,9 +2877,12 @@
                 return;
             }
             buildWalkColliderGrid();
-            const spawn = findWalkSpawn(meshes);
+            const selectedMesh = Array.from(selectedMeshes.values()).find(mesh => meshes.includes(mesh));
+            const spawn = findWalkSpawn(meshes, selectedMesh);
             if (!spawn) {
-                showToast('Could not find a clear floor area in this model.', 'error');
+                showToast(selectedMesh
+                    ? 'Could not find a clear floor area near the selected element.'
+                    : 'Could not find a clear floor area in this model.', 'error');
                 return;
             }
             stopMapSimulation();
@@ -2957,6 +2986,7 @@
                 const nextZ = camera.position.z + moveZ * distance / steps;
                 const floor = findWalkFloor(nextX, nextZ, footY, 0.75, meshes);
                 const nextFootY = floor ? floor.point.y : footY;
+                if (!floor && walkState.grounded) break;
                 if (hasWalkHeadroom(nextX, nextFootY, nextZ, meshes) &&
                     !isWalkMoveBlocked(camera.position.x, camera.position.z, nextX, nextZ, nextFootY, meshes)) {
                     camera.position.x = nextX;
@@ -2965,17 +2995,10 @@
                     if (floor) {
                         walkState.grounded = true;
                         walkState.verticalVelocity = 0;
-                    } else {
-                        walkState.grounded = false;
                     }
                 }
             }
 
-            if (walkState.grounded) {
-                const floor = findWalkFloor(camera.position.x, camera.position.z, footY, 0.12, meshes);
-                if (floor && Math.abs(floor.point.y - footY) <= 0.12) footY = floor.point.y;
-                else walkState.grounded = false;
-            }
             if (!walkState.grounded) {
                 const previousFootY = footY;
                 walkState.verticalVelocity -= 9.8 * dt;
