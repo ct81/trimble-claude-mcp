@@ -66,7 +66,7 @@ test('Reset 3D frames the model in portrait and landscape and exits interactive 
             MathUtils: { degToRad: n => n * Math.PI / 180 }
         },
         groundMap: { visible: true, mode: 'interactive', setMode(mode) { this.mode = mode; switched = true; return true; } },
-        stopMapSimulation() { stopped = true; }, resetGroundMapLocation() { cancelled = true; },
+        stopWalkMode() {}, stopMapSimulation() { stopped = true; }, resetGroundMapLocation() { cancelled = true; },
         updateGroundMapAttribution() {}, showToast: message => messages.push(message)
     });
     const start = page.indexOf("        document.getElementById('btn-reset-3d').addEventListener");
@@ -330,7 +330,7 @@ test('map simulation switches to interactive ground map and uses one play/stop t
         },
         controls: { target },
         groundMapLayer, groundMapMode, hideGroundMap, groundMapLayers: {}, groundMapTools: {},
-        stopVehicleSimulation() {}, resetGroundMapLocation() {},
+        stopWalkMode() {}, stopVehicleSimulation() {}, resetGroundMapLocation() {},
         updateGroundMapAttribution() {}, updateGroundMapLinks() {}, showToast() {}
     });
     const start = page.indexOf("        const simulationPlay =");
@@ -392,7 +392,7 @@ test('ground map settings apply the selected mode using the displayed default co
         },
         groundMapLayer: { value: 'Street' },
         hideGroundMap: {}, groundMapLayers: {}, groundMapTools: {},
-        stopMapSimulation() {}, stopVehicleSimulation() {}, resetGroundMapLocation() {},
+        stopWalkMode() {}, stopMapSimulation() {}, stopVehicleSimulation() {}, resetGroundMapLocation() {},
         updateGroundMapAttribution() {}, updateGroundMapLinks() {}
     });
     const start = page.indexOf("        groundMapMode.addEventListener('change'");
@@ -404,12 +404,88 @@ test('ground map settings apply the selected mode using the displayed default co
     assert.deepEqual(applied, { lat: 1.3521, lng: 103.8198, x: 0, z: 0, layer: 'Street', mode: 'interactive' });
 });
 
+test('walk mode spawns on model geometry and moves with keyboard input', () => {
+    class Vector {
+        constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z }); }
+        set(x, y, z) { Object.assign(this, { x, y, z }); return this; }
+        copy(other) { Object.assign(this, other); return this; }
+        add(other) { this.x += other.x; this.y += other.y; this.z += other.z; return this; }
+        multiplyScalar(value) { this.x *= value; this.y *= value; this.z *= value; return this; }
+    }
+    class Model {
+        visible = true;
+        children = [{ isMesh: true, visible: true, children: [], parent: this }];
+        updateMatrixWorld() {}
+        traverse(fn) { fn(this); this.children.forEach(fn); }
+    }
+    class Box {
+        setFromObject() { return this; }
+        isEmpty() { return false; }
+        getCenter(vector) { return vector.set(0, 1.5, 0); }
+        getSize(vector) { return vector.set(2, 3, 2); }
+        get min() { return { x: -1, y: 0, z: -1 }; }
+        get max() { return { x: 1, y: 3, z: 1 }; }
+    }
+    class Raycaster {
+        set(origin, direction) { this.origin = origin; this.direction = direction; }
+        intersectObjects() {
+            return this.direction.y < -0.5
+                ? [{ point: { x: this.origin.x, y: 0, z: this.origin.z }, face: { normal: { y: 1 } } }]
+                : [];
+        }
+    }
+
+    const ids = ['walk-panel', 'walk-status', 'btn-walk', 'walk-joystick', 'walk-joystick-knob', 'walk-exit'];
+    const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
+    elements['walk-joystick-knob'].style = {};
+    const camera = {
+        position: new Vector(),
+        rotation: { set() {}, order: '' },
+        getWorldDirection(vector) { return vector.set(0, 0, -1); }
+    };
+    const listeners = {};
+    const context = vm.createContext({
+        document: {
+            getElementById: id => elements[id],
+            addEventListener: (name, handler) => { listeners[`document:${name}`] = handler; },
+            pointerLockElement: null,
+            exitPointerLock() {}
+        },
+        window: { addEventListener: (name, handler) => { listeners[name] = handler; } },
+        container: { addEventListener() {}, classList: { add() {}, remove() {} } },
+        renderer: { domElement: { requestPointerLock() {}, setPointerCapture() {} } },
+        camera,
+        controls: { target: new Vector(), enabled: true, update() {} },
+        currentIfcModel: new Model(),
+        groundMap: { visible: false, mode: 'overlay' },
+        selectionMode: 'single',
+        stopMapSimulation() {}, stopVehicleSimulation() {}, showToast() {},
+        THREE: { Vector3: Vector, Box3: Box, Raycaster },
+        updateGroundMapAttribution() {}
+    });
+    const start = page.indexOf('        const walkPanel =');
+    const end = page.indexOf('        const guidToMeshMap =', start);
+    assert.ok(start >= 0 && end > start);
+    vm.runInContext(page.slice(start, end), context);
+
+    elements['btn-walk'].listeners.click();
+    assert.equal(elements['walk-panel'].hidden, false);
+    assert.equal(context.controls.enabled, false);
+    assert.equal(camera.position.y, 1.65);
+    listeners.keydown({ code: 'KeyW', target: { closest: () => null }, preventDefault() {} });
+    vm.runInContext('updateWalkMode(100); updateWalkMode(200)', context);
+    assert.ok(Math.abs(camera.position.z + 0.15) < 1e-9);
+    elements['walk-exit'].listeners.click();
+    assert.equal(elements['walk-panel'].hidden, true);
+    assert.equal(context.controls.enabled, true);
+});
+
 test('interactive map gestures do not select model elements', () => {
     const listeners = {};
     const areaSelectBox = { style: {} };
     const context = vm.createContext({
         window: { addEventListener: (name, handler) => { listeners[name] = handler; } },
-        selectionMode: 'area', currentIfcModel: {}, areaSelectBox,
+        selectionMode: 'area', currentIfcModel: {}, walkState: { active: false }, areaSelectBox,
         doAreaSelect() { assert.fail('Map gestures must not select model elements'); }
     });
     const start = page.indexOf('        let pointerDownPos =');

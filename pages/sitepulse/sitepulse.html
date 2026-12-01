@@ -68,6 +68,63 @@
             background-image: radial-gradient(circle at 50% 50%, #f5f9ff 0%, #cbdced 100%);
         }
 
+        #canvas-container.walk-active { touch-action: none; }
+        #walk-panel {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 30;
+            width: min(320px, calc(100vw - 24px));
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: rgba(10, 14, 25, 0.95);
+            color: var(--text-main);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            pointer-events: auto;
+        }
+        #walk-panel[hidden] { display: none; }
+        #walk-panel h3 { margin-bottom: 8px; color: var(--neon-blue); font-size: .9rem; }
+        #walk-panel p { margin: 5px 0; color: var(--text-muted); font-size: .72rem; }
+        #walk-status { min-height: 1em; }
+        #walk-exit {
+            width: 100%;
+            margin-top: 10px;
+            padding: 7px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: rgba(255, 255, 255, .08);
+            color: var(--text-main);
+            cursor: pointer;
+        }
+        #walk-joystick {
+            position: relative;
+            display: none;
+            width: 104px;
+            height: 104px;
+            margin: 12px auto 0;
+            border: 1px solid rgba(0, 240, 255, .55);
+            border-radius: 50%;
+            background: rgba(0, 240, 255, .08);
+            touch-action: none;
+            user-select: none;
+        }
+        #walk-joystick-knob {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 42px;
+            height: 42px;
+            border: 1px solid var(--neon-blue);
+            border-radius: 50%;
+            background: rgba(0, 240, 255, .28);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        @media (pointer: coarse) {
+            #walk-joystick { display: block; }
+        }
+
         #map-tile-source {
             position: absolute;
             top: 0;
@@ -1990,6 +2047,7 @@
             </div>
             <div class="toolbar-group">
                 <button type="button" class="toolbar-btn" id="btn-vehicle" title="Start 3D vehicle" aria-label="Start 3D vehicle">▶</button>
+                <button type="button" class="toolbar-btn" id="btn-walk" title="Enter the 3D model" aria-label="Enter walk mode" aria-pressed="false">Walk</button>
                 <button type="button" class="toolbar-btn" id="btn-map-sim-play" title="Play map vehicle simulation" aria-label="Play map vehicle simulation" aria-pressed="false"><span id="map-sim-icon" aria-hidden="true">▶</span><span class="label" id="map-sim-label">Play Map</span></button>
                 <button class="toolbar-btn" type="button" id="open-leaflet-map" aria-haspopup="dialog" title="Open Leaflet Map">
                     <span class="tb-icon" aria-hidden="true">🗺</span><span class="label">Map</span>
@@ -2003,6 +2061,18 @@
                         class="tb-icon">⛶</span><span class="label">Fullscreen</span></button>
             </div>
         </div>
+
+        <section id="walk-panel" aria-label="Walk mode controls" hidden>
+            <h3>Movement Engine</h3>
+            <p>WASD / Arrow keys / Joystick</p>
+            <h3>Physics Engine</h3>
+            <p>Gravity / Collision / Stairs</p>
+            <p id="walk-status" role="status">Click the model to look around.</p>
+            <div id="walk-joystick" role="group" aria-label="Movement joystick">
+                <div id="walk-joystick-knob"></div>
+            </div>
+            <button type="button" id="walk-exit">Exit Walk Mode</button>
+        </section>
 
         <div class="dashboard" id="main-dashboard">
             <div class="panel" id="left-panel">
@@ -2637,6 +2707,370 @@
 
         let currentIfcModel = null; let currentModelID = -1;
 
+        const walkPanel = document.getElementById('walk-panel');
+        const walkStatus = document.getElementById('walk-status');
+        const walkButton = document.getElementById('btn-walk');
+        const walkJoystick = document.getElementById('walk-joystick');
+        const walkJoystickKnob = document.getElementById('walk-joystick-knob');
+        const walkState = {
+            active: false, yaw: 0, pitch: 0, verticalVelocity: 0, grounded: false,
+            lastFrame: 0, keys: new Set(), joystickX: 0, joystickY: 0,
+            joystickPointer: null, lookPointer: null, lookX: 0, lookY: 0
+        };
+        const walkRaycaster = new THREE.Raycaster();
+        const walkEyeHeight = 1.65;
+        const walkStepHeight = 0.42;
+        const walkRadius = 0.32;
+        const walkCellSize = 5;
+        let walkColliderGrid = new Map();
+        let walkLargeColliders = [];
+
+        function collectWalkMeshes() {
+            const meshes = [];
+            if (!currentIfcModel) return meshes;
+            const visit = (object, parentVisible) => {
+                const visible = parentVisible && object.visible !== false;
+                if (!visible) return;
+                if (object.isMesh) meshes.push(object);
+                object.children.forEach(child => visit(child, visible));
+            };
+            visit(currentIfcModel, true);
+            return meshes;
+        }
+
+        function buildWalkColliderGrid() {
+            walkColliderGrid = new Map();
+            walkLargeColliders = [];
+            if (!currentIfcModel) return;
+            currentIfcModel.updateMatrixWorld(true);
+            currentIfcModel.traverse(object => {
+                if (!object.isMesh) return;
+                const bounds = new THREE.Box3().setFromObject(object);
+                if (bounds.isEmpty()) return;
+                const minX = Math.floor(bounds.min.x / walkCellSize);
+                const maxX = Math.floor(bounds.max.x / walkCellSize);
+                const minZ = Math.floor(bounds.min.z / walkCellSize);
+                const maxZ = Math.floor(bounds.max.z / walkCellSize);
+                if ((maxX - minX + 1) * (maxZ - minZ + 1) > 64) {
+                    walkLargeColliders.push(object);
+                    return;
+                }
+                for (let x = minX; x <= maxX; x++) {
+                    for (let z = minZ; z <= maxZ; z++) {
+                        const key = `${x},${z}`;
+                        if (!walkColliderGrid.has(key)) walkColliderGrid.set(key, []);
+                        walkColliderGrid.get(key).push(object);
+                    }
+                }
+            });
+        }
+
+        function getWalkMeshesNear(x, z, range = 2) {
+            const minX = Math.floor((x - range) / walkCellSize);
+            const maxX = Math.floor((x + range) / walkCellSize);
+            const minZ = Math.floor((z - range) / walkCellSize);
+            const maxZ = Math.floor((z + range) / walkCellSize);
+            const candidates = new Set(walkLargeColliders);
+            for (let cellX = minX; cellX <= maxX; cellX++) {
+                for (let cellZ = minZ; cellZ <= maxZ; cellZ++) {
+                    for (const mesh of walkColliderGrid.get(`${cellX},${cellZ}`) || []) candidates.add(mesh);
+                }
+            }
+            return Array.from(candidates).filter(mesh => {
+                for (let object = mesh; object; object = object.parent) {
+                    if (object.visible === false) return false;
+                    if (object === currentIfcModel) return true;
+                }
+                return false;
+            });
+        }
+
+        function walkRaycast(x, y, z, direction, distance, meshes) {
+            walkRaycaster.near = 0;
+            walkRaycaster.far = distance;
+            walkRaycaster.set(new THREE.Vector3(x, y, z), direction);
+            return walkRaycaster.intersectObjects(meshes, false);
+        }
+
+        function findWalkFloor(x, z, footY, drop, meshes, rise = walkStepHeight) {
+            const hits = walkRaycast(x, footY + rise, z, new THREE.Vector3(0, -1, 0), rise + drop, meshes);
+            return hits.find(hit => hit.point.y >= footY - drop && hit.point.y <= footY + rise &&
+                (!hit.face || Math.abs(hit.face.normal.y) > 0.55)) || null;
+        }
+
+        function hasWalkHeadroom(x, footY, z, meshes) {
+            return walkRaycast(x, footY + 0.12, z, new THREE.Vector3(0, 1, 0), walkEyeHeight - 0.12, meshes).length === 0;
+        }
+
+        function isWalkPositionClear(x, footY, z, meshes) {
+            if (!hasWalkHeadroom(x, footY, z, meshes)) return false;
+            for (const height of [0.25, 0.9, 1.45]) {
+                for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                    if (walkRaycast(x, footY + height, z, new THREE.Vector3(dx, 0, dz), walkRadius, meshes).length) return false;
+                }
+            }
+            return true;
+        }
+
+        function findWalkSpawn(meshes) {
+            currentIfcModel.updateMatrixWorld(true);
+            const bounds = new THREE.Box3().setFromObject(currentIfcModel);
+            if (bounds.isEmpty()) return null;
+            const center = bounds.getCenter(new THREE.Vector3());
+            const size = bounds.getSize(new THREE.Vector3());
+            const points = [];
+            for (let ix = 0; ix <= 8; ix++) {
+                for (let iz = 0; iz <= 8; iz++) {
+                    points.push({
+                        x: bounds.min.x + size.x * ix / 8,
+                        z: bounds.min.z + size.z * iz / 8
+                    });
+                }
+            }
+            points.sort((a, b) => Math.hypot(a.x - center.x, a.z - center.z) - Math.hypot(b.x - center.x, b.z - center.z));
+            for (const point of points) {
+                const hits = walkRaycast(point.x, bounds.max.y + 0.5, point.z, new THREE.Vector3(0, -1, 0), size.y + 1, meshes);
+                for (const hit of hits.slice().reverse()) {
+                    if (hit.face && Math.abs(hit.face.normal.y) < 0.55) continue;
+                    if (isWalkPositionClear(point.x, hit.point.y, point.z, meshes)) {
+                        return { x: point.x, y: hit.point.y, z: point.z };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function startWalkMode() {
+            if (!currentIfcModel) {
+                showToast('Load a 3D model before entering walk mode.', 'error');
+                return;
+            }
+            const meshes = collectWalkMeshes();
+            if (!meshes.length) {
+                showToast('The 3D model has no visible geometry to walk through.', 'error');
+                return;
+            }
+            buildWalkColliderGrid();
+            const spawn = findWalkSpawn(meshes);
+            if (!spawn) {
+                showToast('Could not find a clear floor area in this model.', 'error');
+                return;
+            }
+            stopMapSimulation();
+            stopVehicleSimulation();
+            if (groundMap.visible && groundMap.mode === 'interactive') {
+                if (!groundMap.setMode('overlay')) {
+                    groundMapMode.value = groundMap.mode;
+                    return;
+                }
+                groundMapMode.value = 'overlay';
+                updateGroundMapAttribution();
+            }
+            const direction = camera.getWorldDirection(new THREE.Vector3());
+            walkState.yaw = Math.atan2(-direction.x, -direction.z);
+            walkState.pitch = Math.max(-1.35, Math.min(1.35, Math.asin(direction.y)));
+            walkState.verticalVelocity = 0;
+            walkState.grounded = true;
+            walkState.lastFrame = 0;
+            walkState.active = true;
+            camera.position.set(spawn.x, spawn.y + walkEyeHeight, spawn.z);
+            camera.rotation.order = 'YXZ';
+            camera.rotation.set(walkState.pitch, walkState.yaw, 0, 'YXZ');
+            controls.target.copy(camera.position).add(direction.multiplyScalar(10));
+            controls.enabled = false;
+            walkPanel.hidden = false;
+            walkButton.setAttribute('aria-pressed', 'true');
+            walkButton.textContent = 'Walking';
+            walkButton.title = 'Exit walk mode';
+            walkButton.setAttribute('aria-label', 'Exit walk mode');
+            container.classList.add('walk-active');
+            walkStatus.textContent = 'Click the model to capture the mouse; Esc releases it.';
+            if (renderer.domElement.requestPointerLock) {
+                const lock = renderer.domElement.requestPointerLock();
+                if (lock && typeof lock.catch === 'function') {
+                    lock.catch(() => { walkStatus.textContent = 'Mouse look unavailable; keyboard movement still works.'; });
+                }
+            }
+        }
+
+        function stopWalkMode() {
+            if (!walkState.active) return;
+            walkState.active = false;
+            walkState.keys.clear();
+            walkState.joystickX = walkState.joystickY = 0;
+            walkState.joystickPointer = walkState.lookPointer = null;
+            walkJoystickKnob.style.transform = 'translate(-50%, -50%)';
+            if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+            walkPanel.hidden = true;
+            walkButton.setAttribute('aria-pressed', 'false');
+            walkButton.textContent = 'Walk';
+            walkButton.title = 'Enter the 3D model';
+            walkButton.setAttribute('aria-label', 'Enter walk mode');
+            container.classList.remove('walk-active');
+            controls.enabled = selectionMode !== 'area' && !(groundMap.visible && groundMap.mode === 'interactive');
+            const direction = camera.getWorldDirection(new THREE.Vector3());
+            controls.target.copy(camera.position).add(direction.multiplyScalar(10));
+            controls.update();
+        }
+
+        function isWalkMoveBlocked(fromX, fromZ, toX, toZ, footY, meshes) {
+            const dx = toX - fromX, dz = toZ - fromZ;
+            const distance = Math.hypot(dx, dz);
+            if (!distance) return false;
+            const direction = new THREE.Vector3(dx / distance, 0, dz / distance);
+            const perpendicular = { x: -direction.z, z: direction.x };
+            const startOffset = Math.min(distance * 0.35, walkRadius * 0.5);
+            for (const height of [0.25, 0.9, 1.45]) {
+                for (const side of [-1, 0, 1]) {
+                    const x = fromX + direction.x * startOffset + perpendicular.x * side * walkRadius * 0.7;
+                    const z = fromZ + direction.z * startOffset + perpendicular.z * side * walkRadius * 0.7;
+                    if (walkRaycast(x, footY + height, z, direction, distance + walkRadius, meshes).length) return true;
+                }
+            }
+            return false;
+        }
+
+        function updateWalkMode(time) {
+            if (!walkState.active) return;
+            const dt = walkState.lastFrame ? Math.min((time - walkState.lastFrame) / 1000, 0.05) : 0;
+            walkState.lastFrame = time;
+            if (!dt) return;
+            const forward = Number(walkState.keys.has('KeyW') || walkState.keys.has('ArrowUp')) -
+                Number(walkState.keys.has('KeyS') || walkState.keys.has('ArrowDown')) - walkState.joystickY;
+            const strafe = Number(walkState.keys.has('KeyD') || walkState.keys.has('ArrowRight')) -
+                Number(walkState.keys.has('KeyA') || walkState.keys.has('ArrowLeft')) + walkState.joystickX;
+            if (!forward && !strafe && walkState.grounded) {
+                camera.rotation.set(walkState.pitch, walkState.yaw, 0, 'YXZ');
+                return;
+            }
+            const meshes = getWalkMeshesNear(camera.position.x, camera.position.z);
+            let moveX = -Math.sin(walkState.yaw) * forward + Math.cos(walkState.yaw) * strafe;
+            let moveZ = -Math.cos(walkState.yaw) * forward - Math.sin(walkState.yaw) * strafe;
+            const moveLength = Math.hypot(moveX, moveZ);
+            if (moveLength > 1) { moveX /= moveLength; moveZ /= moveLength; }
+
+            let footY = camera.position.y - walkEyeHeight;
+            const distance = Math.hypot(moveX, moveZ) * 3 * dt;
+            const steps = Math.max(1, Math.ceil(distance / 0.12));
+            for (let i = 0; i < steps && distance > 0; i++) {
+                const nextX = camera.position.x + moveX * distance / steps;
+                const nextZ = camera.position.z + moveZ * distance / steps;
+                const floor = findWalkFloor(nextX, nextZ, footY, 0.75, meshes);
+                const nextFootY = floor ? floor.point.y : footY;
+                if (hasWalkHeadroom(nextX, nextFootY, nextZ, meshes) &&
+                    !isWalkMoveBlocked(camera.position.x, camera.position.z, nextX, nextZ, nextFootY, meshes)) {
+                    camera.position.x = nextX;
+                    camera.position.z = nextZ;
+                    footY = nextFootY;
+                    if (floor) {
+                        walkState.grounded = true;
+                        walkState.verticalVelocity = 0;
+                    } else {
+                        walkState.grounded = false;
+                    }
+                }
+            }
+
+            if (walkState.grounded) {
+                const floor = findWalkFloor(camera.position.x, camera.position.z, footY, 0.12, meshes);
+                if (floor && Math.abs(floor.point.y - footY) <= 0.12) footY = floor.point.y;
+                else walkState.grounded = false;
+            }
+            if (!walkState.grounded) {
+                const previousFootY = footY;
+                walkState.verticalVelocity -= 9.8 * dt;
+                footY += walkState.verticalVelocity * dt;
+                if (walkState.verticalVelocity <= 0) {
+                    const floor = findWalkFloor(camera.position.x, camera.position.z, previousFootY,
+                        Math.abs(walkState.verticalVelocity * dt) + 0.12, meshes, 0.05);
+                    if (floor && floor.point.y <= previousFootY + 0.05 && floor.point.y >= footY - 0.05) {
+                        footY = floor.point.y;
+                        walkState.verticalVelocity = 0;
+                        walkState.grounded = true;
+                    }
+                }
+            }
+            camera.position.y = footY + walkEyeHeight;
+            camera.rotation.set(walkState.pitch, walkState.yaw, 0, 'YXZ');
+        }
+
+        walkButton.addEventListener('click', () => walkState.active ? stopWalkMode() : startWalkMode());
+        document.getElementById('walk-exit').addEventListener('click', stopWalkMode);
+        window.addEventListener('keydown', event => {
+            if (!walkState.active || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+            if (/^(Key[WASD]|Arrow(?:Up|Down|Left|Right))$/.test(event.code)) {
+                event.preventDefault();
+                walkState.keys.add(event.code);
+            }
+        });
+        window.addEventListener('keyup', event => walkState.keys.delete(event.code));
+        document.addEventListener('pointerlockchange', () => {
+            if (walkState.active && document.pointerLockElement === renderer.domElement) {
+                walkStatus.textContent = 'WASD / arrows to move; Esc releases the mouse.';
+            }
+        });
+        document.addEventListener('mousemove', event => {
+            if (!walkState.active || document.pointerLockElement !== renderer.domElement) return;
+            walkState.yaw -= event.movementX * 0.002;
+            walkState.pitch = Math.max(-1.35, Math.min(1.35, walkState.pitch - event.movementY * 0.002));
+        });
+        container.addEventListener('pointerdown', event => {
+            if (!walkState.active) return;
+            if (event.target === renderer.domElement && event.pointerType === 'touch') {
+                walkState.lookPointer = event.pointerId;
+                walkState.lookX = event.clientX;
+                walkState.lookY = event.clientY;
+                renderer.domElement.setPointerCapture(event.pointerId);
+            } else if (event.target === renderer.domElement && document.pointerLockElement !== renderer.domElement &&
+                renderer.domElement.requestPointerLock) {
+                const lock = renderer.domElement.requestPointerLock();
+                if (lock && typeof lock.catch === 'function') {
+                    lock.catch(() => { walkStatus.textContent = 'Mouse look unavailable; keyboard movement still works.'; });
+                }
+            }
+        });
+        container.addEventListener('pointermove', event => {
+            if (!walkState.active || walkState.lookPointer !== event.pointerId) return;
+            walkState.yaw -= (event.clientX - walkState.lookX) * 0.004;
+            walkState.pitch = Math.max(-1.35, Math.min(1.35,
+                walkState.pitch - (event.clientY - walkState.lookY) * 0.004));
+            walkState.lookX = event.clientX;
+            walkState.lookY = event.clientY;
+        });
+        for (const eventName of ['pointerup', 'pointercancel']) {
+            container.addEventListener(eventName, event => {
+                if (walkState.lookPointer === event.pointerId) walkState.lookPointer = null;
+            });
+        }
+        walkJoystick.addEventListener('pointerdown', event => {
+            event.preventDefault();
+            walkState.joystickPointer = event.pointerId;
+            walkJoystick.setPointerCapture(event.pointerId);
+            updateWalkJoystick(event);
+        });
+        function updateWalkJoystick(event) {
+            const rect = walkJoystick.getBoundingClientRect();
+            const radius = rect.width * 0.32;
+            const dx = event.clientX - (rect.left + rect.width / 2);
+            const dy = event.clientY - (rect.top + rect.height / 2);
+            const length = Math.hypot(dx, dy);
+            const scale = length > radius ? radius / length : 1;
+            walkState.joystickX = dx * scale / radius;
+            walkState.joystickY = dy * scale / radius;
+            walkJoystickKnob.style.transform = `translate(calc(-50% + ${dx * scale}px), calc(-50% + ${dy * scale}px))`;
+        }
+        walkJoystick.addEventListener('pointermove', event => {
+            if (walkState.joystickPointer === event.pointerId) updateWalkJoystick(event);
+        });
+        for (const eventName of ['pointerup', 'pointercancel']) {
+            walkJoystick.addEventListener(eventName, event => {
+                if (walkState.joystickPointer !== event.pointerId) return;
+                walkState.joystickPointer = null;
+                walkState.joystickX = walkState.joystickY = 0;
+                walkJoystickKnob.style.transform = 'translate(-50%, -50%)';
+            });
+        }
+
         const guidToMeshMap = new Map();
         const importedDataMap = new Map();
         const statusColoredMeshes = new Set();
@@ -2879,6 +3313,7 @@
         let lastPanX = 0, lastPanY = 0;
 
         container.addEventListener('pointerdown', (e) => {
+            if (walkState.active) return;
             if (e.button !== 0) return;
             if (selectionMode === 'area') return;
             const target = e.target;
@@ -2957,7 +3392,7 @@
             if (mode === 'single') { btnSingle.classList.add('active'); hintEl.innerText = 'Single selection — click any element'; }
             else if (mode === 'area') { btnArea.classList.add('active'); hintEl.innerText = 'Area selection — drag a rectangle across the canvas'; }
             else if (mode === 'assembly') { btnAssembly.classList.add('active'); hintEl.innerText = 'Assembly selection — click to select parent + all parts'; }
-            controls.enabled = mode !== 'area' && !(groundMap.visible && groundMap.mode === 'interactive');
+            controls.enabled = !walkState.active && mode !== 'area' && !(groundMap.visible && groundMap.mode === 'interactive');
             areaSelectBox.style.display = 'none';
         }
         btnSingle.addEventListener('click', () => setSelectionMode('single'));
@@ -2995,6 +3430,7 @@
             if (vehicleSimulation.running) {
                 stopVehicleSimulation();
             } else {
+                stopWalkMode();
                 vehicleSimulation.start(controls.target);
                 btnVehicle.textContent = '■';
                 btnVehicle.title = 'Stop 3D vehicle';
@@ -3046,6 +3482,7 @@
                 stopMapSimulation();
                 return;
             }
+            stopWalkMode();
             if (!groundMap.setMode('interactive')) {
                 groundMapMode.value = groundMap.mode;
                 return;
@@ -3085,6 +3522,7 @@
         }
 
         groundMapMode.addEventListener('change', () => {
+            if (groundMapMode.value === 'interactive') stopWalkMode();
             if (groundMapMode.value !== groundMap.mode) stopMapSimulation();
             if (!groundMap.setMode(groundMapMode.value)) {
                 groundMapMode.value = groundMap.mode;
@@ -3102,6 +3540,7 @@
         });
         document.getElementById('map-settings').addEventListener('submit', (e) => {
             e.preventDefault();
+            stopWalkMode();
             const [lat, lng, x, z] = ['map-lat', 'map-lng', 'map-x', 'map-z']
                 .map(id => document.getElementById(id).valueAsNumber);
             stopMapSimulation();
@@ -3114,6 +3553,7 @@
             }
         });
         hideGroundMap.addEventListener('click', () => {
+            stopWalkMode();
             stopMapSimulation();
             groundMap.hide();
             controls.enabled = selectionMode !== 'area';
@@ -3221,6 +3661,7 @@
         }
 
         document.getElementById('btn-reset-camera').addEventListener('click', () => {
+            stopWalkMode();
             if (currentIfcModel) {
                 const box = new THREE.Box3().setFromObject(currentIfcModel);
                 const center = box.getCenter(new THREE.Vector3());
@@ -3233,6 +3674,7 @@
         });
 
         document.getElementById('btn-reset-3d').addEventListener('click', () => {
+            stopWalkMode();
             if (!currentIfcModel) {
                 showToast('Load a 3D model first.', 'error');
                 return;
@@ -3951,6 +4393,9 @@
         }
 
         async function processAndAddModel(arrayBuffer, filename = 'example.ifc') {
+            stopWalkMode();
+            walkColliderGrid.clear();
+            walkLargeColliders = [];
             // Reset animation
             resetStatusPlayback();
             clearInterval(animTimer);
@@ -4187,6 +4632,7 @@
         let areaStart = { x: 0, y: 0 };
 
         window.addEventListener('pointerdown', (e) => {
+            if (walkState.active) return;
             if (e.target.closest('#leaflet-map-dialog, #interactive-ground-map, .ground-map-controls')) return;
             pointerDownPos = { x: e.clientX, y: e.clientY };
             if (selectionMode === 'area' && currentIfcModel) {
@@ -4216,6 +4662,7 @@
         });
 
         window.addEventListener('pointerup', (event) => {
+            if (walkState.active) return;
             if (event.target.closest('#leaflet-map-dialog') || (!isAreaSelecting && event.target.closest('#interactive-ground-map, .ground-map-controls'))) return;
             if (isAreaSelecting) {
                 isAreaSelecting = false;
@@ -5429,6 +5876,7 @@
         function animate(time) {
             requestAnimationFrame(animate);
             if (controls.enabled) controls.update();
+            updateWalkMode(time);
             if (groundMap.update(camera)) updateGroundMapLinks();
             vehicleSimulation.update(time);
             if (mapVehicleSimulation.update(time)) updateMapSimulationButton(false);
