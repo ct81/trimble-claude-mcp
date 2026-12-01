@@ -146,6 +146,7 @@ body[hidden] {
     <section class="welcome">
         <h1>Welcome back, <span id="userName">User</span>!</h1>
         <p id="signed-in-provider">You have successfully signed in. What would you like to do today?</p>
+        <p>Gender: <span id="account-gender" role="status"></span></p>
     </section>
 
     <section class="card" id="gmail-section" aria-labelledby="gmail-title" style="margin-top: 30px;" hidden>
@@ -322,6 +323,14 @@ function checkLogin() {
         document.getElementById('userName').textContent = user.name || user.email;
         document.getElementById('account-name').textContent = user.name || user.email;
         document.getElementById('account-email').textContent = user.email;
+        const genderDisplay = document.getElementById('account-gender');
+        if (user.provider === 'google') {
+            const token = getGoogleToken();
+            genderDisplay.textContent = typeof token.gender === 'string' && token.gender.trim()
+                ? token.gender : token.genderStatus || 'Sign in again to request Google gender access.';
+        } else {
+            genderDisplay.textContent = user.provider === 'microsoft' ? 'Not provided by Outlook' : 'Not provided';
+        }
         console.log('Signed-in user:', {
             id: user.id, email: user.email, name: user.name,
             provider: user.provider, createdAt: user.createdAt
@@ -584,6 +593,7 @@ function logout() {
     document.getElementById('userName').textContent = 'User';
     document.getElementById('account-name').textContent = '';
     document.getElementById('account-email').textContent = '';
+    document.getElementById('account-gender').textContent = '';
     sessionStorage.removeItem(GOOGLE_TOKEN_KEY);
     sessionStorage.removeItem(OUTLOOK_TOKEN_KEY);
     sessionStorage.removeItem('oauth_pending_v1');

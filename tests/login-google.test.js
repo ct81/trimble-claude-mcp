@@ -16,6 +16,7 @@ test('Google login requests only the read-only Workspace scopes', () => {
     const config = page.slice(page.indexOf('    google: {'), page.indexOf('    facebook: {'));
     assert.match(config, /https:\/\/www\.googleapis\.com\/auth\/calendar\.events\.readonly/);
     assert.match(config, /https:\/\/www\.googleapis\.com\/auth\/drive\.metadata\.readonly/);
+    assert.match(config, /https:\/\/www\.googleapis\.com\/auth\/user\.gender\.read/);
     assert.doesNotMatch(config, /auth\/(?:calendar|drive|spreadsheets|documents)['"]/);
 });
 
@@ -106,7 +107,7 @@ function createHarness() {
         showMsg: (message, type) => messages.push({ message, type }),
         fetchProfile: async (provider, token) => {
             profiles.push({ provider, token });
-            return { id: 'user', email: 'user@example.com', name: 'User' };
+            return { id: 'user', email: 'user@example.com', name: 'User', gender: 'Female' };
         },
         upsertUser: profile => profile,
         setSession: user => sessions.push(user.email),
@@ -131,8 +132,37 @@ test('Google uses the token popup and signs in without an authorization-code exc
     const token = harness.storedTokens.get('oauth_google_token_v1');
     assert.equal(token.accessToken, 'test-token');
     assert.equal(token.email, 'user@example.com');
+    assert.equal(token.gender, 'Female');
     assert.deepEqual(Array.from(token.scopes), tokenResponse.scope.split(' '));
     assert.ok(token.expiresAt > Date.now() && token.expiresAt <= Date.now() + 3600000);
+});
+
+test('Google profile fetch reads People API gender and reports optional lookup failures without blocking login', async () => {
+    const profileStart = page.indexOf('  async function fetchProfile(');
+    const profileEnd = page.indexOf('  /* ═══════════════ SOCIAL SIGN-IN', profileStart);
+    for (const [response, expectedGender, expectedStatus] of [
+        [{ ok: true, json: async () => ({ genders: [
+            { value: 'other' }, { formattedValue: 'Female', metadata: { primary: true } }
+        ] }) }, 'Female', null],
+        [{ ok: true, json: async () => ({}) }, null, /Not shared/],
+        [{ ok: false, status: 403 }, null, /allow gender access/],
+        [null, null, /Check your connection/]
+    ]) {
+        const context = vm.createContext({
+            fetch: async (url, options) => {
+                assert.equal(options.headers.Authorization, 'Bearer token');
+                if (url.includes('userinfo')) return { ok: true, json: async () => ({ sub: 'id', email: 'USER@example.com' }) };
+                assert.equal(url, 'https://people.googleapis.com/v1/people/me?personFields=genders');
+                if (!response) throw new Error('Offline');
+                return response;
+            }
+        });
+        vm.runInContext(page.slice(profileStart, profileEnd), context);
+        const profile = await context.fetchProfile('google', 'token');
+        assert.equal(profile.email, 'user@example.com');
+        assert.equal(profile.gender, expectedGender);
+        if (expectedStatus) assert.match(profile.genderStatus, expectedStatus);
+    }
 });
 
 test('missing Google library and popup failures are shown explicitly', async () => {

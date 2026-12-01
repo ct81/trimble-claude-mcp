@@ -22,7 +22,7 @@ function createHarness(options = {}) {
         getItem: key => values.get(key) ?? null,
         removeItem: key => values.delete(key)
     });
-    const elements = Object.fromEntries(['gmail-status', 'gmail-messages', 'read-gmail', 'outlook-status', 'outlook-messages', 'read-outlook', 'userName', 'account-name', 'account-email', 'signed-in-provider', 'gmail-section', 'outlook-section', 'google-workspace-section',
+    const elements = Object.fromEntries(['gmail-status', 'gmail-messages', 'read-gmail', 'outlook-status', 'outlook-messages', 'read-outlook', 'userName', 'account-name', 'account-email', 'account-gender', 'signed-in-provider', 'gmail-section', 'outlook-section', 'google-workspace-section',
         'calendar-status', 'calendar-items', 'read-calendar', 'sheets-status', 'sheets-items', 'read-sheets', 'docs-status', 'docs-items', 'read-docs'].map(id =>
         [id, { children: [], replaceChildren() { this.children = []; },
             appendChild(child) { this.children.push(child); }, addEventListener() {} }]));
@@ -68,6 +68,21 @@ test('dashboard shows the signed-in name and email after the sign-out button', (
     assert.equal(harness.logs[1][1].accessToken, undefined);
 });
 
+test('dashboard renders Google gender as text, reports unavailable data and clears it on sign-out', () => {
+    const harness = createHarness();
+    for (const [metadata, expected] of [
+        [{ gender: '<b>Custom</b>' }, '<b>Custom</b>'],
+        [{ genderStatus: 'Not shared by Google' }, 'Not shared by Google'],
+        [{ genderStatus: 'Could not load Google gender.' }, 'Could not load Google gender.']
+    ]) {
+        harness.session.set('oauth_google_token_v1', JSON.stringify({ ...harness.token, ...metadata }));
+        harness.context.checkLogin();
+        assert.equal(harness.elements['account-gender'].textContent, expected);
+    }
+    harness.context.logout();
+    assert.equal(harness.elements['account-gender'].textContent, '');
+});
+
 test('Outlook inbox uses the Microsoft token and clears it on sign-out', async () => {
     const harness = createHarness();
     const account = { id: 'outlook-user', provider: 'microsoft', name: 'Outlook User', email: 'user@example.com' };
@@ -82,6 +97,7 @@ test('Outlook inbox uses the Microsoft token and clears it on sign-out', async (
     assert.equal(harness.elements['gmail-section'].hidden, true);
     assert.equal(harness.elements['outlook-section'].hidden, false);
     assert.match(harness.elements['signed-in-provider'].textContent, /Outlook/);
+    assert.equal(harness.elements['account-gender'].textContent, 'Not provided by Outlook');
     assert.equal(harness.logs.at(-1)[0], 'Outlook token metadata:');
     assert.equal(harness.logs.at(-1)[1].accessToken, undefined);
     harness.context.fetch = async (url, options) => {
