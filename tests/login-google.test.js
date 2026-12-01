@@ -6,11 +6,18 @@ import vm from 'node:vm';
 const page = readFileSync(new URL('../pages/login/login.html', import.meta.url), 'utf8');
 const tokenResponse = {
     access_token: 'test-token', expires_in: 3600,
-    scope: 'openid email profile https://www.googleapis.com/auth/gmail.readonly'
+    scope: 'openid email profile https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.events.readonly https://www.googleapis.com/auth/drive.metadata.readonly'
 };
 const start = page.indexOf('  function signInWithGoogle()');
 const end = page.indexOf('  /* ═══════════════ OAUTH CALLBACK', start);
 assert.ok(start >= 0 && end > start);
+
+test('Google login requests only the read-only Workspace scopes', () => {
+    const config = page.slice(page.indexOf('    google: {'), page.indexOf('    facebook: {'));
+    assert.match(config, /https:\/\/www\.googleapis\.com\/auth\/calendar\.events\.readonly/);
+    assert.match(config, /https:\/\/www\.googleapis\.com\/auth\/drive\.metadata\.readonly/);
+    assert.doesNotMatch(config, /auth\/(?:calendar|drive|spreadsheets|documents)['"]/);
+});
 
 test('login redirects only for registered emails and clears sessions on rejection or lookup errors', async () => {
     const start = page.indexOf('  async function renderApp(user)');
@@ -52,13 +59,13 @@ test('login redirects only for registered emails and clears sessions on rejectio
     assert.deepEqual(redirects, []);
     assert.equal(await context.renderApp({ email: 'user@example.com', provider: 'google', hash: 'private-hash', salt: 'private-salt' }), true);
     assert.deepEqual(redirects, ['https://example.com/trimble-claude-mcp/pages/login/testmain.html']);
-    assert.equal(logs[1][1].accessToken, 'secret-token');
+    assert.equal(logs[1][1].accessToken, undefined);
     assert.doesNotMatch(JSON.stringify(logs), /private-hash|private-salt/);
     assert.equal(requests, 1);
     assert.equal(logs[1][0], 'Google token metadata:');
     await context.renderApp({ email: 'user@example.com', provider: 'microsoft' });
     assert.equal(logs.at(-1)[0], 'Outlook token metadata:');
-    assert.equal(logs.at(-1)[1].accessToken, 'outlook-token');
+    assert.equal(logs.at(-1)[1].accessToken, undefined);
     responseBody = { alreadyRegistered: false };
     assert.equal(await context.renderApp({ email: 'user@example.com' }), false);
     assert.match(messages.at(-1), /not registered/);
@@ -124,6 +131,7 @@ test('Google uses the token popup and signs in without an authorization-code exc
     const token = harness.storedTokens.get('oauth_google_token_v1');
     assert.equal(token.accessToken, 'test-token');
     assert.equal(token.email, 'user@example.com');
+    assert.deepEqual(Array.from(token.scopes), tokenResponse.scope.split(' '));
     assert.ok(token.expiresAt > Date.now() && token.expiresAt <= Date.now() + 3600000);
 });
 

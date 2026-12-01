@@ -156,6 +156,23 @@ body[hidden] {
         <ul id="gmail-messages"></ul>
     </section>
 
+    <section class="card" id="google-workspace-section" aria-label="Google Workspace read-only access" style="margin-top: 30px;" hidden>
+        <h3>Google Calendar (read-only)</h3>
+        <p id="calendar-status" role="status">View your next five calendar events.</p>
+        <button type="button" id="read-calendar">Read Calendar</button>
+        <ul id="calendar-items"></ul>
+        <h3>Google Sheets</h3>
+        <p id="sheets-status" role="status">List your five recently modified spreadsheets.</p>
+        <button type="button" id="read-sheets">List Sheets</button>
+        <ul id="sheets-items"></ul>
+        <h3>Google Docs</h3>
+        <p id="docs-status" role="status">List your five recently modified documents.</p>
+        <button type="button" id="read-docs">List Docs</button>
+        <ul id="docs-items"></ul>
+        <p>Links open in Google, where your normal file permissions apply.</p>
+        <button type="button" onclick="logout()">Sign in again</button>
+    </section>
+
     <section class="card" id="outlook-section" aria-labelledby="outlook-title" style="margin-top: 30px;" hidden>
         <h3 id="outlook-title">Outlook (read-only)</h3>
         <p id="outlook-status" role="status">Click to read your five most recent inbox messages.</p>
@@ -211,6 +228,47 @@ const outlookStatus = document.getElementById('outlook-status');
 const outlookMessages = document.getElementById('outlook-messages');
 const readOutlookButton = document.getElementById('read-outlook');
 let outlookRequest = 0;
+const googleWorkspace = {
+    calendar: {
+        scope: 'https://www.googleapis.com/auth/calendar.events.readonly',
+        api: 'Google Calendar API',
+        status: document.getElementById('calendar-status'),
+        items: document.getElementById('calendar-items'),
+        button: document.getElementById('read-calendar'),
+        request: 0
+    },
+    sheets: {
+        scope: 'https://www.googleapis.com/auth/drive.metadata.readonly',
+        api: 'Google Drive API',
+        mime: 'application/vnd.google-apps.spreadsheet',
+        path: 'spreadsheets',
+        status: document.getElementById('sheets-status'),
+        items: document.getElementById('sheets-items'),
+        button: document.getElementById('read-sheets'),
+        request: 0
+    },
+    docs: {
+        scope: 'https://www.googleapis.com/auth/drive.metadata.readonly',
+        api: 'Google Drive API',
+        mime: 'application/vnd.google-apps.document',
+        path: 'document',
+        status: document.getElementById('docs-status'),
+        items: document.getElementById('docs-items'),
+        button: document.getElementById('read-docs'),
+        request: 0
+    }
+};
+let workspaceAccount;
+
+function resetGoogleWorkspace() {
+    for (const section of Object.values(googleWorkspace)) {
+        section.request++;
+        section.items.replaceChildren();
+        section.status.textContent = '';
+        section.button.disabled = true;
+        section.granted = undefined;
+    }
+}
 
 function getOutlookToken() {
     const user = getLoggedInUser();
@@ -271,13 +329,26 @@ function checkLogin() {
         const providerName = user.provider === 'microsoft' ? 'Outlook' : user.provider === 'google' ? 'Google' : 'Facebook';
         document.getElementById('signed-in-provider').textContent = `You have successfully signed in with ${providerName}.`;
         document.getElementById('gmail-section').hidden = user.provider !== 'google';
+        document.getElementById('google-workspace-section').hidden = user.provider !== 'google';
         document.getElementById('outlook-section').hidden = user.provider !== 'microsoft';
+        const account = `${user.provider}:${user.id}:${user.email}`;
+        if (workspaceAccount !== account) resetGoogleWorkspace();
+        workspaceAccount = account;
+        if (user.provider === 'google') {
+            const token = getGoogleToken();
+            for (const section of Object.values(googleWorkspace)) {
+                const granted = Array.isArray(token.scopes) && token.scopes.includes(section.scope);
+                section.button.disabled = !granted;
+                if (!granted) section.status.textContent = 'Permission not granted. Sign in again and allow this read-only access.';
+                else if (!section.granted || !section.status.textContent) section.status.textContent = 'Click the button to load your data.';
+                section.granted = granted;
+            }
+        }
         if (user.provider === 'google' || user.provider === 'microsoft') {
             const tokenKey = user.provider === 'microsoft' ? OUTLOOK_TOKEN_KEY : GOOGLE_TOKEN_KEY;
             const token = JSON.parse(sessionStorage.getItem(tokenKey) || 'null');
             console.log(`${providerName} token metadata:`, {
                 available: !!token?.accessToken,
-                accessToken: token?.accessToken || null,
                 expiresAt: token?.expiresAt,
                 email: token?.email
             });
@@ -370,6 +441,88 @@ async function readGmail() {
 
 readGmailButton.addEventListener('click', readGmail);
 
+async function readGoogleWorkspace(kind) {
+    const section = googleWorkspace[kind];
+    const request = ++section.request;
+    section.items.replaceChildren();
+    section.button.disabled = true;
+    section.status.textContent = 'Loading...';
+    try {
+        const token = getGoogleToken();
+        if (!Array.isArray(token.scopes) || !token.scopes.includes(section.scope)) {
+            throw new Error('Permission not granted. Sign in again and allow this read-only access.');
+        }
+        const params = kind === 'calendar'
+            ? new URLSearchParams({ maxResults: '5', singleEvents: 'true', orderBy: 'startTime', timeMin: new Date().toISOString() })
+            : new URLSearchParams({ pageSize: '5', orderBy: 'modifiedTime desc', fields: 'files(id,name)',
+                q: `mimeType = '${section.mime}' and trashed = false` });
+        const url = kind === 'calendar'
+            ? 'https://www.googleapis.com/calendar/v3/calendars/primary/events?' + params
+            : 'https://www.googleapis.com/drive/v3/files?' + params;
+        const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token.accessToken } });
+        if (request !== section.request) return;
+        if (getGoogleToken().accessToken !== token.accessToken) throw new Error('Google account changed. Sign in again.');
+        if (!response.ok) {
+            if (response.status === 401) {
+                sessionStorage.removeItem(GOOGLE_TOKEN_KEY);
+                throw new Error('Google access expired. Click Sign in again to reconnect.');
+            }
+            const json = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
+            if (request !== section.request) return;
+            if (getGoogleToken().accessToken !== token.accessToken) throw new Error('Google account changed. Sign in again.');
+            throw new Error(`${section.api} request failed (HTTP ${response.status}): ${json?.error?.message || 'Google rejected the request.'}` +
+                (response.status === 403 ? ` Enable ${section.api}, grant the requested permission, and check Workspace administrator restrictions.` : ''));
+        }
+        const result = await response.json();
+        if (request !== section.request) return;
+        if (getGoogleToken().accessToken !== token.accessToken) throw new Error('Google account changed. Sign in again.');
+        if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error(`${section.api} returned an invalid response.`);
+        const values = (kind === 'calendar' ? result.items : result.files) ?? [];
+        if (!Array.isArray(values)) throw new Error(`${section.api} returned an invalid response.`);
+        const entries = values.map(value => {
+            if (!value || typeof value !== 'object') throw new Error(`${section.api} returned an invalid item.`);
+            if (kind === 'calendar') {
+                const start = value.start?.dateTime || value.start?.date;
+                return { text: `${value.summary || '(Untitled event)'} — ${start || 'Start time unavailable'}` };
+            }
+            if (typeof value.id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value.id)) throw new Error('Google Drive returned an invalid file ID.');
+            return { text: value.name || '(Untitled file)', href: `https://docs.google.com/${section.path}/d/${value.id}/edit` };
+        });
+        for (const entry of entries) {
+            const item = document.createElement('li');
+            if (entry.href) {
+                const link = document.createElement('a');
+                link.href = entry.href;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = entry.text;
+                item.appendChild(link);
+            } else item.textContent = entry.text;
+            section.items.appendChild(item);
+        }
+        section.status.textContent = entries.length ? `Showing ${entries.length} result(s).` : 'No results found.';
+    } catch (error) {
+        if (request !== section.request) return;
+        console.error(`${section.api} read failed:`, error);
+        section.status.textContent = error.message || `Could not read ${section.api}.`;
+    } finally {
+        if (request === section.request) {
+            const user = getLoggedInUser();
+            const raw = sessionStorage.getItem(GOOGLE_TOKEN_KEY);
+            let token;
+            try { token = JSON.parse(raw || 'null'); } catch { token = null; }
+            section.button.disabled = !user || user.provider !== 'google' ||
+                !token || token.email !== user.email || typeof token.accessToken !== 'string' || !token.accessToken ||
+                !Number.isFinite(token.expiresAt) || token.expiresAt <= Date.now() ||
+                !Array.isArray(token.scopes) || !token.scopes.includes(section.scope);
+        }
+    }
+}
+
+for (const kind of Object.keys(googleWorkspace)) {
+    googleWorkspace[kind].button.addEventListener('click', () => readGoogleWorkspace(kind));
+}
+
 async function readOutlook() {
     const request = ++outlookRequest;
     outlookMessages.replaceChildren();
@@ -422,6 +575,8 @@ function logout() {
     document.body.hidden = true;
     gmailRequest++;
     outlookRequest++;
+    resetGoogleWorkspace();
+    workspaceAccount = undefined;
     gmailMessages.replaceChildren();
     outlookMessages.replaceChildren();
     outlookStatus.textContent = '';

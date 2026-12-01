@@ -182,7 +182,11 @@
   const CONFIG = {
     google: {
       clientId: '686880889717-2nkselb4gkoatahntg5pu9ojcnt6sfmb.apps.googleusercontent.com',                 // e.g. 123-abc.apps.googleusercontent.com
-      scopes: ['openid', 'email', 'profile', 'https://www.googleapis.com/auth/gmail.readonly']
+      scopes: [
+        'openid', 'email', 'profile', 'https://www.googleapis.com/auth/gmail.readonly',
+        'https://www.googleapis.com/auth/calendar.events.readonly',
+        'https://www.googleapis.com/auth/drive.metadata.readonly'
+      ]
     },
     facebook: {
       clientId: '',                 // App ID
@@ -418,7 +422,8 @@
             sessionStorage.setItem(GOOGLE_TOKEN_KEY, JSON.stringify({
               accessToken: response.access_token,
               expiresAt: Date.now() + expiresIn * 1000,
-              email: user.email
+              email: user.email,
+              scopes: response.scope.split(/\s+/).filter(Boolean)
             }));
             hideConnecting();
             if (await renderApp(user)) showMsg('Signed in with Google.', 'ok');
@@ -695,7 +700,6 @@
       const token = readJSON(sessionStorage.getItem(tokenKey));
       console.log(`${providerName} token metadata:`, {
         available: !!token?.accessToken,
-        accessToken: token?.accessToken || null,
         expiresAt: token?.expiresAt,
         email: token?.email
       });
@@ -723,10 +727,12 @@
             Create an OAuth client of type <b>Web application</b>.
             Add <code>${location.origin}</code> to <b>Authorized JavaScript origins</b> (origin only, no path).
             Google uses the Google Identity Services token popup; no client secret or redirect URI is needed for this flow.
-            Enable the <b>Gmail API</b> in this project and configure the
-            <code>https://www.googleapis.com/auth/gmail.readonly</code> scope on the consent screen.
-            While the app is in Testing, add your account as a test user. Public apps using this restricted scope may require Google verification.
-            Gmail tokens are kept only in this tab's session storage until expiry or sign-out; they are not refresh tokens.
+            Enable the <b>Gmail API</b>, <b>Google Calendar API</b>, and <b>Google Drive API</b>.
+            Configure the <code>gmail.readonly</code>, <code>calendar.events.readonly</code> and
+            <code>drive.metadata.readonly</code> Google API scopes on the consent screen.
+            Drive metadata access covers file metadata in your Drive, not only Sheets and Docs.
+            While the app is in Testing, add your account as a test user. Public apps using sensitive or restricted scopes may require Google verification.
+            Google tokens are kept only in this tab's session storage until expiry or sign-out; they are not refresh tokens.
             Copy the <b>Client ID</b> into <code>CONFIG.google.clientId</code>.</li>
         <li><b>Facebook</b> — <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com</a>.
             Create an app (Consumer). Add <b>Facebook Login → Web</b>.

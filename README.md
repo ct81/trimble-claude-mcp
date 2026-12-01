@@ -31,6 +31,18 @@ The login API allows `https://ct81.github.io` in addition to the configured
 `EXTENSION_ORIGIN`, without changing other routes' CORS policy. A successful
 signup means Resend accepted the email, not that it reached the recipient's inbox.
 
+Google sign-in requests read-only Gmail and Calendar event permissions plus
+Google Drive metadata access. In the Google Cloud project owning the OAuth
+client, enable the Gmail, Google Calendar and Google Drive APIs and configure
+`gmail.readonly`, `calendar.events.readonly` and `drive.metadata.readonly` on
+the OAuth consent screen. Drive metadata access covers metadata for Drive files,
+not only Sheets and Docs; testing users and Google verification may be required.
+The dashboard loads upcoming events and lists recent Sheets and Docs on demand.
+Links open Google files with the user's normal permissions, which may allow
+editing in Google. Existing Google sessions must sign in again to grant the new
+permissions; a denied permission disables only the affected dashboard controls.
+Tokens are stored in the current tab and removed at sign-out or when found expired.
+
 Authenticated clients can send plain-text email using the MCP tool `send_resend_email`
 or `POST /api/mcp/resend/send`. Supply `subject`, `text`, and optionally `to`;
 when `to` is omitted, `NOTIFICATION_EMAIL` is required. Optional `attachments`
