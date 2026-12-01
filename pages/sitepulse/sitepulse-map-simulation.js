@@ -12,7 +12,7 @@ export function createMapSimulation(L) {
         lastTime = undefined;
     }
 
-    function start(leafletMap) {
+    function start(leafletMap, fitOptions = { padding: [70, 70] }) {
         stop();
         map = leafletMap;
         layers = L.layerGroup().addTo(map);
@@ -26,12 +26,13 @@ export function createMapSimulation(L) {
                 html: '<span aria-hidden="true">🚙</span>',
                 iconSize: [32, 32], iconAnchor: [16, 16]
             }),
+            interactive: false,
             title: 'Simulation vehicle'
         }).addTo(layers);
         elapsed = 0;
         lastTime = undefined;
         running = true;
-        map.fitBounds([START, END], { padding: [70, 70], animate: false });
+        map.fitBounds([START, END], { ...fitOptions, animate: false });
     }
 
     function update(time) {

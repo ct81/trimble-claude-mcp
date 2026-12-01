@@ -39,6 +39,7 @@ test('Leaflet vehicle moves from start to end with pins and a growing travelled 
     assert.match(markers[0].popup, /Start.*1\.372119.*103\.853072/);
     assert.match(markers[1].popup, /End.*1\.3521.*103\.8198/);
     assert.deepEqual(markers[2].point, start);
+    assert.equal(markers[2].options.interactive, false, 'The vehicle must not block clicks on the start pin');
     simulation.update(0);
     for (let time = 100; time <= 30000; time += 100) simulation.update(time);
     const midpoint = start.map((value, i) => (value + end[i]) / 2);

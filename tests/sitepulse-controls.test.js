@@ -193,17 +193,27 @@ test('Explorer group labels select all descendant model elements, including thro
 });
 
 test('map simulation switches to interactive ground map and uses one play/stop toggle', () => {
-    const elements = Object.fromEntries(['btn-map-sim-play', 'map-sim-icon', 'map-sim-label']
+    const elements = Object.fromEntries(['btn-map-sim-play', 'map-sim-icon', 'map-sim-label', 'main-dashboard', 'left-panel', 'right-panel']
         .map(id => [id, new Element()]));
+    const classes = new Set();
+    elements['main-dashboard'].classList = { add: name => classes.add(name), remove: name => classes.delete(name) };
+    elements['left-panel'].getBoundingClientRect = () => classes.size
+        ? { width: 0, height: 0 } : { width: 340, height: 700, right: 360 };
+    elements['right-panel'].getBoundingClientRect = () => classes.size
+        ? { width: 0, height: 0 } : { width: 360, height: 700, left: 1060 };
     const anchors = [], starts = [], map = {};
     let running = false, available = true, visible = false, mode = 'overlay';
     const target = { x: 25, z: 80 };
     const groundMapLayer = { value: 'Satellite' }, groundMapMode = { value: 'overlay' }, hideGroundMap = { hidden: true };
     const context = vm.createContext({
-        document: { getElementById: id => elements[id] },
+        document: {
+            getElementById: id => elements[id],
+            querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 114 }) })
+        },
+        window: { innerWidth: 1440 },
         mapVehicleSimulation: {
             get running() { return running; },
-            start(map) { running = true; starts.push(map); },
+            start(map, options) { running = true; starts.push({ map, options }); },
             stop() { running = false; }
         },
         groundMap: {
@@ -230,17 +240,26 @@ test('map simulation switches to interactive ground map and uses one play/stop t
     assert.equal(elements['map-sim-icon'].textContent, '■');
     assert.equal(elements['map-sim-label'].textContent, 'Stop Map');
     assert.equal(elements['btn-map-sim-play'].getAttribute('aria-label'), 'Stop map vehicle simulation');
-    assert.equal(starts[0], map);
+    assert.equal(starts[0].map, map);
+    assert.deepEqual(Array.from(starts[0].options.paddingTopLeft), [410, 169]);
+    assert.deepEqual(Array.from(starts[0].options.paddingBottomRight), [430, 70]);
     elements['btn-map-sim-play'].listeners.click();
     assert.equal(starts.length, 1, 'Clicking Stop must not restart the simulation');
     assert.equal(running, false);
     assert.equal(elements['map-sim-icon'].textContent, '▶');
     assert.equal(elements['map-sim-label'].textContent, 'Play Map');
     assert.equal(elements['btn-map-sim-play'].getAttribute('aria-label'), 'Play map vehicle simulation');
+    context.window.innerWidth = 390;
+    elements['btn-map-sim-play'].listeners.click();
+    assert.ok(classes.has('map-simulation-clear-panels'), 'Narrow screens temporarily hide obstructing panels');
+    assert.deepEqual(Array.from(starts[1].options.paddingTopLeft), [70, 169]);
+    assert.deepEqual(Array.from(starts[1].options.paddingBottomRight), [70, 70]);
+    elements['btn-map-sim-play'].listeners.click();
+    assert.equal(classes.size, 0, 'Stopping restores the panels');
     visible = false;
     available = false;
     elements['btn-map-sim-play'].listeners.click();
-    assert.equal(starts.length, 1, 'Failed ground map initialization must not start a vehicle');
+    assert.equal(starts.length, 2, 'Failed ground map initialization must not start a vehicle');
     assert.equal(elements['btn-map-sim-play'].getAttribute('aria-pressed'), 'false');
     assert.equal(elements['map-sim-label'].textContent, 'Play Map');
 });

@@ -472,6 +472,11 @@
             transition: grid-template-columns 0.3s ease;
         }
 
+        .dashboard.map-simulation-clear-panels > #left-panel,
+        .dashboard.map-simulation-clear-panels > #right-panel {
+            display: none;
+        }
+
         .panel {
             pointer-events: auto;
             background: var(--panel-bg);
@@ -2996,7 +3001,33 @@
         }
         function stopMapSimulation() {
             mapVehicleSimulation.stop();
+            document.getElementById('main-dashboard').classList.remove('map-simulation-clear-panels');
             updateMapSimulationButton(false);
+        }
+        function mapSimulationFitOptions() {
+            const dashboard = document.getElementById('main-dashboard');
+            dashboard.classList.remove('map-simulation-clear-panels');
+            const left = document.getElementById('left-panel');
+            const right = document.getElementById('right-panel');
+            const panelRect = panel => panel.getBoundingClientRect();
+            const sidePadding = () => {
+                const leftRect = panelRect(left), rightRect = panelRect(right);
+                return [
+                    leftRect.width && leftRect.height ? Math.max(70, leftRect.right + 50) : 70,
+                    rightRect.width && rightRect.height ? Math.max(70, window.innerWidth - rightRect.left + 50) : 70
+                ];
+            };
+            let [leftPadding, rightPadding] = sidePadding();
+            const panelsHidden = window.innerWidth - leftPadding - rightPadding < 260;
+            if (panelsHidden) {
+                dashboard.classList.add('map-simulation-clear-panels');
+                [leftPadding, rightPadding] = sidePadding();
+            }
+            return {
+                panelsHidden,
+                paddingTopLeft: [leftPadding, document.querySelector('.toolbar').getBoundingClientRect().bottom + 55],
+                paddingBottomRight: [rightPadding, 70]
+            };
         }
         simulationPlay.addEventListener('click', () => {
             if (mapVehicleSimulation.running) {
@@ -3016,10 +3047,11 @@
             resetGroundMapLocation();
             hideGroundMap.hidden = groundMapLayers.hidden = groundMapTools.hidden = false;
             updateGroundMapAttribution();
-            mapVehicleSimulation.start(groundMap.interactiveMap);
+            const { panelsHidden, ...fitOptions } = mapSimulationFitOptions();
+            mapVehicleSimulation.start(groundMap.interactiveMap, fitOptions);
             updateGroundMapLinks();
             updateMapSimulationButton(true);
-            showToast('Simulating a direct demo route between the pins; it does not follow roads.', 'success');
+            showToast(`Simulating a direct demo route, not a road route.${panelsHidden ? ' Side panels are hidden until the simulation is stopped.' : ''}`, 'success');
         });
 
         function updateGroundMapLinks() {
