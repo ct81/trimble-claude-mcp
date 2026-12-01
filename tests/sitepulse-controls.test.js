@@ -404,7 +404,7 @@ test('ground map settings apply the selected mode using the displayed default co
     assert.deepEqual(applied, { lat: 1.3521, lng: 103.8198, x: 0, z: 0, layer: 'Street', mode: 'interactive' });
 });
 
-test('walk mode spawns on model geometry and moves with keyboard input', () => {
+test('walk mode spawns near selected element and moves freely without dropping or collision blocking', () => {
     class Vector {
         constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z }); }
         set(x, y, z) { Object.assign(this, { x, y, z }); return this; }
@@ -491,8 +491,8 @@ test('walk mode spawns on model geometry and moves with keyboard input', () => {
     assert.ok(Math.abs(camera.position.z - (spawnZ - 0.15)) < 1e-9);
     missingFloor = true;
     vm.runInContext('updateWalkMode(300)', context);
-    assert.ok(Math.abs(camera.position.z - (spawnZ - 0.15)) < 1e-9, 'Do not move off the last supported floor');
-    assert.equal(camera.position.y, 1.65, 'Stay grounded when the floor probe misses');
+    assert.ok(Math.abs(camera.position.z - (spawnZ - 0.3)) < 1e-9, 'Continue moving when no floor is detected');
+    assert.equal(camera.position.y, 1.65, 'Keep the entry height instead of falling');
     elements['walk-exit'].listeners.click();
     assert.equal(elements['walk-panel'].hidden, true);
     assert.equal(context.controls.enabled, true);

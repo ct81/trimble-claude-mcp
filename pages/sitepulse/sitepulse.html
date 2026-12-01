@@ -2065,8 +2065,6 @@
         <section id="walk-panel" aria-label="Walk mode controls" hidden>
             <h3>Movement Engine</h3>
             <p>WASD / Arrow keys / Joystick</p>
-            <h3>Physics Engine</h3>
-            <p>Gravity / Collision / Stairs</p>
             <p id="walk-status" role="status">Click the model to look around.</p>
             <div id="walk-joystick" role="group" aria-label="Movement joystick">
                 <div id="walk-joystick-knob"></div>
@@ -2713,17 +2711,12 @@
         const walkJoystick = document.getElementById('walk-joystick');
         const walkJoystickKnob = document.getElementById('walk-joystick-knob');
         const walkState = {
-            active: false, yaw: 0, pitch: 0, verticalVelocity: 0, grounded: false,
+            active: false, yaw: 0, pitch: 0, height: 0,
             lastFrame: 0, keys: new Set(), joystickX: 0, joystickY: 0,
             joystickPointer: null, lookPointer: null, lookX: 0, lookY: 0
         };
         const walkRaycaster = new THREE.Raycaster();
         const walkEyeHeight = 1.65;
-        const walkStepHeight = 0.42;
-        const walkRadius = 0.32;
-        const walkCellSize = 5;
-        let walkColliderGrid = new Map();
-        let walkLargeColliders = [];
 
         function collectWalkMeshes() {
             const meshes = [];
@@ -2738,78 +2731,11 @@
             return meshes;
         }
 
-        function buildWalkColliderGrid() {
-            walkColliderGrid = new Map();
-            walkLargeColliders = [];
-            if (!currentIfcModel) return;
-            currentIfcModel.updateMatrixWorld(true);
-            currentIfcModel.traverse(object => {
-                if (!object.isMesh) return;
-                const bounds = new THREE.Box3().setFromObject(object);
-                if (bounds.isEmpty()) return;
-                const minX = Math.floor(bounds.min.x / walkCellSize);
-                const maxX = Math.floor(bounds.max.x / walkCellSize);
-                const minZ = Math.floor(bounds.min.z / walkCellSize);
-                const maxZ = Math.floor(bounds.max.z / walkCellSize);
-                if ((maxX - minX + 1) * (maxZ - minZ + 1) > 64) {
-                    walkLargeColliders.push(object);
-                    return;
-                }
-                for (let x = minX; x <= maxX; x++) {
-                    for (let z = minZ; z <= maxZ; z++) {
-                        const key = `${x},${z}`;
-                        if (!walkColliderGrid.has(key)) walkColliderGrid.set(key, []);
-                        walkColliderGrid.get(key).push(object);
-                    }
-                }
-            });
-        }
-
-        function getWalkMeshesNear(x, z, range = 2) {
-            const minX = Math.floor((x - range) / walkCellSize);
-            const maxX = Math.floor((x + range) / walkCellSize);
-            const minZ = Math.floor((z - range) / walkCellSize);
-            const maxZ = Math.floor((z + range) / walkCellSize);
-            const candidates = new Set(walkLargeColliders);
-            for (let cellX = minX; cellX <= maxX; cellX++) {
-                for (let cellZ = minZ; cellZ <= maxZ; cellZ++) {
-                    for (const mesh of walkColliderGrid.get(`${cellX},${cellZ}`) || []) candidates.add(mesh);
-                }
-            }
-            return Array.from(candidates).filter(mesh => {
-                for (let object = mesh; object; object = object.parent) {
-                    if (object.visible === false) return false;
-                    if (object === currentIfcModel) return true;
-                }
-                return false;
-            });
-        }
-
         function walkRaycast(x, y, z, direction, distance, meshes) {
             walkRaycaster.near = 0;
             walkRaycaster.far = distance;
             walkRaycaster.set(new THREE.Vector3(x, y, z), direction);
             return walkRaycaster.intersectObjects(meshes, false);
-        }
-
-        function findWalkFloor(x, z, footY, drop, meshes, rise = walkStepHeight) {
-            const hits = walkRaycast(x, footY + rise, z, new THREE.Vector3(0, -1, 0), rise + drop, meshes);
-            return hits.find(hit => hit.point.y >= footY - drop && hit.point.y <= footY + rise &&
-                (!hit.face || Math.abs(hit.face.normal.y) > 0.55)) || null;
-        }
-
-        function hasWalkHeadroom(x, footY, z, meshes) {
-            return walkRaycast(x, footY + 0.12, z, new THREE.Vector3(0, 1, 0), walkEyeHeight - 0.12, meshes).length === 0;
-        }
-
-        function isWalkPositionClear(x, footY, z, meshes) {
-            if (!hasWalkHeadroom(x, footY, z, meshes)) return false;
-            for (const height of [0.25, 0.9, 1.45]) {
-                for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-                    if (walkRaycast(x, footY + height, z, new THREE.Vector3(dx, 0, dz), walkRadius, meshes).length) return false;
-                }
-            }
-            return true;
         }
 
         function findWalkSpawn(meshes, preferredMesh = null) {
@@ -2858,9 +2784,7 @@
                 const hits = walkRaycast(point.x, bounds.max.y + 0.5, point.z, new THREE.Vector3(0, -1, 0), size.y + 1, meshes);
                 for (const hit of hits.slice().reverse()) {
                     if (hit.face && Math.abs(hit.face.normal.y) < 0.55) continue;
-                    if (isWalkPositionClear(point.x, hit.point.y, point.z, meshes)) {
-                        return { x: point.x, y: hit.point.y, z: point.z };
-                    }
+                    return { x: point.x, y: hit.point.y, z: point.z };
                 }
             }
             return null;
@@ -2876,7 +2800,6 @@
                 showToast('The 3D model has no visible geometry to walk through.', 'error');
                 return;
             }
-            buildWalkColliderGrid();
             const selectedMesh = Array.from(selectedMeshes.values()).find(mesh => meshes.includes(mesh));
             const spawn = findWalkSpawn(meshes, selectedMesh);
             if (!spawn) {
@@ -2898,11 +2821,10 @@
             const direction = camera.getWorldDirection(new THREE.Vector3());
             walkState.yaw = Math.atan2(-direction.x, -direction.z);
             walkState.pitch = Math.max(-1.35, Math.min(1.35, Math.asin(direction.y)));
-            walkState.verticalVelocity = 0;
-            walkState.grounded = true;
+            walkState.height = spawn.y + walkEyeHeight;
             walkState.lastFrame = 0;
             walkState.active = true;
-            camera.position.set(spawn.x, spawn.y + walkEyeHeight, spawn.z);
+            camera.position.set(spawn.x, walkState.height, spawn.z);
             camera.rotation.order = 'YXZ';
             camera.rotation.set(walkState.pitch, walkState.yaw, 0, 'YXZ');
             controls.target.copy(camera.position).add(direction.multiplyScalar(10));
@@ -2942,23 +2864,6 @@
             controls.update();
         }
 
-        function isWalkMoveBlocked(fromX, fromZ, toX, toZ, footY, meshes) {
-            const dx = toX - fromX, dz = toZ - fromZ;
-            const distance = Math.hypot(dx, dz);
-            if (!distance) return false;
-            const direction = new THREE.Vector3(dx / distance, 0, dz / distance);
-            const perpendicular = { x: -direction.z, z: direction.x };
-            const startOffset = Math.min(distance * 0.35, walkRadius * 0.5);
-            for (const height of [0.25, 0.9, 1.45]) {
-                for (const side of [-1, 0, 1]) {
-                    const x = fromX + direction.x * startOffset + perpendicular.x * side * walkRadius * 0.7;
-                    const z = fromZ + direction.z * startOffset + perpendicular.z * side * walkRadius * 0.7;
-                    if (walkRaycast(x, footY + height, z, direction, distance + walkRadius, meshes).length) return true;
-                }
-            }
-            return false;
-        }
-
         function updateWalkMode(time) {
             if (!walkState.active) return;
             const dt = walkState.lastFrame ? Math.min((time - walkState.lastFrame) / 1000, 0.05) : 0;
@@ -2968,52 +2873,18 @@
                 Number(walkState.keys.has('KeyS') || walkState.keys.has('ArrowDown')) - walkState.joystickY;
             const strafe = Number(walkState.keys.has('KeyD') || walkState.keys.has('ArrowRight')) -
                 Number(walkState.keys.has('KeyA') || walkState.keys.has('ArrowLeft')) + walkState.joystickX;
-            if (!forward && !strafe && walkState.grounded) {
+            if (!forward && !strafe) {
                 camera.rotation.set(walkState.pitch, walkState.yaw, 0, 'YXZ');
                 return;
             }
-            const meshes = getWalkMeshesNear(camera.position.x, camera.position.z);
             let moveX = -Math.sin(walkState.yaw) * forward + Math.cos(walkState.yaw) * strafe;
             let moveZ = -Math.cos(walkState.yaw) * forward - Math.sin(walkState.yaw) * strafe;
             const moveLength = Math.hypot(moveX, moveZ);
             if (moveLength > 1) { moveX /= moveLength; moveZ /= moveLength; }
-
-            let footY = camera.position.y - walkEyeHeight;
-            const distance = Math.hypot(moveX, moveZ) * 3 * dt;
-            const steps = Math.max(1, Math.ceil(distance / 0.12));
-            for (let i = 0; i < steps && distance > 0; i++) {
-                const nextX = camera.position.x + moveX * distance / steps;
-                const nextZ = camera.position.z + moveZ * distance / steps;
-                const floor = findWalkFloor(nextX, nextZ, footY, 0.75, meshes);
-                const nextFootY = floor ? floor.point.y : footY;
-                if (!floor && walkState.grounded) break;
-                if (hasWalkHeadroom(nextX, nextFootY, nextZ, meshes) &&
-                    !isWalkMoveBlocked(camera.position.x, camera.position.z, nextX, nextZ, nextFootY, meshes)) {
-                    camera.position.x = nextX;
-                    camera.position.z = nextZ;
-                    footY = nextFootY;
-                    if (floor) {
-                        walkState.grounded = true;
-                        walkState.verticalVelocity = 0;
-                    }
-                }
-            }
-
-            if (!walkState.grounded) {
-                const previousFootY = footY;
-                walkState.verticalVelocity -= 9.8 * dt;
-                footY += walkState.verticalVelocity * dt;
-                if (walkState.verticalVelocity <= 0) {
-                    const floor = findWalkFloor(camera.position.x, camera.position.z, previousFootY,
-                        Math.abs(walkState.verticalVelocity * dt) + 0.12, meshes, 0.05);
-                    if (floor && floor.point.y <= previousFootY + 0.05 && floor.point.y >= footY - 0.05) {
-                        footY = floor.point.y;
-                        walkState.verticalVelocity = 0;
-                        walkState.grounded = true;
-                    }
-                }
-            }
-            camera.position.y = footY + walkEyeHeight;
+            const distance = 3 * dt;
+            camera.position.x += moveX * distance;
+            camera.position.z += moveZ * distance;
+            camera.position.y = walkState.height;
             camera.rotation.set(walkState.pitch, walkState.yaw, 0, 'YXZ');
         }
 
@@ -4417,8 +4288,6 @@
 
         async function processAndAddModel(arrayBuffer, filename = 'example.ifc') {
             stopWalkMode();
-            walkColliderGrid.clear();
-            walkLargeColliders = [];
             // Reset animation
             resetStatusPlayback();
             clearInterval(animTimer);
