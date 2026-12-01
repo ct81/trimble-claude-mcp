@@ -189,7 +189,11 @@ In [SitePulse](pages/sitepulse/sitepulse.html), **Settings → Reset 3D** frames
 the loaded model and switches from interactive map mode to the 3D overlay.
 **My Location** centers the ground map on the device's GPS location, opening
 the selected map mode with the configured map alignment if necessary. Location
-requires browser permission and HTTPS (or localhost).
+requires browser permission and HTTPS (or localhost). Every **My Location**
+control adds an animated pin; click the pin to see an HTML popup with coordinates,
+GPS accuracy, and a Street View link. The ground-map pin remains available when
+switching between interactive and 3D overlay modes. Pin animation respects reduced
+motion preferences.
 
 ## Available integrations
 

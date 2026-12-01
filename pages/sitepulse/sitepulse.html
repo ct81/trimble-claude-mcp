@@ -68,6 +68,66 @@
             background-image: radial-gradient(circle at 50% 50%, #f5f9ff 0%, #cbdced 100%);
         }
 
+        .location-marker {
+            position: relative;
+            display: block;
+            width: 36px;
+            height: 44px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+        .location-pin-head {
+            position: absolute;
+            left: 6px;
+            top: 3px;
+            width: 24px;
+            height: 30px;
+            border: 3px solid white;
+            border-radius: 50% 50% 50% 0;
+            background: #146eff;
+            transform: rotate(-45deg);
+            box-shadow: 0 2px 6px #0008;
+            animation: location-pin-bounce 1.8s ease-in-out infinite;
+        }
+        .location-pin-pulse {
+            position: absolute;
+            left: 4px;
+            bottom: 0;
+            width: 28px;
+            height: 10px;
+            border: 2px solid #146eff;
+            border-radius: 50%;
+            animation: location-pin-pulse 1.8s ease-out infinite;
+        }
+        @keyframes location-pin-bounce {
+            50% { transform: translateY(-6px) rotate(-45deg); }
+        }
+        @keyframes location-pin-pulse {
+            to { transform: scale(2); opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .location-pin-head, .location-pin-pulse { animation: none; }
+        }
+        .location-info { min-width: 180px; font-size: 13px; line-height: 1.5; }
+        .location-info dl { display: grid; grid-template-columns: auto auto; gap: 2px 10px; margin: 8px 0; }
+        .location-info dd { margin: 0; }
+        #ground-location-pin { position: fixed; z-index: 25; transform: translate(-50%, -100%); }
+        #ground-location-pin[hidden], .ground-location-popup[hidden] { display: none; }
+        .ground-location-popup {
+            position: absolute;
+            bottom: 52px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--panel-bg);
+            color: var(--text-main);
+        }
+        .ground-location-popup a { color: var(--neon-blue); }
+
         #canvas-container.walk-active { touch-action: none; }
         #walk-panel {
             position: fixed;
@@ -2542,6 +2602,7 @@
 
     <script type="module" id="leaflet-map-script">
         import { getMapLayer, getMapLinks } from './sitepulse-ground-map.js';
+        import { updateLocationMarker } from './sitepulse-location.js';
 
         const dialog = document.getElementById('leaflet-map-dialog');
         const leafletContainer = document.getElementById('leaflet-map');
@@ -2620,13 +2681,8 @@
                 status.textContent = 'Finding your location...';
                 map.locate({ setView: true, maxZoom: 17, timeout: 10000 });
             });
-            map.on('locationfound', ({ latlng }) => {
-                if (locationMarker) locationMarker.setLatLng(latlng);
-                else {
-                    locationMarker = L.circleMarker(latlng, {
-                        radius: 8, color: '#fff', weight: 2, fillColor: '#146eff', fillOpacity: 1
-                    }).addTo(map).bindTooltip('Your location');
-                }
+            map.on('locationfound', ({ latlng, accuracy }) => {
+                locationMarker = updateLocationMarker(L, map, locationMarker, { lat: latlng.lat, lng: latlng.lng, accuracy });
                 locate.disabled = false;
                 status.textContent = '';
             });
@@ -2647,6 +2703,7 @@
         import { createVehicleSimulation } from './sitepulse-vehicle.js';
         import { createMapSimulation } from './sitepulse-map-simulation.js';
         import { buildExplorerTree } from './sitepulse-explorer.js';
+        import { createGroundLocationPin } from './sitepulse-location.js';
 
         const container = document.getElementById('canvas-container');
         const scene = new THREE.Scene();
@@ -2696,6 +2753,7 @@
 
         const groundY = gridHelper.position.y - 0.05;
         const groundMap = createGroundMap(THREE, scene, groundY, showToast, { camera, controls, container });
+        const groundLocationPin = createGroundLocationPin(THREE, groundMap, groundY, controls);
         const vehicleSimulation = createVehicleSimulation(THREE, scene, groundY);
         const mapVehicleSimulation = createMapSimulation(globalThis.L);
 
@@ -3557,7 +3615,7 @@
             if (!groundMap.visible && !mapSettings.reportValidity()) return;
             const request = ++locationRequest;
             groundMapLocate.disabled = settingsLocate.disabled = true;
-            navigator.geolocation.getCurrentPosition(({ coords: { latitude: lat, longitude: lng } }) => {
+            navigator.geolocation.getCurrentPosition(({ coords: { latitude: lat, longitude: lng, accuracy } }) => {
                 if (request !== locationRequest) return;
                 groundMapLocate.disabled = settingsLocate.disabled = false;
                 if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 85.05112878 || Math.abs(lng) > 180) {
@@ -3578,6 +3636,7 @@
                 controls.target.add(offset);
                 controls.update();
                 updateGroundMapLinks();
+                groundLocationPin.setLocation({ lat, lng, accuracy });
             }, ({ code }) => {
                 if (request !== locationRequest) return;
                 groundMapLocate.disabled = settingsLocate.disabled = false;
@@ -5848,6 +5907,7 @@
             if (controls.enabled) controls.update();
             updateWalkMode(time);
             if (groundMap.update(camera)) updateGroundMapLinks();
+            groundLocationPin.update(camera);
             vehicleSimulation.update(time);
             if (mapVehicleSimulation.update(time)) updateMapSimulationButton(false);
             renderer.render(scene, camera);

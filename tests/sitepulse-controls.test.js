@@ -102,7 +102,7 @@ test('Settings My Location opens the configured map and reuses GPS error and can
     elements['map-settings'].reportValidity = () => true;
     [1.3521, 103.8198, 0, 0].forEach((value, i) => { elements[ids[i + 3]].valueAsNumber = value; });
     let success, failure, anchor, updated = 0;
-    const messages = [], hideGroundMap = {}, groundMapLayers = {}, groundMapTools = {};
+    const messages = [], locations = [], hideGroundMap = {}, groundMapLayers = {}, groundMapTools = {};
     const groundMap = {
         visible: false,
         show(value) { anchor = value; this.visible = true; return true; },
@@ -115,6 +115,7 @@ test('Settings My Location opens the configured map and reuses GPS error and can
         groundMapLocate: elements['ground-map-locate'], settingsLocate: elements['btn-my-location'],
         camera: { position: new Vector(1, 20, 2) }, controls: { target: new Vector(2, 0, 4), update() {} },
         locationRequest: 0, hideGroundMap, groundMapLayers, groundMapTools,
+        groundLocationPin: { setLocation: location => locations.push(location) },
         stopVehicleSimulation() {}, updateGroundMapAttribution() {}, updateGroundMapLinks() { updated++; },
         showToast: message => messages.push(message)
     });
@@ -126,7 +127,8 @@ test('Settings My Location opens the configured map and reuses GPS error and can
     vm.runInContext(page.slice(resetStart, resetEnd) + page.slice(start, end), context);
     elements['btn-my-location'].listeners.click();
     assert.equal(elements['ground-map-locate'].disabled, true);
-    success({ coords: { latitude: 1.4, longitude: 103.9 } });
+    success({ coords: { latitude: 1.4, longitude: 103.9, accuracy: 12 } });
+    assert.deepEqual({ ...locations[0] }, { lat: 1.4, lng: 103.9, accuracy: 12 });
     assert.deepEqual({ ...anchor }, { lat: 1.3521, lng: 103.8198, x: 0, z: 0 });
     assert.deepEqual([context.controls.target.x, context.controls.target.z], [12, 24]);
     assert.deepEqual([context.camera.position.x, context.camera.position.z], [11, 22]);
@@ -139,6 +141,7 @@ test('Settings My Location opens the configured map and reuses GPS error and can
     vm.runInContext('resetGroundMapLocation()', context);
     success({ coords: { latitude: 1, longitude: 103 } });
     assert.equal(updated, 1, 'Cancelled GPS results must not move the camera');
+    assert.equal(locations.length, 1, 'Cancelled GPS results must not replace the pin');
     context.window.isSecureContext = false;
     elements['btn-my-location'].listeners.click();
     assert.match(messages.pop(), /HTTPS/);
