@@ -2,7 +2,7 @@
 
 // git add . 
 // git commit -m "Start MCP, LINE, Whatsapp & Telegram ChatBots, Leaflet Map, Workflow Builder, Firebase Realtime Database, Swagger, HTML & Javascript, PDF/JSON Extractor, Python, Custom LLM-powered template generation, Trimble Agent Studio, Tekla Open APIs, TSD APIs, SketchUp Ruby APIs, TC Status Sharing, Workspace, Core, Model, ModelFeature, Organizer, Property Set, Regions & Topics APIs 
-// #2"
+// #3"
 // git push origin main
 
 // git add .
@@ -51,6 +51,9 @@
 
 //https://console.cloud.google.com/apis/credentials?project=trimblemcp
 //https://portal.azure.com/?utm_source=chatgpt.com#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/Overview/quickStartType~/null/sourceType/Microsoft_AAD_IAM/appId/bdd23667-6979-4b77-9235-d02db0bc1cf5/objectId/125e4bfa-b59c-4bee-bc0c-cd60d6547726/isMSAApp~/false/defaultBlade/Overview/appSignInAudience/AzureADMyOrg/servicePrincipalCreated~/true
+
+// html coding
+// <span class="label" id="map-sim-label">Play</span>
 
 import express from 'express';
 import { createLoginRegistrationRouter } from './login-registration.js';
