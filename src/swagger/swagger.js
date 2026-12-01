@@ -1203,6 +1203,10 @@ export const swaggerDocument = {
       description: 'Telegram messaging through GREEN-API.'
     },
     {
+      name: 'Email',
+      description: 'Email delivery through Resend.'
+    },
+    {
       name: 'Python',
       description: 'Server-side Python test utilities.'
     },
@@ -1795,6 +1799,30 @@ export const swaggerDocument = {
           400: { description: 'Missing chatId/chatid or message' },
           401: { description: 'Authentication required' },
           500: { description: 'GREEN-API configuration missing or send failed' }
+        }
+      }
+    },
+
+    '/api/mcp/resend/send': {
+      post: {
+        tags: ['Email'],
+        summary: 'Send a plain-text email through Resend',
+        description: 'Requires RESEND_API_KEY and RESEND_FROM_EMAIL. The recipient defaults to NOTIFICATION_EMAIL when omitted. Success means Resend accepted the request, not that it was delivered.',
+        operationId: 'send_resend_email_rest',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: definitions.find(tool => tool.name === 'send_resend_email').inputSchema
+            }
+          }
+        },
+        responses: {
+          200: { description: 'MCP result containing the Resend email ID' },
+          400: { description: 'Invalid email fields or attachments' },
+          401: { description: 'Authentication required' },
+          500: { description: 'Resend configuration missing or request failed' }
         }
       }
     },
@@ -5327,6 +5355,8 @@ export async function getSwaggerDocument() {
         ? 'WhatsApp'
         : toolName === 'send_telegram_message'
           ? 'Telegram'
+        : toolName === 'send_resend_email'
+          ? 'Email'
         : toolName === 'extract_tender_project'
           ? 'PDF'
         : toolName.includes('dxf')

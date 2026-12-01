@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { sendWhatsAppMessage } from '../others/greenAPI.js';
 import { sendTelegramMessage } from '../others/telegramAPI.js';
+import { sendResendMail } from '../resend/resendmail.js';
 
 import {
   core,
@@ -1871,6 +1872,7 @@ const baseDefinitions = [
     ['send_whatsapp_message', 'Send a WhatsApp text message through GREEN-API. Provide chatId (e.g. 6591234567@c.us or 120363000000000000@g.us for a group), or phoneNumber as a fallback.', { chatId: { type: 'string', description: 'GREEN-API chat ID, e.g. 6591234567@c.us or <groupId>@g.us.' }, phoneNumber: { type: 'string', description: 'Used only if chatId is omitted; international format, digits only.' }, message: { type: 'string', minLength: 1, maxLength: 4096 } }, ['message']],
     //['send_telegram_message', 'Send a Telegram text message through GREEN-API, @userinfobot. Provide the Telegram chat ID and message.', { chatId: { type: 'string', description: 'Telegram chat ID.' }, chatid: { type: 'string', description: 'Alias for chatId.' }, message: { type: 'string', minLength: 1 } }, ['message']],
     ['send_telegram_message', 'Send a Telegram text message through GREEN-API, @userinfobot. Provide the Telegram chat ID and message.', { chatId: { type: 'string', description: 'Telegram chat ID.' }, message: { type: 'string', minLength: 1 } }, ['message']],
+    ['send_resend_email', 'Send a plain-text email through Resend. If to is omitted, NOTIFICATION_EMAIL is used.', { to: { type: 'string', minLength: 1, description: 'Recipient email address; defaults to NOTIFICATION_EMAIL.' }, subject: { type: 'string', minLength: 1 }, text: { type: 'string', minLength: 1 }, attachments: { type: 'array', items: { type: 'object', required: ['filename', 'content'], properties: { filename: { type: 'string', minLength: 1 }, content: { type: 'string', minLength: 1, description: 'Base64-encoded attachment content.' } } } } }, ['subject', 'text']],
     ['run_python_test', 'Run the server-side Python hello-world test script.', {}]
   ].map(([name, description, properties, required = []]) => ({
     name,
@@ -1928,6 +1930,8 @@ export const definitions = [
         ? 'Python'
       : name === 'send_whatsapp_message'
         ? 'WhatsApp'
+      : name === 'send_resend_email'
+        ? 'Email'
       : name === 'extract_tender_project'
         ? 'PDF'
       : name === 'model_tender_project_in_sketchup'
@@ -2315,6 +2319,26 @@ async function callToolInBridgeSession(
 
   case 'send_telegram_message': {
     result = await sendTelegramMessage(args);
+    break;
+  }
+
+  case 'send_resend_email': {
+    if (
+      !args || typeof args !== 'object' || Array.isArray(args) ||
+      typeof args.subject !== 'string' || !args.subject.trim() ||
+      typeof args.text !== 'string' || !args.text.trim() ||
+      (args.to !== undefined && (typeof args.to !== 'string' || !args.to.trim())) ||
+      (args.attachments !== undefined && (!Array.isArray(args.attachments) ||
+        args.attachments.some(attachment => !attachment || typeof attachment !== 'object' ||
+          Array.isArray(attachment) ||
+          typeof attachment.filename !== 'string' || !attachment.filename.trim() ||
+          typeof attachment.content !== 'string' || attachment.content.length % 4 !== 0 ||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(attachment.content))))
+    ) {
+      throw Object.assign(new Error('Provide a subject, text, an optional recipient, and optional attachments with filename and base64 content.'), { statusCode: 400 });
+    }
+    const attachments = args.attachments?.map(({ filename, content }) => ({ filename, content }));
+    result = await sendResendMail({ to: args.to, subject: args.subject, text: args.text, attachments });
     break;
   }
 

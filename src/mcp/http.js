@@ -39,7 +39,9 @@ export async function handleMcp(   // <-- CHANGED: was `export function`
   console.log(
     'Params:',
     JSON.stringify(
-      body.params || {},
+      body.params?.name === 'send_resend_email'
+        ? { name: body.params.name, arguments: '[redacted]' }
+        : body.params || {},
       (key, value) => {
         if (
           key === 'pdfBase64' &&
@@ -168,7 +170,7 @@ export async function handleMcp(   // <-- CHANGED: was `export function`
     console.log(
       'Arguments:',
       JSON.stringify(
-        args,
+        name === 'send_resend_email' ? '[redacted]' : args,
         (key, value) => {
           if (
             key === 'pdfBase64' &&

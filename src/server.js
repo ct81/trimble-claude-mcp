@@ -2,7 +2,7 @@
 
 // git add . 
 // git commit -m "Start MCP, LINE, Whatsapp & Telegram ChatBots, Leaflet Map, Workflow Builder, Firebase Realtime Database, Swagger, HTML & Javascript, PDF/JSON Extractor, Python, Custom LLM-powered template generation, Trimble Agent Studio, Tekla Open APIs, TSD APIs, SketchUp Ruby APIs, TC Status Sharing, Workspace, Core, Model, ModelFeature, Organizer, Property Set, Regions & Topics APIs 
-// #87"
+// #88"
 // git push origin main
 
 // git add .
@@ -4281,6 +4281,21 @@ app.post(
       return res.json(result);
     } catch (error) {
       console.error('POST /api/mcp/telegram/send:', error);
+      return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+    }
+  }
+);
+
+app.post(
+  '/api/mcp/resend/send',
+  requireSession,
+  async (req, res) => {
+    try {
+      const args = req.body?.arguments ?? req.body ?? {};
+      const result = await callTool(req.mcpSessionId, 'send_resend_email', args);
+      return res.json(result);
+    } catch (error) {
+      console.error('POST /api/mcp/resend/send:', error);
       return res.status(error.statusCode || 500).json({ success: false, error: error.message });
     }
   }

@@ -31,6 +31,12 @@ The login API allows `https://ct81.github.io` in addition to the configured
 `EXTENSION_ORIGIN`, without changing other routes' CORS policy. A successful
 signup means Resend accepted the email, not that it reached the recipient's inbox.
 
+Authenticated clients can send plain-text email using the MCP tool `send_resend_email`
+or `POST /api/mcp/resend/send`. Supply `subject`, `text`, and optionally `to`;
+when `to` is omitted, `NOTIFICATION_EMAIL` is required. Optional `attachments`
+contain `filename` and base64-encoded `content`. These calls use the same
+`RESEND_API_KEY` and verified `RESEND_FROM_EMAIL` and return a Resend ID when accepted.
+
 Outlook uses a Microsoft Entra **Single-page application** registration with the
 login page's exact URL as its redirect URI. Enable Microsoft Graph delegated
 `User.Read` and `Mail.Read`, and approve consent as required. The dashboard shows
