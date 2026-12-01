@@ -404,7 +404,7 @@ test('ground map settings apply the selected mode using the displayed default co
     assert.deepEqual(applied, { lat: 1.3521, lng: 103.8198, x: 0, z: 0, layer: 'Street', mode: 'interactive' });
 });
 
-test('walk mode spawns near selected element and moves freely without dropping or collision blocking', () => {
+test('walk mode spawns near a selected element and supports movement between model levels', () => {
     class Vector {
         constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z }); }
         set(x, y, z) { Object.assign(this, { x, y, z }); return this; }
@@ -445,7 +445,8 @@ test('walk mode spawns near selected element and moves freely without dropping o
         }
     }
 
-    const ids = ['walk-panel', 'walk-status', 'btn-walk', 'walk-joystick', 'walk-joystick-knob', 'walk-exit'];
+    const ids = ['walk-panel', 'walk-status', 'btn-walk', 'walk-joystick', 'walk-joystick-knob', 'walk-exit',
+        'walk-level-down', 'walk-level-up', 'walk-level-label'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
     elements['walk-joystick-knob'].style = {};
     const camera = {
@@ -468,6 +469,10 @@ test('walk mode spawns near selected element and moves freely without dropping o
         controls: { target: new Vector(), enabled: true, update() {} },
         currentIfcModel: new Model(),
         selectedMeshes: new Map([[1, null]]),
+        floorLayers: [
+            { group: { name: 'Level 1', visible: true, bounds: { min: { x: -1, y: 0, z: -1 }, max: { x: 1, y: 2, z: 1 } } } },
+            { group: { name: 'Level 2', visible: true, bounds: { min: { x: -1, y: 3, z: -1 }, max: { x: 1, y: 5, z: 1 } } } }
+        ],
         groundMap: { visible: false, mode: 'overlay' },
         selectionMode: 'single',
         stopMapSimulation() {}, stopVehicleSimulation() {}, showToast() {},
@@ -485,6 +490,13 @@ test('walk mode spawns near selected element and moves freely without dropping o
     assert.equal(context.controls.enabled, false);
     assert.equal(camera.position.y, 1.65);
     assert.ok(Math.hypot(camera.position.x - 0.75, camera.position.z - 0.75) < 0.2, 'Spawn near the selected element');
+    assert.equal(elements['walk-level-label'].textContent, 'Level 1 (1/2)');
+    assert.equal(elements['walk-level-down'].disabled, true);
+    elements['walk-level-up'].listeners.click();
+    assert.equal(camera.position.y, 4.65);
+    assert.equal(elements['walk-level-label'].textContent, 'Level 2 (2/2)');
+    elements['walk-level-down'].listeners.click();
+    assert.equal(camera.position.y, 1.65);
     const spawnZ = camera.position.z;
     listeners.keydown({ code: 'KeyW', target: { closest: () => null }, preventDefault() {} });
     vm.runInContext('updateWalkMode(100); updateWalkMode(200)', context);
@@ -493,6 +505,15 @@ test('walk mode spawns near selected element and moves freely without dropping o
     vm.runInContext('updateWalkMode(300)', context);
     assert.ok(Math.abs(camera.position.z - (spawnZ - 0.3)) < 1e-9, 'Continue moving when no floor is detected');
     assert.equal(camera.position.y, 1.65, 'Keep the entry height instead of falling');
+    listeners.keyup({ code: 'KeyW' });
+    listeners.keydown({ code: 'KeyE', target: { closest: () => null }, preventDefault() {} });
+    vm.runInContext('updateWalkMode(400)', context);
+    assert.ok(camera.position.y > 1.65, 'E moves to higher levels');
+    const upperHeight = camera.position.y;
+    listeners.keyup({ code: 'KeyE' });
+    listeners.keydown({ code: 'KeyQ', target: { closest: () => null }, preventDefault() {} });
+    vm.runInContext('updateWalkMode(500)', context);
+    assert.ok(camera.position.y < upperHeight, 'Q moves to lower levels');
     elements['walk-exit'].listeners.click();
     assert.equal(elements['walk-panel'].hidden, true);
     assert.equal(context.controls.enabled, true);

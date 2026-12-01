@@ -87,6 +87,17 @@
         #walk-panel h3 { margin-bottom: 8px; color: var(--neon-blue); font-size: .9rem; }
         #walk-panel p { margin: 5px 0; color: var(--text-muted); font-size: .72rem; }
         #walk-status { min-height: 1em; }
+        #walk-level-controls { display: flex; gap: 6px; margin-top: 10px; }
+        #walk-level-controls button {
+            flex: 1;
+            padding: 7px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: rgba(255, 255, 255, .08);
+            color: var(--text-main);
+            cursor: pointer;
+        }
+        #walk-level-controls button:disabled { opacity: .45; cursor: default; }
         #walk-exit {
             width: 100%;
             margin-top: 10px;
@@ -2064,8 +2075,13 @@
 
         <section id="walk-panel" aria-label="Walk mode controls" hidden>
             <h3>Movement Engine</h3>
-            <p>WASD / Arrow keys / Joystick</p>
+            <p>WASD / Arrows / Joystick · E/Q to move vertically</p>
             <p id="walk-status" role="status">Click the model to look around.</p>
+            <div id="walk-level-controls" role="group" aria-label="Model levels">
+                <button type="button" id="walk-level-down" aria-label="Move down one model level">↓ Level</button>
+                <output id="walk-level-label" aria-live="polite"></output>
+                <button type="button" id="walk-level-up" aria-label="Move up one model level">↑ Level</button>
+            </div>
             <div id="walk-joystick" role="group" aria-label="Movement joystick">
                 <div id="walk-joystick-knob"></div>
             </div>
@@ -2708,10 +2724,14 @@
         const walkPanel = document.getElementById('walk-panel');
         const walkStatus = document.getElementById('walk-status');
         const walkButton = document.getElementById('btn-walk');
+        const walkLevelDown = document.getElementById('walk-level-down');
+        const walkLevelUp = document.getElementById('walk-level-up');
+        const walkLevelLabel = document.getElementById('walk-level-label');
         const walkJoystick = document.getElementById('walk-joystick');
         const walkJoystickKnob = document.getElementById('walk-joystick-knob');
         const walkState = {
             active: false, yaw: 0, pitch: 0, height: 0,
+            levels: [], levelIndex: 0,
             lastFrame: 0, keys: new Set(), joystickX: 0, joystickY: 0,
             joystickPointer: null, lookPointer: null, lookX: 0, lookY: 0
         };
@@ -2729,6 +2749,39 @@
             };
             visit(currentIfcModel, true);
             return meshes;
+        }
+
+        function getWalkLevels() {
+            const levels = [];
+            for (const { group } of floorLayers) {
+                if (!group.visible || group.name === 'Unassigned / Other') continue;
+                const bounds = new THREE.Box3().setFromObject(group);
+                if (bounds.isEmpty() || !Number.isFinite(bounds.min.y)) continue;
+                const level = { name: group.name, y: bounds.min.y };
+                const existing = levels.find(item => Math.abs(item.y - level.y) < 1.25);
+                if (!existing) levels.push(level);
+                else if (level.y < existing.y) Object.assign(existing, level);
+            }
+            return levels.sort((a, b) => a.y - b.y);
+        }
+
+        function updateWalkLevelControls() {
+            const levels = walkState.levels;
+            walkLevelDown.disabled = !levels.length || walkState.levelIndex <= 0;
+            walkLevelUp.disabled = !levels.length || walkState.levelIndex >= levels.length - 1;
+            walkLevelLabel.textContent = levels.length
+                ? `${levels[walkState.levelIndex].name} (${walkState.levelIndex + 1}/${levels.length})`
+                : 'No storey levels';
+        }
+
+        function moveWalkLevel(direction) {
+            if (!walkState.active || !walkState.levels.length) return;
+            const nextIndex = Math.max(0, Math.min(walkState.levels.length - 1, walkState.levelIndex + direction));
+            if (nextIndex === walkState.levelIndex) return;
+            walkState.levelIndex = nextIndex;
+            walkState.height = walkState.levels[nextIndex].y + walkEyeHeight;
+            camera.position.y = walkState.height;
+            updateWalkLevelControls();
         }
 
         function walkRaycast(x, y, z, direction, distance, meshes) {
@@ -2821,6 +2874,9 @@
             const direction = camera.getWorldDirection(new THREE.Vector3());
             walkState.yaw = Math.atan2(-direction.x, -direction.z);
             walkState.pitch = Math.max(-1.35, Math.min(1.35, Math.asin(direction.y)));
+            walkState.levels = getWalkLevels();
+            walkState.levelIndex = walkState.levels.reduce((closest, level, index, levels) =>
+                Math.abs(level.y - spawn.y) < Math.abs(levels[closest].y - spawn.y) ? index : closest, 0);
             walkState.height = spawn.y + walkEyeHeight;
             walkState.lastFrame = 0;
             walkState.active = true;
@@ -2835,6 +2891,7 @@
             walkButton.title = 'Exit walk mode';
             walkButton.setAttribute('aria-label', 'Exit walk mode');
             container.classList.add('walk-active');
+            updateWalkLevelControls();
             walkStatus.textContent = 'Click the model to capture the mouse; Esc releases it.';
             if (renderer.domElement.requestPointerLock) {
                 const lock = renderer.domElement.requestPointerLock();
@@ -2848,6 +2905,7 @@
             if (!walkState.active) return;
             walkState.active = false;
             walkState.keys.clear();
+            walkState.levels = [];
             walkState.joystickX = walkState.joystickY = 0;
             walkState.joystickPointer = walkState.lookPointer = null;
             walkJoystickKnob.style.transform = 'translate(-50%, -50%)';
@@ -2874,6 +2932,17 @@
             const strafe = Number(walkState.keys.has('KeyD') || walkState.keys.has('ArrowRight')) -
                 Number(walkState.keys.has('KeyA') || walkState.keys.has('ArrowLeft')) + walkState.joystickX;
             if (!forward && !strafe) {
+                const vertical = Number(walkState.keys.has('KeyE')) - Number(walkState.keys.has('KeyQ'));
+                if (vertical) {
+                    walkState.height += vertical * 2.5 * dt;
+                    camera.position.y = walkState.height;
+                    if (walkState.levels.length) {
+                        walkState.levelIndex = walkState.levels.reduce((closest, level, index, levels) =>
+                            Math.abs(level.y + walkEyeHeight - walkState.height) <
+                            Math.abs(levels[closest].y + walkEyeHeight - walkState.height) ? index : closest, 0);
+                        updateWalkLevelControls();
+                    }
+                }
                 camera.rotation.set(walkState.pitch, walkState.yaw, 0, 'YXZ');
                 return;
             }
@@ -2884,15 +2953,25 @@
             const distance = 3 * dt;
             camera.position.x += moveX * distance;
             camera.position.z += moveZ * distance;
+            const vertical = Number(walkState.keys.has('KeyE')) - Number(walkState.keys.has('KeyQ'));
+            walkState.height += vertical * 2.5 * dt;
             camera.position.y = walkState.height;
+            if (vertical && walkState.levels.length) {
+                walkState.levelIndex = walkState.levels.reduce((closest, level, index, levels) =>
+                    Math.abs(level.y + walkEyeHeight - walkState.height) <
+                    Math.abs(levels[closest].y + walkEyeHeight - walkState.height) ? index : closest, 0);
+                updateWalkLevelControls();
+            }
             camera.rotation.set(walkState.pitch, walkState.yaw, 0, 'YXZ');
         }
 
         walkButton.addEventListener('click', () => walkState.active ? stopWalkMode() : startWalkMode());
+        walkLevelDown.addEventListener('click', () => moveWalkLevel(-1));
+        walkLevelUp.addEventListener('click', () => moveWalkLevel(1));
         document.getElementById('walk-exit').addEventListener('click', stopWalkMode);
         window.addEventListener('keydown', event => {
             if (!walkState.active || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-            if (/^(Key[WASD]|Arrow(?:Up|Down|Left|Right))$/.test(event.code)) {
+            if (/^(Key[WASDQE]|Arrow(?:Up|Down|Left|Right))$/.test(event.code)) {
                 event.preventDefault();
                 walkState.keys.add(event.code);
             }
