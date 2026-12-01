@@ -183,6 +183,14 @@ element types. Search by name or type, expand the tree, and select an item to se
 attributes and property sets in the Element Properties tabs. The tree also includes
 uncontained products and elements without visible geometry.
 
+## SitePulse view controls
+
+In [SitePulse](pages/sitepulse/sitepulse.html), **Settings → Reset 3D** frames
+the loaded model and switches from interactive map mode to the 3D overlay.
+**My Location** centers the ground map on the device's GPS location, opening
+the selected map mode with the configured map alignment if necessary. Location
+requires browser permission and HTTPS (or localhost).
+
 ## Available integrations
 
 The MCP tool catalog includes Trimble Connect operations for users, regions,

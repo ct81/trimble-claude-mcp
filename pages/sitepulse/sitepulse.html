@@ -1585,6 +1585,12 @@
             padding: 4px 0;
         }
 
+        .settings-row.view-actions {
+            justify-content: flex-start;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
         .settings-row label {
             color: var(--text-muted);
         }
@@ -1894,7 +1900,11 @@
             <button type="button" id="btn-compare-excel" disabled>Compare Selected with Excel</button>
         </div>
         <div class="settings-row"><label for="set-validate-all">⍻ validate</label><input type="checkbox" id="set-validate-all"></div>
-        <div class="settings-row"><button id="btn-reset-camera">Reset Camera</button></div>
+        <div class="settings-row view-actions">
+            <button type="button" id="btn-reset-camera">Reset Camera</button>
+            <button type="button" id="btn-reset-3d">Reset 3D</button>
+            <button type="button" id="btn-my-location">My Location</button>
+        </div>
     </div>
 
     <div id="chart-tooltip">
@@ -2971,6 +2981,7 @@
         const groundMapTraffic = document.getElementById('ground-map-traffic');
         const groundMapStreetView = document.getElementById('ground-map-street-view');
         const groundMapLocate = document.getElementById('ground-map-locate');
+        const settingsLocate = document.getElementById('btn-my-location');
         const btnVehicle = document.getElementById('btn-vehicle');
         let locationRequest = 0;
 
@@ -3063,7 +3074,7 @@
 
         function resetGroundMapLocation() {
             locationRequest++;
-            groundMapLocate.disabled = false;
+            groundMapLocate.disabled = settingsLocate.disabled = false;
         }
 
         function updateGroundMapAttribution() {
@@ -3125,33 +3136,46 @@
         document.getElementById('ground-map-zoom-in').addEventListener('click', () => zoomGroundMap(0.8));
         document.getElementById('ground-map-zoom-out').addEventListener('click', () => zoomGroundMap(1.25));
 
-        groundMapLocate.addEventListener('click', () => {
+        function locateGroundMap() {
             if (!window.isSecureContext || !navigator.geolocation) {
                 showToast('Location is unavailable. Use HTTPS or localhost in a browser with location support.', 'error');
                 return;
             }
+            const mapSettings = document.getElementById('map-settings');
+            if (!groundMap.visible && !mapSettings.reportValidity()) return;
             const request = ++locationRequest;
-            groundMapLocate.disabled = true;
+            groundMapLocate.disabled = settingsLocate.disabled = true;
             navigator.geolocation.getCurrentPosition(({ coords: { latitude: lat, longitude: lng } }) => {
                 if (request !== locationRequest) return;
-                groundMapLocate.disabled = false;
-                if (Math.abs(lat) > 85.05112878) {
+                groundMapLocate.disabled = settingsLocate.disabled = false;
+                if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 85.05112878 || Math.abs(lng) > 180) {
                     showToast('Your location is outside the ground map coverage.', 'error');
                     return;
+                }
+                if (!groundMap.visible) {
+                    const [anchorLat, anchorLng, x, z] = ['map-lat', 'map-lng', 'map-x', 'map-z']
+                        .map(id => document.getElementById(id).valueAsNumber);
+                    if (!groundMap.show({ lat: anchorLat, lng: anchorLng, x, z }, groundMapLayer.value)) return;
+                    stopVehicleSimulation();
+                    hideGroundMap.hidden = groundMapLayers.hidden = groundMapTools.hidden = false;
+                    updateGroundMapAttribution();
                 }
                 const { x, z } = groundMap.fromLatLng({ lat, lng }, controls.target);
                 const offset = new THREE.Vector3(x - controls.target.x, 0, z - controls.target.z);
                 camera.position.add(offset);
                 controls.target.add(offset);
                 controls.update();
+                updateGroundMapLinks();
             }, ({ code }) => {
                 if (request !== locationRequest) return;
-                groundMapLocate.disabled = false;
+                groundMapLocate.disabled = settingsLocate.disabled = false;
                 showToast(code === 1
                     ? 'Location access was denied. Allow location access in your browser and try again.'
                     : 'Could not find your location. Check your location settings and try again.', 'error');
             }, { timeout: 10000 });
-        });
+        }
+        groundMapLocate.addEventListener('click', locateGroundMap);
+        settingsLocate.addEventListener('click', locateGroundMap);
         document.getElementById('set-grid').addEventListener('change', (e) => { gridHelper.visible = e.target.checked; });
         const btnDayNight = document.getElementById('btn-day-night');
         let dayBackground = false;
@@ -3206,6 +3230,40 @@
                 camera.position.set(center.x + maxDim, center.y + maxDim / 2, center.z + maxDim);
                 controls.update();
             }
+        });
+
+        document.getElementById('btn-reset-3d').addEventListener('click', () => {
+            if (!currentIfcModel) {
+                showToast('Load a 3D model first.', 'error');
+                return;
+            }
+            const box = new THREE.Box3().setFromObject(currentIfcModel);
+            if (box.isEmpty()) {
+                showToast('The 3D model has no geometry to frame.', 'error');
+                return;
+            }
+            if (groundMap.visible && groundMap.mode === 'interactive') {
+                stopMapSimulation();
+                if (!groundMap.setMode('overlay')) {
+                    groundMapMode.value = groundMap.mode;
+                    return;
+                }
+                groundMapMode.value = 'overlay';
+                controls.enabled = selectionMode !== 'area';
+                updateGroundMapAttribution();
+            }
+            resetGroundMapLocation();
+            const center = box.getCenter(new THREE.Vector3());
+            const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 0.5);
+            const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+            const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect);
+            const distance = radius / Math.sin(Math.min(verticalHalfFov, horizontalHalfFov)) * 1.15;
+            controls.maxDistance = Math.max(controls.maxDistance, distance);
+            camera.far = Math.max(camera.far, distance + radius * 2);
+            camera.updateProjectionMatrix();
+            controls.target.copy(center);
+            camera.position.copy(center).add(new THREE.Vector3(1, 0.5, 1).normalize().multiplyScalar(distance));
+            controls.update();
         });
 
         const btnFullscreen = document.getElementById('btn-fullscreen');

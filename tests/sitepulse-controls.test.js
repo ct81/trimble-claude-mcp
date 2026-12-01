@@ -39,6 +39,111 @@ class Group {
     }
 }
 
+test('Reset 3D frames the model in portrait and landscape and exits interactive map mode', () => {
+    class Vector {
+        constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z }); }
+        length() { return Math.hypot(this.x, this.y, this.z); }
+        copy(other) { Object.assign(this, other); return this; }
+        add(other) { this.x += other.x; this.y += other.y; this.z += other.z; return this; }
+        normalize() { return this.multiplyScalar(1 / this.length()); }
+        multiplyScalar(n) { this.x *= n; this.y *= n; this.z *= n; return this; }
+    }
+    let empty = false, switched = false, stopped = false, cancelled = false;
+    const button = new Element(), messages = [];
+    const camera = { fov: 45, aspect: 1, far: 2000, position: new Vector(), updateProjectionMatrix() {} };
+    const controls = { target: new Vector(), maxDistance: 10000, update() {}, enabled: false };
+    const context = vm.createContext({
+        document: { getElementById: () => button },
+        currentIfcModel: {}, camera, controls, selectionMode: 'single', groundMapMode: {},
+        THREE: {
+            Vector3: Vector,
+            Box3: class {
+                setFromObject() { return this; }
+                isEmpty() { return empty; }
+                getCenter(v) { return v.copy({ x: 5, y: 7, z: 9 }); }
+                getSize(v) { return v.copy({ x: 80, y: 60, z: 100 }); }
+            },
+            MathUtils: { degToRad: n => n * Math.PI / 180 }
+        },
+        groundMap: { visible: true, mode: 'interactive', setMode(mode) { this.mode = mode; switched = true; return true; } },
+        stopMapSimulation() { stopped = true; }, resetGroundMapLocation() { cancelled = true; },
+        updateGroundMapAttribution() {}, showToast: message => messages.push(message)
+    });
+    const start = page.indexOf("        document.getElementById('btn-reset-3d').addEventListener");
+    const end = page.indexOf("        const btnFullscreen", start);
+    assert.ok(start >= 0 && end > start);
+    vm.runInContext(page.slice(start, end), context);
+    for (const aspect of [0.5, 2]) {
+        camera.aspect = aspect;
+        button.listeners.click();
+        const distance = Math.hypot(camera.position.x - 5, camera.position.y - 7, camera.position.z - 9);
+        const halfFov = Math.min(Math.PI / 8, Math.atan(Math.tan(Math.PI / 8) * aspect));
+        assert.ok(distance * Math.sin(halfFov) >= Math.hypot(80, 60, 100) / 2);
+        assert.deepEqual([controls.target.x, controls.target.y, controls.target.z], [5, 7, 9]);
+    }
+    assert.ok(switched && stopped && cancelled && controls.enabled);
+    assert.equal(context.groundMapMode.value, 'overlay');
+    context.currentIfcModel = null;
+    button.listeners.click();
+    assert.match(messages.pop(), /Load a 3D model/);
+    context.currentIfcModel = {};
+    empty = true;
+    button.listeners.click();
+    assert.match(messages.pop(), /no geometry/);
+});
+
+test('Settings My Location opens the configured map and reuses GPS error and cancellation handling', () => {
+    class Vector {
+        constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z }); }
+        add(other) { this.x += other.x; this.y += other.y; this.z += other.z; }
+    }
+    const ids = ['ground-map-locate', 'btn-my-location', 'map-settings', 'map-lat', 'map-lng', 'map-x', 'map-z'];
+    const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
+    elements['map-settings'].reportValidity = () => true;
+    [1.3521, 103.8198, 0, 0].forEach((value, i) => { elements[ids[i + 3]].valueAsNumber = value; });
+    let success, failure, anchor, updated = 0;
+    const messages = [], hideGroundMap = {}, groundMapLayers = {}, groundMapTools = {};
+    const groundMap = {
+        visible: false,
+        show(value) { anchor = value; this.visible = true; return true; },
+        fromLatLng: () => ({ x: 12, z: 24 })
+    };
+    const context = vm.createContext({
+        document: { getElementById: id => elements[id] }, window: { isSecureContext: true },
+        navigator: { geolocation: { getCurrentPosition(ok, fail) { success = ok; failure = fail; } } },
+        THREE: { Vector3: Vector }, groundMap, groundMapLayer: { value: 'Street' },
+        groundMapLocate: elements['ground-map-locate'], settingsLocate: elements['btn-my-location'],
+        camera: { position: new Vector(1, 20, 2) }, controls: { target: new Vector(2, 0, 4), update() {} },
+        locationRequest: 0, hideGroundMap, groundMapLayers, groundMapTools,
+        stopVehicleSimulation() {}, updateGroundMapAttribution() {}, updateGroundMapLinks() { updated++; },
+        showToast: message => messages.push(message)
+    });
+    const resetStart = page.indexOf('        function resetGroundMapLocation()');
+    const resetEnd = page.indexOf('        function updateGroundMapAttribution()', resetStart);
+    const start = page.indexOf('        function locateGroundMap()');
+    const end = page.indexOf("        document.getElementById('set-grid')", start);
+    assert.ok(resetStart >= 0 && resetEnd > resetStart && start >= 0 && end > start);
+    vm.runInContext(page.slice(resetStart, resetEnd) + page.slice(start, end), context);
+    elements['btn-my-location'].listeners.click();
+    assert.equal(elements['ground-map-locate'].disabled, true);
+    success({ coords: { latitude: 1.4, longitude: 103.9 } });
+    assert.deepEqual({ ...anchor }, { lat: 1.3521, lng: 103.8198, x: 0, z: 0 });
+    assert.deepEqual([context.controls.target.x, context.controls.target.z], [12, 24]);
+    assert.deepEqual([context.camera.position.x, context.camera.position.z], [11, 22]);
+    assert.equal(hideGroundMap.hidden, false);
+    assert.equal(updated, 1);
+    elements['ground-map-locate'].listeners.click();
+    failure({ code: 1 });
+    assert.match(messages.pop(), /denied/);
+    elements['btn-my-location'].listeners.click();
+    vm.runInContext('resetGroundMapLocation()', context);
+    success({ coords: { latitude: 1, longitude: 103 } });
+    assert.equal(updated, 1, 'Cancelled GPS results must not move the camera');
+    context.window.isSecureContext = false;
+    elements['btn-my-location'].listeners.click();
+    assert.match(messages.pop(), /HTTPS/);
+});
+
 test('floor layers inherit spatial containment, keep unassigned meshes, and preserve mesh visibility', () => {
     const elements = Object.fromEntries(['model-transparency', 'model-transparency-value', 'model-layers', 'model-element-types',
         'model-floors-tab', 'model-types-tab', 'btn-show-all', 'btn-isolate']
