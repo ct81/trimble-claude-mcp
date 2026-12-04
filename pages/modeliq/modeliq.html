@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+
+<script src="https://components.connect.trimble.com/trimble-connect-workspace-api/index.js"></script>
+
+<script src="modeliq-master.js" type="module" defer></script>
+
+<title>ModelIQ — Explore. Inspect. Validate.</title>
+<style>
+  :root { --tb-dark:#004f83; --tb-blue:#0063a3; --tb-yellow:#fbad26; --tb-gray:#252a2e; --tb-gray-2:#33393e; --tb-gray-3:#464d53; }
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; font-family:Arial,sans-serif; background:var(--tb-gray); }
+  #container { width:100%; height:100%; }
+  #toolbar { top:15px; left:15px; width:300px; height:420px; }
+  #propsPanel { display:none; width:340px; height:320px; z-index:12; }
+  .fpanel { position:absolute; z-index:10; min-width:240px; min-height:120px; display:flex; flex-direction:column; background:rgba(37,42,46,.97); color:#fff; border-radius:8px; border:1px solid var(--tb-dark); box-shadow:0 4px 16px rgba(0,0,0,.45); overflow:hidden; }
+  .fheader { display:flex; align-items:center; gap:6px; padding:8px 8px 8px 12px; background:var(--tb-dark); border-bottom:2px solid var(--tb-yellow); cursor:move; user-select:none; touch-action:none; flex:0 0 auto; }
+  .fheader strong { flex:1; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .win-btn { width:28px; height:28px; margin:0; padding:0; border-radius:6px; background:rgba(255,255,255,.14); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+  .win-btn:hover { background:var(--tb-yellow); }
+  .win-btn:hover svg { stroke:var(--tb-gray); }
+  .win-btn svg { width:14px; height:14px; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  .fbody { flex:1 1 auto; overflow:auto; padding:4px 15px 15px; }
+  .fhandle { position:absolute; right:0; bottom:0; width:22px; height:22px; cursor:nwse-resize; touch-action:none; background:linear-gradient(135deg, transparent 50%, #fbad26 50%, #fbad26 56%, transparent 56%, transparent 68%, #fbad26 68%, #fbad26 74%, transparent 74%); }
+  .fpanel.minimized { height:auto !important; min-height:0 !important; }
+  .fpanel.minimized .fbody, .fpanel.minimized .fhandle { display:none !important; }
+  .fpanel.maximized { border-radius:0; }
+  .fpanel.maximized .fheader { cursor:default; }
+  .fpanel.maximized .fhandle { display:none; }
+  #openPanelBtn { position:absolute; top:15px; left:15px; z-index:10; width:auto; margin:0; padding:8px 12px; border-radius:8px; background:var(--tb-blue); border-bottom:2px solid var(--tb-yellow); display:none; }
+  input, select, button { box-sizing:border-box; width:100%; padding:10px; margin-top:8px; border-radius:5px; border:none; }
+  button { background:var(--tb-blue); color:#fff; cursor:pointer; font-weight:bold; }
+  button:hover { background:var(--tb-dark); }
+  button.secondary { background:var(--tb-dark); }
+  button.secondary:hover { background:var(--tb-blue); }
+  button.tertiary { background:var(--tb-gray-3); }
+  button.tertiary:hover { background:var(--tb-gray-2); }
+  label.row { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:14px; cursor:pointer; }
+  label.row input { width:18px; height:18px; margin:0; padding:0; accent-color:var(--tb-yellow); }
+  input, select { background:#1b1f22; color:#fff; border:1px solid var(--tb-gray-3); }
+  input:focus, select:focus { outline:none; border-color:var(--tb-yellow); }
+  input::placeholder { color:#8b949b; }
+  #fileList { margin-top:8px; display:none; flex-direction:column; gap:4px; }
+  #fileList .frow { display:flex; align-items:center; gap:8px; padding:6px 8px; background:#1b1f22; border:1px solid var(--tb-gray-3); border-radius:5px; font-size:13px; }
+  #fileList .frow input { width:18px; height:18px; margin:0; padding:0; accent-color:var(--tb-yellow); flex:0 0 18px; cursor:pointer; }
+  #fileList .fname { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+  #fileList .frow.hidden-file .fname { opacity:.45; }
+  #fileList .fdel { width:26px; height:26px; margin:0; padding:0; flex:0 0 26px; border-radius:5px; background:transparent; display:flex; align-items:center; justify-content:center; }
+  #fileList .fdel:hover { background:#c0392b; }
+  #fileList .fdel svg { width:15px; height:15px; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  #status { margin-top:12px; font-size:13px; color:var(--tb-yellow); overflow-wrap:anywhere; }
+
+  /* ---------- Properties panel ---------- */
+  #propTabs { display:flex; gap:4px; overflow-x:auto; padding:6px 8px 0; flex:0 0 auto; background:#1b1f22; border-bottom:2px solid var(--tb-blue); }
+  #propTabs .tab { width:auto; margin:0; padding:7px 12px; border-radius:6px 6px 0 0; background:var(--tb-gray-2); color:#cbd5db; font-size:12px; font-weight:normal; white-space:nowrap; flex:0 0 auto; }
+  #propTabs .tab:hover { background:var(--tb-dark); color:#fff; }
+  #propTabs .tab.active { background:var(--tb-blue); color:#fff; font-weight:bold; border-bottom:3px solid var(--tb-yellow); }
+  #propContent { flex:1 1 auto; overflow:auto; padding:0; }
+  #propContent table { width:100%; border-collapse:collapse; font-size:13px; }
+  #propContent td { padding:7px 10px; border-bottom:1px solid var(--tb-gray-2); vertical-align:top; overflow-wrap:anywhere; }
+  #propContent td:first-child { width:42%; color:var(--tb-yellow); }
+  #propContent tr:nth-child(even) td { background:rgba(255,255,255,.03); }
+  #propMsg { padding:14px; font-size:13px; color:#cbd5db; }
+
+  /* ---------- Prev / next + Model explorer ---------- */
+  #propNav { display:none; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; background:var(--tb-gray-2); flex:0 0 auto; font-size:13px; }
+  #propNav button { width:auto; margin:0; padding:6px 14px; }
+  #propNavLabel { color:var(--tb-yellow); font-weight:bold; }
+  #explorerPanel { display:none; width:320px; height:430px; z-index:11; }
+  #exTop { padding:8px; background:#1b1f22; border-bottom:2px solid var(--tb-blue); flex:0 0 auto; }
+  #exTop input { margin-top:0; }
+  #exBtns { display:flex; gap:6px; }
+  #exBtns button { margin-top:6px; padding:8px 6px; font-size:13px; }
+  #tree { flex:1 1 auto; overflow:auto; padding:4px 0; font-size:13px; }
+  #tree .tn { display:flex; align-items:center; gap:4px; padding:6px 8px; cursor:pointer; border-left:3px solid transparent; }
+  #tree .tn:hover { background:rgba(255,255,255,.06); }
+  #tree .tn.sel { background:rgba(251,173,38,.22); border-left-color:var(--tb-yellow); }
+  #tree .caret { width:18px; text-align:center; color:var(--tb-yellow); flex:0 0 18px; user-select:none; }
+  #tree .lbl { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #tree .cnt { color:#8b949b; font-size:11px; flex:0 0 auto; }
+  #tree .note { padding:12px; color:#cbd5db; }
+
+  /* ---------- Bottom menu ---------- */
+  #menuToggle { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:21; width:48px; height:36px; padding:0; margin:0; border-radius:18px; background:var(--tb-gray); border:1px solid var(--tb-yellow); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 10px rgba(0,0,0,.4); }
+  #menuToggle svg { width:22px; height:22px; stroke:var(--tb-yellow); stroke-width:2; stroke-linecap:round; fill:none; }
+  #bottomMenu { position:absolute; left:0; right:0; bottom:0; z-index:20; display:flex; justify-content:center; align-items:center; gap:14px; padding:14px 12px 58px; background:var(--tb-gray); border-top:2px solid var(--tb-yellow); border-radius:16px 16px 0 0; box-shadow:0 -2px 12px rgba(0,0,0,.4); transform:translateY(100%); transition:transform .25s ease; }
+  #bottomMenu.open { transform:translateY(0); }
+  #bottomMenu .menu-btn { width:52px; height:52px; margin:0; padding:0; border-radius:12px; background:var(--tb-dark); display:flex; align-items:center; justify-content:center; }
+  #bottomMenu .menu-btn svg { width:26px; height:26px; stroke:#fff; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  #bottomMenu .menu-btn.active { background:var(--tb-yellow); }
+  #bottomMenu .menu-btn.active svg { stroke:var(--tb-gray); }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://esm.sh/three@0.182.0",
+    "three/addons/": "https://esm.sh/three@0.182.0/examples/jsm/",
+    "@thatopen/fragments": "https://esm.sh/@thatopen/fragments@3.4.5?deps=three@0.182.0,web-ifc@0.0.77"
+  }
+}
+</script>
+</head>
+<body>
+        <asp:HiddenField ID="hdnProjectDetail" runat="server" />
+        <asp:HiddenField ID="hdnProjectName" runat="server" />
+        <asp:HiddenField ID="hdnUserId" runat="server" />
+        <asp:HiddenField ID="hdnUserEmail" runat="server" />
+        <asp:HiddenField ID="hdnUserFirstName" runat="server" />
+        <asp:HiddenField ID="hdnUserLastName" runat="server" />
+        <asp:HiddenField ID="hdnUserDetail" runat="server" />
+        <asp:HiddenField ID="hdnAccessTokenDetail" runat="server" />
+        <asp:HiddenField ID="hdnLicenseJson" runat="server" />
+
+  <div id="toolbar" class="fpanel">
+    <div id="panelHeader" class="fheader">
+      <strong>Trimble Model Viewer</strong>
+      <button class="win-btn win-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg></button>
+      <button class="win-btn win-max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
+      <button class="win-btn close win-close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div id="panelBody" class="fbody">
+    <input id="token" type="password" placeholder="Trimble access token">
+    <input id="fileId" placeholder="Trimble File ID">
+    <select id="fileType">
+      <option value="ifc">File is .ifc (convert in browser)</option>
+      <option value="frag">File is .frag (load directly)</option>
+    </select>
+    <button id="loadBtn">Load from Trimble</button>
+    <button id="localBtn" class="secondary">Open local .ifc / .frag</button>
+    <button id="exportBtn" class="tertiary">Export .frag</button>
+    <input id="localFile" type="file" accept=".ifc,.frag" hidden>
+    <label class="row"><input type="checkbox" id="gridToggle" checked> Show grid</label>
+    <select id="viewSelect" title="Views">
+      <option value="">View: Custom</option>
+      <option value="axon">Axon</option>
+      <option value="top">Top</option>
+      <option value="bottom">Bottom</option>
+      <option value="front">Front</option>
+      <option value="back">Back</option>
+      <option value="left">Left</option>
+      <option value="right">Right</option>
+    </select>
+    <div id="fileList" aria-label="Loaded files"></div>
+    <div id="status">Ready</div>
+  </div>
+    <div id="resizeHandle" class="fhandle" title="Drag to resize"></div>
+  </div>
+  <button id="openPanelBtn">Trimble Viewer</button>
+
+  <!-- Properties panel (appears when an object is selected) -->
+  <div id="propsPanel" class="fpanel">
+    <div class="fheader">
+      <strong id="propTitle">Properties</strong>
+      <button class="win-btn win-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg></button>
+      <button class="win-btn win-max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
+      <button class="win-btn close win-close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="fbody" style="padding:0;display:flex;flex-direction:column;overflow:hidden;">
+      <div id="propNav">
+        <button id="propPrev" class="secondary" aria-label="Previous object">&#9664; Prev</button>
+        <span id="propNavLabel"></span>
+        <button id="propNext" class="secondary" aria-label="Next object">Next &#9654;</button>
+      </div>
+      <div id="propTabs"></div>
+      <div id="propContent"><div id="propMsg">Click an object in the 3D model.</div></div>
+    </div>
+    <div class="fhandle" title="Drag to resize"></div>
+  </div>
+
+  <!-- Model Explorer panel -->
+  <div id="explorerPanel" class="fpanel">
+    <div class="fheader">
+      <strong>Model Explorer</strong>
+      <button class="win-btn win-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg></button>
+      <button class="win-btn win-max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
+      <button class="win-btn close win-close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="fbody" style="padding:0;display:flex;flex-direction:column;overflow:hidden;">
+      <div id="exTop">
+        <input id="exSearch" type="search" placeholder="Search tree...">
+        <div id="exBtns">
+          <button id="exZoom" class="secondary">Zoom</button>
+          <button id="exIsolate" class="secondary">Isolate</button>
+          <button id="exReset" class="tertiary">Reset</button>
+        </div>
+      </div>
+      <div id="tree"><div class="note">Load a model to see its tree.</div></div>
+    </div>
+    <div class="fhandle" title="Drag to resize"></div>
+  </div>
+
+  <div id="container"></div>
+
+  <!-- Bottom menu: 3-line toggle + 3 icons, centered -->
+  <div id="bottomMenu">
+    <button class="menu-btn" data-tool="explorer" title="Model Explorer" aria-label="Model Explorer">
+      <svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 12h8M8 15h5"/></svg>
+    </button>
+    <button class="menu-btn" data-tool="attributes" title="Model Attributes Checker" aria-label="Model Attributes Checker">
+      <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8"/><path d="m8 17 2 2 4-4"/></svg>
+    </button>
+    <button class="menu-btn" data-tool="data" title="Model Data Checker" aria-label="Model Data Checker">
+      <svg viewBox="0 0 24 24"><ellipse cx="11" cy="6" rx="7" ry="3"/><path d="M4 6v6c0 1.7 3.1 3 7 3M4 12v6c0 1.7 3.1 3 7 3"/><circle cx="17" cy="16" r="3"/><path d="m19.2 18.2 2.3 2.3"/></svg>
+    </button>
+  </div>
+  <button id="menuToggle" aria-label="Show or hide menu" title="Menu">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+
+<script>
+  // Shows ANY error on screen (even if console is not available)
+  function showErr(m){ var e=document.getElementById("status"); if(e){ e.style.color="#fca5a5"; e.textContent="Error: "+m; } }
+  window.addEventListener("error", function(ev){ showErr(ev.message || "script failed to load"); });
+  window.addEventListener("unhandledrejection", function(ev){ showErr((ev.reason && ev.reason.message) || String(ev.reason)); });
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+import * as FRAGS from "@thatopen/fragments";
+
+const TRIMBLE_API = "https://app31.connect.trimble.com/tc/api/2.0";
+const WASM_PATH = "https://unpkg.com/web-ifc@0.0.77/";
+const WORKER_URLS = [
+  "https://thatopen.github.io/engine_fragments/resources/worker.mjs",
+  "https://cdn.jsdelivr.net/npm/@thatopen/fragments@3.4.5/dist/Worker/worker.mjs",
+  "./worker.mjs" // fallback: download worker.mjs and put it next to this HTML
+];
+
+const statusEl = document.getElementById("status");
+const setStatus = (t) => { statusEl.style.color = "#fbad26"; statusEl.textContent = t; };
+setStatus("Starting viewer...");
+
+// ---------- Three.js scene ----------
+const container = document.getElementById("container");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x252a2e);
+
+const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 5000);
+camera.position.set(20, 20, 20);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(container.clientWidth, container.clientHeight);
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+scene.add(new THREE.AmbientLight(0xffffff, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(50, 100, 50);
+scene.add(sun);
+let grid = new THREE.GridHelper(100, 100, 0x0063a3, 0x3a4147);
+scene.add(grid);
+
+// ---------- Fragments ----------
+setStatus("Loading Fragments worker...");
+let workerBlob = null;
+const tried = [];
+for (const url of WORKER_URLS) {
+  try {
+    const r = await fetch(url);
+    if (r.ok) { workerBlob = await r.blob(); break; }
+    tried.push(url + " (" + r.status + ")");
+  } catch (e) { tried.push(url + " (blocked)"); }
+}
+if (!workerBlob) throw new Error("Could not load Fragments worker. Tried: " + tried.join(", "));
+const workerUrl = URL.createObjectURL(new File([workerBlob], "worker.mjs", { type: "text/javascript" }));
+const fragments = new FRAGS.FragmentsModels(workerUrl);
+setStatus("Viewer ready. Enter token and File ID.");
+
+controls.addEventListener("change", () => fragments.update());
+
+let modelCount = 0;
+fragments.models.list.onItemSet.add(({ value: model }) => {
+  model.useCamera(camera);
+  scene.add(model.object);
+  fragments.update(true);
+  setTimeout(() => { fitGrid(); fitCamera(model.object); }, 500);
+});
+
+// Resize / move the grid so every visible model sits inside it, on the lowest point of the models.
+function niceStep(v) {
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const f = v / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+}
+
+function fitGrid() {
+  const box = new THREE.Box3();
+  for (const m of fragments.models.list.values()) if (m.object.visible) box.expandByObject(m.object);
+  const finite = !box.isEmpty() && [box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z].every(Number.isFinite);
+
+  let size = 100, divisions = 100, x = 0, y = 0, z = 0;
+  if (finite) {
+    const span = Math.max(box.max.x - box.min.x, box.max.z - box.min.z, 1);
+    const cell = niceStep(span / 40);
+    const cx = (box.min.x + box.max.x) / 2;
+    const cz = (box.min.z + box.max.z) / 2;
+    divisions = Math.min(400, Math.ceil(span / cell) + 4);   // 2 spare cells each side
+    if (divisions % 2) divisions++;                          // even, so the grid centre lands on a line
+    size = divisions * cell;
+    x = Math.round(cx / cell) * cell;                        // snap so lines line up with the world origin
+    z = Math.round(cz / cell) * cell;
+    y = box.min.y;
+  }
+
+  const visible = grid.visible;
+  scene.remove(grid);
+  grid.geometry.dispose();
+  grid.material.dispose();
+  grid = new THREE.GridHelper(size, divisions, 0x0063a3, 0x3a4147);
+  grid.position.set(x, y, z);
+  grid.visible = visible;
+  scene.add(grid);
+}
+
+function fitCamera(object) {
+  const box = new THREE.Box3().setFromObject(object);
+  if (box.isEmpty()) return;
+  const size = box.getSize(new THREE.Vector3()).length();
+  const center = box.getCenter(new THREE.Vector3());
+  controls.target.copy(center);
+  camera.position.copy(center).add(new THREE.Vector3(size * 0.6, size * 0.6, size * 0.6));
+  camera.far = Math.max(5000, size * 10);
+  camera.updateProjectionMatrix();
+  controls.update();
+  fragments.update(true);
+}
+
+// ---------- Grid toggle & standard views ----------
+document.getElementById("gridToggle").addEventListener("change", (e) => { grid.visible = e.target.checked; });
+
+const viewSelect = document.getElementById("viewSelect");
+const VIEW_DIRS = {
+  axon:   [1, 1, 1],
+  top:    [0, 1, 0.0001],
+  bottom: [0, -1, 0.0001],
+  front:  [0, 0, 1],
+  back:   [0, 0, -1],
+  left:   [-1, 0, 0],
+  right:  [1, 0, 0]
+};
+
+function setView(name) {
+  const dir = VIEW_DIRS[name];
+  if (!dir) return;
+  // Distance: fit the loaded models if there are any, otherwise keep the current distance
+  const box = new THREE.Box3();
+  for (const m of fragments.models.list.values()) if (m.object.visible) box.expandByObject(m.object);
+  let dist = camera.position.distanceTo(controls.target) || 30;
+  if (!box.isEmpty()) {
+    box.getCenter(controls.target);
+    dist = box.getSize(new THREE.Vector3()).length() * 0.9;
+  }
+  camera.position.copy(controls.target).add(new THREE.Vector3(...dir).normalize().multiplyScalar(dist));
+  camera.up.set(0, 1, 0);
+  camera.lookAt(controls.target);
+  controls.update();
+  fragments.update(true);
+}
+
+viewSelect.addEventListener("change", () => setView(viewSelect.value));
+controls.addEventListener("start", () => { viewSelect.value = ""; }); // user orbits -> "Custom"
+
+// ---------- Trimble ----------
+async function getFileFromTrimble(fileId, token) {
+  const urlResponse = await fetch(
+    `${TRIMBLE_API}/files/fs/${encodeURIComponent(fileId)}/downloadurl`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  if (!urlResponse.ok) throw new Error(`Download URL error: ${urlResponse.status} ${await urlResponse.text()}`);
+
+  const result = await urlResponse.json();
+  const downloadUrl = typeof result === "string" ? result : result.url || result.downloadUrl || result.href;
+  if (!downloadUrl) throw new Error("Download URL not found in Trimble response");
+
+  const fileResponse = await fetch(downloadUrl);
+  if (!fileResponse.ok) throw new Error(`File download failed: ${fileResponse.status}`);
+  return new Uint8Array(await fileResponse.arrayBuffer());
+}
+
+async function getTrimbleFileName(fileId, token) {
+  for (const path of [`/files/fs/${encodeURIComponent(fileId)}`, `/files/${encodeURIComponent(fileId)}`]) {
+    try {
+      const r = await fetch(TRIMBLE_API + path, { headers: { Authorization: `Bearer ${token}` } });
+      if (!r.ok) continue;
+      const info = await r.json();
+      const name = info.name || info.fileName || info.file?.name;
+      if (name) return name;
+    } catch (e) { console.warn("File name lookup failed:", e); }
+  }
+  return null;
+}
+
+// ---------- IFC -> Fragments, then load ----------
+async function convertIfc(bytes) {
+  const importer = new FRAGS.IfcImporter();
+  importer.wasm = { path: WASM_PATH, absolute: true };
+  return await importer.process({
+    bytes,
+    progressCallback: (p) => setStatus(`2/3 - Converting IFC: ${Math.round(p * 100)}%`)
+  });
+}
+
+async function showModel(bytes, type, name = "Model") {
+  if (!bytes.byteLength) throw new Error("Empty file received");
+  let fragBytes = bytes;
+  if (type === "ifc") {
+    setStatus("2/3 - Converting IFC to Fragments...");
+    fragBytes = await convertIfc(bytes);
+  }
+  setStatus("3/3 - Loading model...");
+  const modelId = `model_${++modelCount}`;
+  await fragments.load(fragBytes, { modelId });
+  loadedFiles.set(modelId, { name, model: fragments.models.list.get(modelId), visible: true });
+  renderFileList();
+  setTimeout(fitGrid, 1500);
+  try {
+    setStatus("Building model tree...");
+    await addToTree(fragments.models.list.get(modelId), name);
+    setStatus("Model loaded successfully!");
+  } catch (e) {
+    console.warn("Tree build failed:", e);
+    setStatus("Model loaded (explorer tree unavailable: " + (e.message || e) + ")");
+  }
+}
+
+// ---------- Loaded files list (show / hide / delete) ----------
+const loadedFiles = new Map(); // modelId -> { name, model, visible }
+const fileListEl = document.getElementById("fileList");
+const TRASH_SVG = '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+
+function renderFileList() {
+  fileListEl.replaceChildren();
+  fileListEl.style.display = loadedFiles.size ? "flex" : "none";
+  for (const [modelId, f] of loadedFiles) {
+    const row = document.createElement("div");
+    row.className = "frow" + (f.visible ? "" : " hidden-file");
+
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = f.visible;
+    cb.title = "Show / hide";
+    cb.addEventListener("change", () => setFileVisible(modelId, cb.checked));
+
+    const nm = document.createElement("span");
+    nm.className = "fname";
+    nm.textContent = f.name;
+    nm.title = f.name;
+    nm.addEventListener("click", () => cb.click());
+
+    const del = document.createElement("button");
+    del.className = "fdel";
+    del.title = "Remove file";
+    del.setAttribute("aria-label", "Remove " + f.name);
+    del.innerHTML = TRASH_SVG;
+    del.addEventListener("click", () => removeModel(modelId));
+
+    row.append(cb, nm, del);
+    fileListEl.appendChild(row);
+  }
+}
+
+async function setFileVisible(modelId, visible) {
+  const f = loadedFiles.get(modelId);
+  if (!f) return;
+  f.visible = visible;
+  f.model.object.visible = visible;
+  fitGrid();
+  renderTree();
+  if (!visible && selected && selected.model === f.model) {
+    await clearSelection();
+    propsPanel.style.display = "none";
+  }
+  fragments.update(true);
+  renderFileList();
+}
+
+async function removeModel(modelId) {
+  const f = loadedFiles.get(modelId);
+  if (!f) return;
+  try {
+    if (selected && selected.model === f.model) {
+      await clearSelection();
+      propsPanel.style.display = "none";
+    }
+    scene.remove(f.model.object);
+    await fragments.disposeModel(modelId);
+  } catch (err) { console.warn("Dispose failed:", err); }
+  loadedFiles.delete(modelId);
+  fitGrid();
+  const i = treeData.findIndex((n) => n.model === f.model);
+  if (i >= 0) treeData.splice(i, 1);
+  renderTree();
+  renderFileList();
+  fragments.update(true);
+  setStatus(`Removed ${f.name}`);
+}
+
+// ---------- UI ----------
+document.getElementById("loadBtn").addEventListener("click", async () => {
+  const token = document.getElementById("token").value.trim();
+  const fileId = document.getElementById("fileId").value.trim();
+  const type = document.getElementById("fileType").value;
+  if (!token || !fileId) return setStatus("Error: enter the access token AND the File ID.");
+  try {
+    setStatus("1/3 - Retrieving file from Trimble...");
+    const [bytes, fetchedName] = await Promise.all([
+      getFileFromTrimble(fileId, token),
+      getTrimbleFileName(fileId, token)
+    ]);
+    await showModel(bytes, type, fetchedName || `Trimble file ${fileId}`);
+  } catch (err) {
+    console.error(err);
+    showErr(err.message || String(err));
+  }
+});
+
+const localInput = document.getElementById("localFile");
+document.getElementById("localBtn").addEventListener("click", () => localInput.click());
+localInput.addEventListener("change", async () => {
+  const file = localInput.files[0];
+  if (!file) return;
+  try {
+    const type = file.name.toLowerCase().endsWith(".frag") ? "frag" : "ifc";
+    await showModel(new Uint8Array(await file.arrayBuffer()), type, file.name);
+  } catch (err) {
+    console.error(err);
+    showErr(err.message || String(err));
+  }
+});
+
+document.getElementById("exportBtn").addEventListener("click", async () => {
+  const files = [...loadedFiles.values()].filter((f) => f.visible);
+  if (!files.length) return setStatus("Error: no visible model to export.");
+  try {
+    for (const f of files) {
+      const buf = await f.model.getBuffer(false);
+      const base = f.name.replace(/\.(ifc|frag)$/i, "").replace(/[\\/:*?"<>|]+/g, "_").trim() || "model";
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+      a.download = base + ".frag";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      await new Promise((r) => setTimeout(r, 300)); // let the browser start each download
+    }
+    setStatus(files.length === 1 ? `Exported ${files[0].name}` : `Exported ${files.length} files`);
+  } catch (err) { showErrObj(err); }
+});
+
+// ---------- Floating panels: drag, resize, minimize, maximize, close ----------
+function makeWindow(panel, onClose) {
+  const header = panel.querySelector(".fheader");
+  const handle = panel.querySelector(".fhandle");
+  let saved = null;
+
+  function clamp() {
+    if (panel.classList.contains("maximized") || panel.style.display === "none") return;
+    const r = panel.getBoundingClientRect();
+    const w = Math.min(r.width, window.innerWidth);
+    panel.style.width = w + "px";
+    panel.style.left = Math.max(0, Math.min(r.left, window.innerWidth - w)) + "px";
+    panel.style.top = Math.max(0, Math.min(r.top, window.innerHeight - 40)) + "px";
+  }
+
+  let drag = null;
+  header.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".win-btn") || panel.classList.contains("maximized")) return;
+    const r = panel.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    header.setPointerCapture(e.pointerId);
+  });
+  header.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const r = panel.getBoundingClientRect();
+    panel.style.left = Math.max(0, Math.min(e.clientX - drag.dx, window.innerWidth - r.width)) + "px";
+    panel.style.top = Math.max(0, Math.min(e.clientY - drag.dy, window.innerHeight - 40)) + "px";
+  });
+  const endDrag = () => { drag = null; };
+  header.addEventListener("pointerup", endDrag);
+  header.addEventListener("pointercancel", endDrag);
+
+  let rs = null;
+  handle.addEventListener("pointerdown", (e) => {
+    const r = panel.getBoundingClientRect();
+    rs = { x: e.clientX, y: e.clientY, w: r.width, h: r.height, left: r.left, top: r.top };
+    handle.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  handle.addEventListener("pointermove", (e) => {
+    if (!rs) return;
+    panel.style.width = Math.max(240, Math.min(rs.w + e.clientX - rs.x, window.innerWidth - rs.left)) + "px";
+    panel.style.height = Math.max(120, Math.min(rs.h + e.clientY - rs.y, window.innerHeight - rs.top)) + "px";
+  });
+  const endResize = () => { rs = null; };
+  handle.addEventListener("pointerup", endResize);
+  handle.addEventListener("pointercancel", endResize);
+
+  panel.querySelector(".win-min").addEventListener("click", () => panel.classList.toggle("minimized"));
+
+  panel.querySelector(".win-max").addEventListener("click", () => {
+    if (panel.classList.contains("maximized")) {
+      panel.classList.remove("maximized");
+      Object.assign(panel.style, saved);
+      saved = null;
+    } else {
+      panel.classList.remove("minimized");
+      const r = panel.getBoundingClientRect();
+      saved = { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" };
+      panel.classList.add("maximized");
+      Object.assign(panel.style, { left: "0px", top: "0px", width: window.innerWidth + "px", height: window.innerHeight + "px" });
+    }
+  });
+
+  panel.querySelector(".win-close").addEventListener("click", () => {
+    panel.style.display = "none";
+    if (onClose) onClose();
+  });
+
+  window.addEventListener("resize", () => {
+    if (panel.classList.contains("maximized")) {
+      Object.assign(panel.style, { width: window.innerWidth + "px", height: window.innerHeight + "px" });
+    } else clamp();
+  });
+
+  return { clamp };
+}
+
+const panel = document.getElementById("toolbar");
+const openBtn = document.getElementById("openPanelBtn");
+const mainWin = makeWindow(panel, () => { openBtn.style.display = "block"; });
+openBtn.addEventListener("click", () => {
+  panel.style.display = "flex";
+  openBtn.style.display = "none";
+  mainWin.clamp();
+});
+
+const propsPanel = document.getElementById("propsPanel");
+const propsWin = makeWindow(propsPanel, () => clearSelection());
+
+// ---------- Object selection + highlight ----------
+const HIGHLIGHT = {
+  color: new THREE.Color(0xfbad26),
+  renderedFaces: FRAGS.RenderedFaces.TWO,
+  opacity: 1,
+  transparent: false
+};
+let selected = null; // { model, localId }
+
+// ---------- Outline of the selected object ----------
+const USE_FILL_HIGHLIGHT = true; // set false to show the outline only
+const OUTLINE_WIDTH = 3;         // pixels
+const outlineMat = new LineMaterial({
+  color: 0xfbad26,
+  linewidth: OUTLINE_WIDTH,
+  depthTest: false,
+  transparent: true
+});
+const syncOutlineRes = () => outlineMat.resolution.set(window.innerWidth, window.innerHeight);
+syncOutlineRes();
+window.addEventListener("resize", syncOutlineRes);
+
+let outline = null;
+function clearOutline() {
+  if (!outline) return;
+  outline.parent?.remove(outline);
+  outline.traverse((o) => o.geometry?.dispose());
+  outline = null;
+}
+
+async function drawOutline(model, localId) {
+  clearOutline();
+  const group = new THREE.Group();
+  group.renderOrder = 999;
+
+  // 1) True shape outline from the object's own geometry (feature edges)
+  try {
+    const [meshes] = await model.getItemsGeometry([localId]);
+    for (const md of meshes || []) {
+      if (!md?.positions) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(md.positions, 3));
+      if (md.indices) g.setIndex(new THREE.BufferAttribute(md.indices, 1));
+      const edges = new THREE.EdgesGeometry(g, 30);
+      g.dispose();
+      const lg = new LineSegmentsGeometry().fromEdgesGeometry(edges);
+      edges.dispose();
+      const lines = new LineSegments2(lg, outlineMat);
+      if (md.transform) {
+        lines.matrixAutoUpdate = false;
+        lines.matrix.copy(md.transform);
+      }
+      lines.renderOrder = 999;
+      group.add(lines);
+    }
+  } catch (e) {
+    console.warn("Edge outline failed, using bounding box:", e);
+  }
+
+  // 2) Fallback: bounding-box outline
+  if (!group.children.length) {
+    try {
+      const box = await model.getMergedBox([localId]);
+      group.add(new THREE.Box3Helper(box, 0xfbad26));
+    } catch (e) { console.warn("Bounding box outline failed:", e); }
+  }
+
+  model.object.add(group);
+  outline = group;
+  fragments.update(true);
+}
+
+async function highlightIds(model, ids) {
+  if (typeof model.highlight === "function") await model.highlight(ids, HIGHLIGHT);
+  else await model.setHighlight(ids, HIGHLIGHT);
+}
+
+async function clearSelection() {
+  const sel = selected;
+  selected = null;
+  clearOutline();
+  markNode(null);
+  updateNav();
+  if (sel) {
+    try { await sel.model.resetHighlight(sel.ids); } catch (e) { console.warn(e); }
+    fragments.update(true);
+  }
+}
+
+// Select one or many objects. With many, Prev/Next in the properties panel steps through them.
+async function selectObjects(model, ids, index = 0) {
+  await clearSelection();
+  if (!ids.length) return;
+  selected = { model, ids, index };
+  if (USE_FILL_HIGHLIGHT) await highlightIds(model, ids);
+  await showCurrent();
+}
+
+async function showCurrent() {
+  if (!selected) return;
+  const { model, ids, index } = selected;
+  await drawOutline(model, ids[index]);
+  await showProperties(model, ids[index]);
+  updateNav();
+}
+
+async function stepSelection(delta) {
+  if (!selected) return;
+  const n = selected.ids.length;
+  selected.index = (selected.index + delta + n) % n;
+  await showCurrent();
+}
+
+function updateNav() {
+  const nav = document.getElementById("propNav");
+  if (selected && selected.ids.length > 1) {
+    nav.style.display = "flex";
+    document.getElementById("propNavLabel").textContent = `${selected.index + 1} / ${selected.ids.length}`;
+  } else {
+    nav.style.display = "none";
+  }
+}
+document.getElementById("propPrev").addEventListener("click", () => stepSelection(-1).catch(showErrObj));
+document.getElementById("propNext").addEventListener("click", () => stepSelection(1).catch(showErrObj));
+function showErrObj(err) { console.error(err); showErr(err.message || String(err)); }
+
+async function pickObject(clientX, clientY) {
+  const mouse = new THREE.Vector2(clientX, clientY);
+  let best = null;
+  for (const model of fragments.models.list.values()) {
+    if (!model.object.visible) continue;
+    const hit = await model.raycast({ camera, mouse, dom: renderer.domElement });
+    if (hit && (!best || hit.distance < best.hit.distance)) best = { model, hit };
+  }
+  return best;
+}
+
+let downPos = null;
+renderer.domElement.addEventListener("pointerdown", (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener("pointerup", async (e) => {
+  if (!downPos) return;
+  const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  downPos = null;
+  if (moved > 5) return; // it was a camera drag, not a click
+  try {
+    const best = await pickObject(e.clientX, e.clientY);
+    if (!best) { await clearSelection(); showMessage("Click an object in the 3D model."); return; }
+    await selectObjects(best.model, [best.hit.localId], 0);
+  } catch (err) {
+    showErrObj(err);
+  }
+});
+
+// ---------- Properties panel ----------
+const propTabs = document.getElementById("propTabs");
+const propContent = document.getElementById("propContent");
+const propTitle = document.getElementById("propTitle");
+
+const isAttr = (v) => v && typeof v === "object" && !Array.isArray(v) && "value" in v;
+const fmt = (v) => (v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
+
+function showMessage(text) {
+  propTabs.replaceChildren();
+  const d = document.createElement("div");
+  d.id = "propMsg";
+  d.textContent = text;
+  propContent.replaceChildren(d);
+}
+
+// Rows for the element's own attributes
+function attributeRows(data) {
+  const rows = [];
+  for (const [k, v] of Object.entries(data)) {
+    if (isAttr(v)) rows.push([k.replace(/^_/, ""), fmt(v.value)]);
+  }
+  return rows;
+}
+
+// Value of a property or quantity (NominalValue, LengthValue, AreaValue, ...)
+function propValue(p) {
+  for (const [k, v] of Object.entries(p)) {
+    if (k === "Name" || k === "Description") continue;
+    if (/Values?$/.test(k) && isAttr(v) && v.value !== null && v.value !== undefined) return fmt(v.value);
+  }
+  for (const [k, v] of Object.entries(p)) {
+    if (/Values?$/.test(k) && Array.isArray(v)) return v.map((x) => fmt(isAttr(x) ? x.value : x)).join(", ");
+  }
+  return "";
+}
+
+function psetFrom(item, prefix = "") {
+  const list = [...(item.HasProperties || []), ...(item.Quantities || [])];
+  if (!list.length && !item.HasProperties && !item.Quantities) return null;
+  const name = prefix + (item.Name?.value ?? "Property Set");
+  const rows = list.map((p) => [p.Name?.value ?? "(unnamed)", propValue(p)]);
+  return { name, rows };
+}
+
+function collectPsets(data) {
+  const sets = [];
+  for (const item of data.IsDefinedBy || []) {
+    const ps = psetFrom(item);
+    if (ps) sets.push(ps);
+  }
+  for (const type of data.IsTypedBy || []) {
+    for (const item of type.HasPropertySets || []) {
+      const ps = psetFrom(item, "Type: ");
+      if (ps) sets.push(ps);
+    }
+  }
+  return sets;
+}
+
+function renderTable(rows) {
+  const table = document.createElement("table");
+  if (!rows.length) {
+    const tr = table.insertRow();
+    tr.insertCell().textContent = "No attributes found.";
+    return table;
+  }
+  for (const [k, v] of rows) {
+    const tr = table.insertRow();
+    tr.insertCell().textContent = k;
+    tr.insertCell().textContent = v;
+  }
+  return table;
+}
+
+async function showProperties(model, localId) {
+  const [data] = await model.getItemsData([localId], {
+    attributesDefault: true,
+    relations: {
+      IsDefinedBy: { attributes: true, relations: true },
+      IsTypedBy: { attributes: true, relations: { HasPropertySets: { attributes: true, relations: true } } }
+    }
+  });
+  if (!data) return showMessage("No data found for this object.");
+
+  const tabs = [{ name: "Attributes", rows: attributeRows(data) }, ...collectPsets(data)];
+  propTitle.textContent = data.Name?.value || data._category?.value || "Properties";
+
+  propTabs.replaceChildren();
+  const select = (i) => {
+    [...propTabs.children].forEach((b, j) => b.classList.toggle("active", i === j));
+    propContent.replaceChildren(renderTable(tabs[i].rows));
+  };
+  tabs.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.className = "tab";
+    b.textContent = t.name;
+    b.addEventListener("click", () => select(i));
+    propTabs.appendChild(b);
+  });
+  select(0);
+
+  // Show the panel (first time: centered near the bottom)
+  if (propsPanel.style.display !== "flex") {
+    propsPanel.style.display = "flex";
+    if (!propsPanel.style.left) {
+      const w = Math.min(340, window.innerWidth - 16);
+      propsPanel.style.width = w + "px";
+      propsPanel.style.left = Math.max(8, (window.innerWidth - w) / 2) + "px";
+      propsPanel.style.top = Math.max(8, window.innerHeight - 320 - 60) + "px";
+    }
+    propsWin.clamp();
+  }
+}
+
+// ---------- Model Explorer (tree) ----------
+const explorerPanel = document.getElementById("explorerPanel");
+const exSearch = document.getElementById("exSearch");
+const treeEl = document.getElementById("tree");
+const SPATIAL = new Set(["IFCPROJECT", "IFCSITE", "IFCBUILDING", "IFCBUILDINGSTOREY"]);
+const MAX_ROWS = 2000;
+
+const treeData = [];          // one file node per loaded model
+const expanded = new Set();   // expanded node ids
+const rowEls = new Map();     // node id -> row element
+let nodeSeq = 0;
+let selectedNodeId = null;
+
+const mk = (props) => ({ id: ++nodeSeq, children: [], ids: [], leaf: false, ...props });
+const byLabel = (a, b) => a.label.localeCompare(b.label, undefined, { numeric: true });
+const isContainer = (n) => (n.children && n.children.length > 0) || SPATIAL.has(n.category);
+
+async function fetchNames(model, ids) {
+  const names = new Map();
+  const CHUNK = 1000;
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const chunk = ids.slice(i, i + CHUNK);
+    const data = await model.getItemsData(chunk, {
+      attributesDefault: false,
+      attributes: ["Name"],
+      relationsDefault: { attributes: false, relations: false }
+    });
+    chunk.forEach((id, j) => {
+      const v = data[j]?.Name;
+      if (v && v.value !== null && v.value !== undefined && v.value !== "") names.set(id, String(v.value));
+    });
+  }
+  return names;
+}
+
+// Hierarchy: file > project > site > building > storey > element type > object
+// Virtual nodes (no category and no id) and nameless/unclassified items are left out.
+const isVirtual = (n) => n.localId == null && !n.category;
+const expandKids = (kids) => kids.flatMap((k) => (isVirtual(k) ? expandKids(k.children || []) : [k]));
+
+function buildNode(n, model, names) {
+  const cat = n.category || "";
+  const name = n.localId != null ? names.get(n.localId) : null;
+
+  if (!isContainer(n)) {
+    if (n.localId == null) return null;
+    const label = name || (cat ? `${cat} #${n.localId}` : null);
+    if (!label) return null;                       // no name and no class: skip
+    return mk({ label, model, ids: [n.localId], leaf: true, category: cat });
+  }
+
+  const kids = expandKids(n.children || []);
+  const containers = kids.filter(isContainer);
+  const leaves = kids.filter((k) => !isContainer(k) && k.localId != null);
+
+  const children = containers.map((k) => buildNode(k, model, names)).filter(Boolean);
+
+  const byCat = new Map();
+  const noCat = [];
+  leaves.forEach((k) => {
+    if (!k.category) { noCat.push(k); return; }
+    if (!byCat.has(k.category)) byCat.set(k.category, []);
+    byCat.get(k.category).push(k);
+  });
+  [...byCat].sort((a, b) => a[0].localeCompare(b[0])).forEach(([c, list]) => {
+    const objs = list.map((k) => buildNode(k, model, names)).filter(Boolean).sort(byLabel);
+    if (objs.length) children.push(mk({ label: c, model, kind: "type", children: objs, ids: objs.flatMap((o) => o.ids) }));
+  });
+  noCat.map((k) => buildNode(k, model, names)).filter(Boolean).sort(byLabel).forEach((o) => children.push(o));
+
+  const ids = children.flatMap((c) => c.ids);
+  if (n.localId != null && !SPATIAL.has(n.category)) ids.unshift(n.localId);
+  return mk({ label: name || cat || `#${n.localId}`, model, children, ids });
+}
+
+async function addToTree(model, fileName) {
+  const root = await model.getSpatialStructure();
+  const allIds = [];
+  (function collect(n) {
+    if (n.localId != null) allIds.push(n.localId);
+    (n.children || []).forEach(collect);
+  })(root);
+
+  const names = await fetchNames(model, allIds);
+  const tops = expandKids([root]).map((k) => buildNode(k, model, names)).filter(Boolean);
+  const fileNode = mk({ label: fileName, model, kind: "file", children: tops, ids: tops.flatMap((t) => t.ids) });
+  treeData.push(fileNode);
+
+  (function open(n) {
+    if (n.leaf || n.kind === "type") return;
+    expanded.add(n.id);
+    n.children.forEach(open);
+  })(fileNode);
+
+  renderTree();
+}
+
+function isModelShown(model) {
+  for (const f of loadedFiles.values()) if (f.model === model) return f.visible;
+  return true;
+}
+
+function renderTree() {
+  const q = exSearch.value.trim().toLowerCase();
+  rowEls.clear();
+  if (!treeData.length) {
+    treeEl.innerHTML = '<div class="note">Load a model to see its tree.</div>';
+    return;
+  }
+
+  const memo = new Map();
+  const subtreeHas = (n) => {
+    if (memo.has(n.id)) return memo.get(n.id);
+    const v = n.label.toLowerCase().includes(q) || n.children.some(subtreeHas);
+    memo.set(n.id, v);
+    return v;
+  };
+
+  const frag = document.createDocumentFragment();
+  let rows = 0;
+  let truncated = false;
+
+  function draw(n, level, ancestorMatched) {
+    if (n.kind === "file" && !isModelShown(n.model)) return; // file unchecked in the viewer panel
+    if (rows >= MAX_ROWS) { truncated = true; return; }
+    const selfMatch = q && n.label.toLowerCase().includes(q);
+    if (q && !ancestorMatched && !subtreeHas(n)) return;
+
+    const hasKids = n.children.length > 0;
+    const open = q ? true : expanded.has(n.id);
+
+    const row = document.createElement("div");
+    row.className = "tn" + (n.id === selectedNodeId ? " sel" : "");
+    row.style.paddingLeft = 8 + level * 14 + "px";
+
+    const caret = document.createElement("span");
+    caret.className = "caret";
+    caret.textContent = hasKids ? (open ? "\u25BE" : "\u25B8") : "";
+    const lbl = document.createElement("span");
+    lbl.className = "lbl";
+    lbl.textContent = n.label;
+    lbl.title = n.label;
+    row.append(caret, lbl);
+    if (!n.leaf) {
+      const cnt = document.createElement("span");
+      cnt.className = "cnt";
+      cnt.textContent = n.ids.length;
+      row.appendChild(cnt);
+    }
+
+    caret.addEventListener("click", (e) => {
+      if (!hasKids) return;
+      e.stopPropagation();
+      if (expanded.has(n.id)) expanded.delete(n.id); else expanded.add(n.id);
+      renderTree();
+    });
+    row.addEventListener("click", () => onNodeClick(n));
+
+    frag.appendChild(row);
+    rowEls.set(n.id, row);
+    rows++;
+
+    if (hasKids && open) n.children.forEach((c) => draw(c, level + 1, ancestorMatched || selfMatch));
+  }
+
+  treeData.forEach((n) => draw(n, 0, false));
+  if (!rows) {
+    const d = document.createElement("div");
+    d.className = "note";
+    d.textContent = q ? "No matches." : "All files are hidden.";
+    frag.appendChild(d);
+  }
+  if (truncated) {
+    const d = document.createElement("div");
+    d.className = "note";
+    d.textContent = "Showing the first " + MAX_ROWS + " rows. Refine the search to narrow the list.";
+    frag.appendChild(d);
+  }
+  treeEl.replaceChildren(frag);
+}
+
+function markNode(id) {
+  rowEls.get(selectedNodeId)?.classList.remove("sel");
+  selectedNodeId = id;
+  rowEls.get(id)?.classList.add("sel");
+}
+
+const nodeById = (id) => {
+  let found = null;
+  (function walk(n) { if (found) return; if (n.id === id) { found = n; return; } n.children.forEach(walk); })({ id: 0, children: treeData });
+  return found;
+};
+
+async function onNodeClick(node) {
+  try {
+    await selectObjects(node.model, node.ids, 0); // leaf: one object; group: all objects under it
+    markNode(node.id);
+  } catch (err) {
+    showErrObj(err);
+  }
+}
+
+let searchTimer = null;
+exSearch.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderTree, 200); });
+
+// ----- Zoom / Isolate / Reset -----
+function zoomBox(box) {
+  if (!box || box.isEmpty()) return;
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3()).length();
+  const dir = camera.position.clone().sub(controls.target);
+  if (dir.lengthSq() < 1e-6) dir.set(1, 1, 1);
+  dir.normalize();
+  controls.target.copy(center);
+  camera.position.copy(center).addScaledVector(dir, Math.max(size * 1.2, 1));
+  camera.far = Math.max(camera.far, size * 10);
+  camera.updateProjectionMatrix();
+  controls.update();
+  fragments.update(true);
+  viewSelect.value = "";
+}
+
+async function boxOfAll() {
+  const box = new THREE.Box3();
+  for (const m of fragments.models.list.values()) if (m.object.visible) box.expandByObject(m.object);
+  return box;
+}
+
+document.getElementById("exZoom").addEventListener("click", async () => {
+  try {
+    if (selected) {
+      const box = await selected.model.getMergedBox(selected.ids);
+      box.applyMatrix4(selected.model.object.matrixWorld);
+      zoomBox(box);
+    } else {
+      zoomBox(await boxOfAll());
+    }
+  } catch (err) { showErrObj(err); }
+});
+
+document.getElementById("exIsolate").addEventListener("click", async () => {
+  try {
+    if (!selected) return setStatus("Select an object or group in the tree first.");
+    for (const m of fragments.models.list.values()) await m.setVisible(undefined, false);
+    await selected.model.setVisible(selected.ids, true);
+    fragments.update(true);
+  } catch (err) { showErrObj(err); }
+});
+
+document.getElementById("exReset").addEventListener("click", async () => {
+  try {
+    for (const m of fragments.models.list.values()) await m.resetVisible();
+    await clearSelection();
+    propsPanel.style.display = "none";
+    zoomBox(await boxOfAll());
+    fragments.update(true);
+  } catch (err) { showErrObj(err); }
+});
+
+// ----- Explorer window -----
+const explorerBtn = document.querySelector('#bottomMenu .menu-btn[data-tool="explorer"]');
+const exWin = makeWindow(explorerPanel, () => explorerBtn.classList.remove("active"));
+
+function toggleExplorer(open) {
+  if (!open) { explorerPanel.style.display = "none"; return; }
+  explorerPanel.style.display = "flex";
+  if (!explorerPanel.style.left) {
+    const w = Math.min(320, window.innerWidth - 16);
+    explorerPanel.style.width = w + "px";
+    explorerPanel.style.left = Math.max(8, window.innerWidth - w - 10) + "px";
+    explorerPanel.style.top = "70px";
+  }
+  exWin.clamp();
+}
+
+// ---------- Bottom menu ----------
+const bottomMenu = document.getElementById("bottomMenu");
+document.getElementById("menuToggle").addEventListener("click", () => bottomMenu.classList.toggle("open"));
+
+bottomMenu.querySelectorAll(".menu-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const nowActive = btn.classList.toggle("active"); // each icon toggles independently
+    if (btn.dataset.tool === "explorer") toggleExplorer(nowActive);
+    // TODO: attributes checker / data checker panels
+  });
+});
+
+// ---------- Render loop & resize ----------
+window.addEventListener("resize", () => {
+  camera.aspect = container.clientWidth / container.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(container.clientWidth, container.clientHeight);
+});
+
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

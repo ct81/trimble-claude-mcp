@@ -1,0 +1,8 @@
+{
+"icon": "https://api.iconify.design/tabler/brain.svg?color=%23FFFFFF",
+"title": "ModelIQ",
+ "url": "https://trimble-claude-mcp-g86i.onrender.com/pages/modeliq/modeliq.html",
+"description": "ModelIQ — Explore. Inspect. Validate.",
+"configCommand": "do_config",
+"enabled": true
+}
