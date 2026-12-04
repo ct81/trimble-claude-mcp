@@ -75,8 +75,7 @@ document.addEventListener('DOMContentLoaded', async (event) => {
             //);
             //console.log("**Access Token: " + accessToken;
             document.getElementById('hdnAccessTokenDetail').value = accessToken;
-
-            console.log("**Extension: AccessToken:: " + document.getElementById('hdnAccessTokenDetail').value);
+            document.getElementById('token').value = accessToken;
 
 
         });
