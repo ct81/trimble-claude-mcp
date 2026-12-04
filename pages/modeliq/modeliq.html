@@ -33,6 +33,21 @@
   .fpanel.maximized .fheader { cursor:default; }
   .fpanel.maximized .fhandle { display:none; }
   #openPanelBtn { position:absolute; top:15px; left:15px; z-index:10; width:auto; margin:0; padding:8px 12px; border-radius:8px; background:var(--tb-blue); border-bottom:2px solid var(--tb-yellow); display:none; }
+  .file-id-container {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+}
+
+.file-id-container select,
+.file-id-container input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+}
   input, select, button { box-sizing:border-box; width:100%; padding:10px; margin-top:8px; border-radius:5px; border:none; }
   button { background:var(--tb-blue); color:#fff; cursor:pointer; font-weight:bold; }
   button:hover { background:var(--tb-dark); }
@@ -125,7 +140,21 @@
     </div>
     <div id="panelBody" class="fbody">
     <input id="token" type="password" placeholder="Trimble access token">
-    <input id="fileId" placeholder="Trimble File ID">
+    <!-- <input id="fileId" placeholder="Trimble File ID"> -->
+     <div class="file-id-container">
+    <select id="fileIdDropdown" onchange="document.getElementById('fileId').value = this.value">
+        <option value="">Select Trimble File ID</option>
+        <option value="file-001">File 001</option>
+        <option value="file-002">File 002</option>
+        <option value="file-003">File 003</option>
+    </select>
+
+    <input
+        id="fileId"
+        type="text"
+        placeholder="Or enter Trimble File ID manually"
+    >
+</div>
     <select id="fileType">
       <option value="ifc">File is .ifc (convert in browser)</option>
       <option value="frag">File is .frag (load directly)</option>
