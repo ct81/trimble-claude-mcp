@@ -16,7 +16,14 @@
   :root { --tb-dark:#004f83; --tb-blue:#0063a3; --tb-yellow:#fbad26; --tb-gray:#252a2e; --tb-gray-2:#33393e; --tb-gray-3:#464d53; }
   html, body { margin:0; width:100%; height:100%; overflow:hidden; font-family:Arial,sans-serif; background:var(--tb-gray); }
   #container { width:100%; height:100%; }
-  #toolbar { top:15px; left:15px; width:300px; height:420px; }
+  #topMenu { position:absolute; top:0; left:0; right:0; height:56px; box-sizing:border-box; z-index:30; display:flex; align-items:center; gap:8px; padding:6px 15px; background:var(--tb-gray); border-bottom:2px solid var(--tb-yellow); }
+  #topMenu strong { flex:1; color:#fff; font-size:14px; }
+  #topMenu button { width:40px; height:40px; margin:0; padding:8px; border-radius:8px; background:var(--tb-dark); }
+  #topMenu button:hover { background:var(--tb-blue); }
+  #topMenu button[aria-pressed="true"] { background:var(--tb-yellow); color:var(--tb-gray); }
+  #topMenu button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  #topMenu svg { width:24px; height:24px; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  #toolbar { top:71px; left:15px; width:300px; height:420px; }
   #propsPanel { display:none; width:340px; height:320px; z-index:12; }
   .fpanel { position:absolute; z-index:10; min-width:240px; min-height:120px; display:flex; flex-direction:column; background:rgba(37,42,46,.97); color:#fff; border-radius:8px; border:1px solid var(--tb-dark); box-shadow:0 4px 16px rgba(0,0,0,.45); overflow:hidden; }
   .fheader { display:flex; align-items:center; gap:6px; padding:8px 8px 8px 12px; background:var(--tb-dark); border-bottom:2px solid var(--tb-yellow); cursor:move; user-select:none; touch-action:none; flex:0 0 auto; }
@@ -29,10 +36,10 @@
   .fhandle { position:absolute; right:0; bottom:0; width:22px; height:22px; cursor:nwse-resize; touch-action:none; background:linear-gradient(135deg, transparent 50%, #fbad26 50%, #fbad26 56%, transparent 56%, transparent 68%, #fbad26 68%, #fbad26 74%, transparent 74%); }
   .fpanel.minimized { height:auto !important; min-height:0 !important; }
   .fpanel.minimized .fbody, .fpanel.minimized .fhandle { display:none !important; }
-  .fpanel.maximized { border-radius:0; }
+  .fpanel.maximized { border-radius:0; box-sizing:border-box; }
   .fpanel.maximized .fheader { cursor:default; }
   .fpanel.maximized .fhandle { display:none; }
-  #openPanelBtn { position:absolute; top:15px; left:15px; z-index:10; width:auto; margin:0; padding:8px 12px; border-radius:8px; background:var(--tb-blue); border-bottom:2px solid var(--tb-yellow); display:none; }
+  #openPanelBtn { position:absolute; top:71px; left:15px; z-index:10; width:auto; margin:0; padding:8px 12px; border-radius:8px; background:var(--tb-blue); border-bottom:2px solid var(--tb-yellow); display:none; }
   .file-id-container { display:flex; gap:8px; width:100%; }
   .file-id-container select, .file-id-container input { flex:1; min-width:0; }
   input, select, button { box-sizing:border-box; width:100%; padding:10px; margin-top:8px; border-radius:5px; border:none; }
@@ -117,6 +124,16 @@
         <asp:HiddenField ID="hdnUserDetail" runat="server" />
         <asp:HiddenField ID="hdnAccessTokenDetail" runat="server" />
         <asp:HiddenField ID="hdnLicenseJson" runat="server" />
+
+  <nav id="topMenu" aria-label="Viewer toolbar">
+    <strong>ModelIQ</strong>
+    <button id="darkBackground" type="button" title="Dark background" aria-label="Dark background" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/></svg>
+    </button>
+    <button id="brightBackground" type="button" title="Bright background" aria-label="Bright background" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
+    </button>
+  </nav>
 
   <div id="toolbar" class="fpanel">
     <div id="panelHeader" class="fheader">
@@ -257,6 +274,16 @@ setStatus("Starting viewer...");
 const container = document.getElementById("container");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x252a2e);
+
+const darkBackground = document.getElementById("darkBackground");
+const brightBackground = document.getElementById("brightBackground");
+function setBackground(bright) {
+  scene.background.set(bright ? 0xf2f4f6 : 0x252a2e);
+  darkBackground.setAttribute("aria-pressed", String(!bright));
+  brightBackground.setAttribute("aria-pressed", String(bright));
+}
+darkBackground.addEventListener("click", () => setBackground(false));
+brightBackground.addEventListener("click", () => setBackground(true));
 
 const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 5000);
 camera.position.set(20, 20, 20);
@@ -576,6 +603,7 @@ document.getElementById("exportBtn").addEventListener("click", async () => {
 function makeWindow(panel, onClose) {
   const header = panel.querySelector(".fheader");
   const handle = panel.querySelector(".fhandle");
+  const topMenu = document.getElementById("topMenu");
   let saved = null;
 
   function clamp() {
@@ -584,7 +612,7 @@ function makeWindow(panel, onClose) {
     const w = Math.min(r.width, window.innerWidth);
     panel.style.width = w + "px";
     panel.style.left = Math.max(0, Math.min(r.left, window.innerWidth - w)) + "px";
-    panel.style.top = Math.max(0, Math.min(r.top, window.innerHeight - 40)) + "px";
+    panel.style.top = Math.max(topMenu.offsetHeight, Math.min(r.top, window.innerHeight - 40)) + "px";
   }
 
   let drag = null;
@@ -598,7 +626,7 @@ function makeWindow(panel, onClose) {
     if (!drag) return;
     const r = panel.getBoundingClientRect();
     panel.style.left = Math.max(0, Math.min(e.clientX - drag.dx, window.innerWidth - r.width)) + "px";
-    panel.style.top = Math.max(0, Math.min(e.clientY - drag.dy, window.innerHeight - 40)) + "px";
+    panel.style.top = Math.max(topMenu.offsetHeight, Math.min(e.clientY - drag.dy, window.innerHeight - 40)) + "px";
   });
   const endDrag = () => { drag = null; };
   header.addEventListener("pointerup", endDrag);
@@ -627,12 +655,13 @@ function makeWindow(panel, onClose) {
       panel.classList.remove("maximized");
       Object.assign(panel.style, saved);
       saved = null;
+      clamp();
     } else {
       panel.classList.remove("minimized");
       const r = panel.getBoundingClientRect();
       saved = { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" };
       panel.classList.add("maximized");
-      Object.assign(panel.style, { left: "0px", top: "0px", width: window.innerWidth + "px", height: window.innerHeight + "px" });
+      Object.assign(panel.style, { left: "0px", top: topMenu.offsetHeight + "px", width: window.innerWidth + "px", height: Math.max(0, window.innerHeight - topMenu.offsetHeight) + "px" });
     }
   });
 
@@ -643,7 +672,7 @@ function makeWindow(panel, onClose) {
 
   window.addEventListener("resize", () => {
     if (panel.classList.contains("maximized")) {
-      Object.assign(panel.style, { width: window.innerWidth + "px", height: window.innerHeight + "px" });
+      Object.assign(panel.style, { top: topMenu.offsetHeight + "px", width: window.innerWidth + "px", height: Math.max(0, window.innerHeight - topMenu.offsetHeight) + "px" });
     } else clamp();
   });
 
