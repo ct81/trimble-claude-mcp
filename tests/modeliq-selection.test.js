@@ -15,11 +15,17 @@ function section(startText, endText) {
 test('selection controls support single, multi-model area and assembly selection', async () => {
     assert.match(page, /id="gridToggle"[\s\S]*?id="selectionModes"[\s\S]*?id="transparency"[\s\S]*?id="viewSelect"/);
     const canvas = {
-        listeners: {}, style: {}, captured: false,
-        addEventListener(type, fn) { this.listeners[type] = fn; },
+        listeners: {}, captures: {}, style: {}, captured: false,
+        addEventListener(type, fn, options) {
+            this.listeners[type] = fn;
+            this.captures[type] = options?.capture === true;
+        },
         setPointerCapture() { this.captured = true; },
         hasPointerCapture() { return this.captured; },
-        releasePointerCapture() { this.captured = false; }
+        releasePointerCapture() {
+            this.captured = false;
+            this.listeners.lostpointercapture();
+        }
     };
     const buttons = ['single', 'area', 'assembly'].map(mode => ({
         dataset: { mode }, attributes: {},
@@ -53,15 +59,30 @@ test('selection controls support single, multi-model area and assembly selection
         showErrObj: error => { throw error; }
     });
     vm.runInContext(section('const selectionButtons =', '// ---------- Properties panel ----------'), context);
-    const event = (x, y) => ({ button: 0, isPrimary: true, pointerId: 1, clientX: x, clientY: y });
+    const event = (x, y) => ({
+        button: 0, isPrimary: true, pointerId: 1, clientX: x, clientY: y,
+        preventDefault() { this.defaultPrevented = true; },
+        stopImmediatePropagation() { this.stopped = true; }
+    });
+    const dispatch = async (type, e) => {
+        // A camera handler registered first can release capture before a bubbling selection handler.
+        if (!canvas.captures[type] && type === 'pointerup' && canvas.captured) canvas.releasePointerCapture();
+        await canvas.listeners[type](e);
+        if (canvas.captures[type] && type === 'pointerup' && !e.stopped && canvas.captured) canvas.releasePointerCapture();
+    };
     buttons[1].click();
     assert.equal(controls.enabled, false);
     assert.equal(buttons[1].attributes['aria-pressed'], 'true');
-    canvas.listeners.pointerdown(event(100, 120));
+    const areaDown = event(100, 120);
+    await dispatch('pointerdown', areaDown);
+    assert.equal(areaDown.defaultPrevented, true);
+    assert.equal(areaDown.stopped, true);
     canvas.listeners.pointermove(event(20, 40));
     assert.equal(box.style.left, '20px');
     assert.equal(box.style.width, '80px');
-    await canvas.listeners.pointerup(event(20, 40));
+    const areaUp = event(20, 40);
+    await dispatch('pointerup', areaUp);
+    assert.equal(areaUp.stopped, true);
     assert.equal(box.style.display, 'none');
     assert.deepEqual(Array.from(selections[0], group => Array.from(group.ids)), [[1], [3]]);
     assert.equal(calls.length, 2);

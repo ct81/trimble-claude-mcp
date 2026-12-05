@@ -874,11 +874,12 @@ let selectionMode = "single";
 let downPos = null;
 
 function cancelAreaSelection() {
-  if (downPos && renderer.domElement.hasPointerCapture(downPos.pointerId)) {
-    renderer.domElement.releasePointerCapture(downPos.pointerId);
-  }
+  const pointerId = downPos?.pointerId;
   downPos = null;
   areaSelectionBox.style.display = "none";
+  if (pointerId != null && renderer.domElement.hasPointerCapture(pointerId)) {
+    renderer.domElement.releasePointerCapture(pointerId);
+  }
 }
 
 selectionButtons.forEach((button) => button.addEventListener("click", () => {
@@ -911,10 +912,12 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || !e.isPrimary) return;
   downPos = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
   if (selectionMode === "area") {
+    e.preventDefault();
+    e.stopImmediatePropagation();
     renderer.domElement.setPointerCapture(e.pointerId);
     Object.assign(areaSelectionBox.style, { display: "block", left: e.clientX + "px", top: e.clientY + "px", width: "0px", height: "0px" });
   }
-});
+}, { capture: true });
 renderer.domElement.addEventListener("pointermove", (e) => {
   if (selectionMode !== "area" || !downPos || e.pointerId !== downPos.pointerId) return;
   Object.assign(areaSelectionBox.style, {
@@ -928,6 +931,10 @@ renderer.domElement.addEventListener("pointercancel", cancelAreaSelection);
 renderer.domElement.addEventListener("lostpointercapture", cancelAreaSelection);
 renderer.domElement.addEventListener("pointerup", async (e) => {
   if (!downPos || e.pointerId !== downPos.pointerId) return;
+  if (selectionMode === "area") {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
   const start = downPos;
   const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
   cancelAreaSelection();
@@ -957,7 +964,7 @@ renderer.domElement.addEventListener("pointerup", async (e) => {
   } catch (err) {
     showErrObj(err);
   }
-});
+}, { capture: true });
 
 // ---------- Properties panel ----------
 const propTabs = document.getElementById("propTabs");
