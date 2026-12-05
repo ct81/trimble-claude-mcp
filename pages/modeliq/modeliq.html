@@ -51,6 +51,14 @@
   button.tertiary:hover { background:var(--tb-gray-2); }
   label.row { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:14px; cursor:pointer; }
   label.row input { width:18px; height:18px; margin:0; padding:0; accent-color:var(--tb-yellow); }
+  #selectionModes { display:flex; gap:6px; margin-top:10px; }
+  #selectionModes button { width:40px; height:36px; margin:0; padding:7px; background:var(--tb-gray-3); }
+  #selectionModes button[aria-pressed="true"] { background:var(--tb-yellow); color:var(--tb-gray); }
+  #selectionModes button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  #selectionModes svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  #transparencyLabel { display:block; margin-top:12px; font-size:14px; }
+  #transparency { padding:0; accent-color:var(--tb-yellow); }
+  #areaSelectionBox { position:fixed; z-index:9; display:none; border:1px solid var(--tb-yellow); background:rgba(251,173,38,.18); pointer-events:none; }
   input, select { background:#1b1f22; color:#fff; border:1px solid var(--tb-gray-3); }
   input:focus, select:focus { outline:none; border-color:var(--tb-yellow); }
   input::placeholder { color:#8b949b; }
@@ -165,6 +173,13 @@
     <button id="exportBtn" class="tertiary">Export .frag</button>
     <input id="localFile" type="file" accept=".ifc,.frag" hidden>
     <label class="row"><input type="checkbox" id="gridToggle" checked> Show grid</label>
+    <div id="selectionModes" role="group" aria-label="Selection mode">
+      <button type="button" data-mode="single" title="Single selection" aria-label="Single selection" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-7 1-3 7z"/></svg></button>
+      <button type="button" data-mode="area" title="Area selection" aria-label="Area selection" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M10 10h4v4h-4z"/></svg></button>
+      <button type="button" data-mode="assembly" title="Assembly selection" aria-label="Assembly selection" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4v8l-8 4-8-4V6zM4 6l8 4 8-4M12 10v8M4 18l8 4 8-4"/></svg></button>
+    </div>
+    <label id="transparencyLabel" for="transparency">Transparency <output id="transparencyValue">0%</output></label>
+    <input id="transparency" type="range" min="0" max="100" step="1" value="0">
     <select id="viewSelect" title="Views">
       <option value="">View: Custom</option>
       <option value="axon">Axon</option>
@@ -225,6 +240,7 @@
   </div>
 
   <div id="container"></div>
+  <div id="areaSelectionBox" aria-hidden="true"></div>
 
   <!-- Bottom menu: 3-line toggle + 3 icons, centered -->
   <div id="bottomMenu">
@@ -321,6 +337,25 @@ if (!workerBlob) throw new Error("Could not load Fragments worker. Tried: " + tr
 const workerUrl = URL.createObjectURL(new File([workerBlob], "worker.mjs", { type: "text/javascript" }));
 const fragments = new FRAGS.FragmentsModels(workerUrl);
 setStatus("Viewer ready. Enter token and File ID.");
+
+let transparency = 0;
+let opacityQueue = Promise.resolve();
+function queueOpacity(models, value) {
+  const operation = opacityQueue.then(async () => {
+    for (const model of models) {
+      if (value === 0) await model.resetOpacity();
+      else await model.setOpacity(undefined, 1 - value / 100);
+    }
+    fragments.update(true);
+  });
+  opacityQueue = operation.catch(() => {});
+  return operation;
+}
+document.getElementById("transparency").addEventListener("input", (event) => {
+  transparency = Number(event.target.value);
+  document.getElementById("transparencyValue").textContent = `${transparency}%`;
+  queueOpacity([...fragments.models.list.values()], transparency).catch(showErrObj);
+});
 
 controls.addEventListener("change", () => fragments.update());
 
@@ -467,6 +502,7 @@ async function showModel(bytes, type, name = "Model") {
   const modelId = `model_${++modelCount}`;
   await fragments.load(fragBytes, { modelId });
   loadedFiles.set(modelId, { name, model: fragments.models.list.get(modelId), visible: true });
+  if (transparency) await queueOpacity([fragments.models.list.get(modelId)], transparency);
   renderFileList();
   setTimeout(fitGrid, 1500);
   try {
@@ -522,7 +558,7 @@ async function setFileVisible(modelId, visible) {
   f.model.object.visible = visible;
   fitGrid();
   renderTree();
-  if (!visible && selected && selected.model === f.model) {
+  if (!visible && selected && selected.groups.some((group) => group.model === f.model)) {
     await clearSelection();
     propsPanel.style.display = "none";
   }
@@ -534,10 +570,11 @@ async function removeModel(modelId) {
   const f = loadedFiles.get(modelId);
   if (!f) return;
   try {
-    if (selected && selected.model === f.model) {
+    if (selected && selected.groups.some((group) => group.model === f.model)) {
       await clearSelection();
       propsPanel.style.display = "none";
     }
+    await opacityQueue;
     scene.remove(f.model.object);
     await fragments.disposeModel(modelId);
   } catch (err) { console.warn("Dispose failed:", err); }
@@ -695,13 +732,8 @@ const propsPanel = document.getElementById("propsPanel");
 const propsWin = makeWindow(propsPanel, () => clearSelection());
 
 // ---------- Object selection + highlight ----------
-const HIGHLIGHT = {
-  color: new THREE.Color(0xfbad26),
-  renderedFaces: FRAGS.RenderedFaces.TWO,
-  opacity: 1,
-  transparent: false
-};
-let selected = null; // { model, localId }
+const HIGHLIGHT_COLOR = new THREE.Color(0xfbad26);
+let selected = null;
 
 // ---------- Outline of the selected object ----------
 const USE_FILL_HIGHLIGHT = true; // set false to show the outline only
@@ -767,8 +799,7 @@ async function drawOutline(model, localId) {
 }
 
 async function highlightIds(model, ids) {
-  if (typeof model.highlight === "function") await model.highlight(ids, HIGHLIGHT);
-  else await model.setHighlight(ids, HIGHLIGHT);
+  await model.setColor(ids, HIGHLIGHT_COLOR);
 }
 
 async function clearSelection() {
@@ -778,40 +809,47 @@ async function clearSelection() {
   markNode(null);
   updateNav();
   if (sel) {
-    try { await sel.model.resetHighlight(sel.ids); } catch (e) { console.warn(e); }
+    for (const group of sel.groups) await group.model.resetColor(group.ids);
     fragments.update(true);
   }
 }
 
 // Select one or many objects. With many, Prev/Next in the properties panel steps through them.
 async function selectObjects(model, ids, index = 0) {
+  await selectGroups([{ model, ids }], index);
+}
+
+async function selectGroups(groups, index = 0) {
   await clearSelection();
-  if (!ids.length) return;
-  selected = { model, ids, index };
-  if (USE_FILL_HIGHLIGHT) await highlightIds(model, ids);
+  const entries = groups.flatMap(({ model, ids }) => ids.map((id) => ({ model, id })));
+  if (!entries.length) return;
+  selected = { groups, entries, index };
+  if (USE_FILL_HIGHLIGHT) {
+    for (const group of groups) await highlightIds(group.model, group.ids);
+  }
   await showCurrent();
 }
 
 async function showCurrent() {
   if (!selected) return;
-  const { model, ids, index } = selected;
-  await drawOutline(model, ids[index]);
-  await showProperties(model, ids[index]);
+  const { model, id } = selected.entries[selected.index];
+  await drawOutline(model, id);
+  await showProperties(model, id);
   updateNav();
 }
 
 async function stepSelection(delta) {
   if (!selected) return;
-  const n = selected.ids.length;
+  const n = selected.entries.length;
   selected.index = (selected.index + delta + n) % n;
   await showCurrent();
 }
 
 function updateNav() {
   const nav = document.getElementById("propNav");
-  if (selected && selected.ids.length > 1) {
+  if (selected && selected.entries.length > 1) {
     nav.style.display = "flex";
-    document.getElementById("propNavLabel").textContent = `${selected.index + 1} / ${selected.ids.length}`;
+    document.getElementById("propNavLabel").textContent = `${selected.index + 1} / ${selected.entries.length}`;
   } else {
     nav.style.display = "none";
   }
@@ -831,17 +869,92 @@ async function pickObject(clientX, clientY) {
   return best;
 }
 
+const selectionButtons = document.querySelectorAll("#selectionModes button");
+const areaSelectionBox = document.getElementById("areaSelectionBox");
+let selectionMode = "single";
 let downPos = null;
-renderer.domElement.addEventListener("pointerdown", (e) => { downPos = { x: e.clientX, y: e.clientY }; });
-renderer.domElement.addEventListener("pointerup", async (e) => {
-  if (!downPos) return;
-  const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+
+function cancelAreaSelection() {
+  if (downPos && renderer.domElement.hasPointerCapture(downPos.pointerId)) {
+    renderer.domElement.releasePointerCapture(downPos.pointerId);
+  }
   downPos = null;
-  if (moved > 5) return; // it was a camera drag, not a click
+  areaSelectionBox.style.display = "none";
+}
+
+selectionButtons.forEach((button) => button.addEventListener("click", () => {
+  cancelAreaSelection();
+  selectionMode = button.dataset.mode;
+  controls.enabled = selectionMode !== "area";
+  selectionButtons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+  renderer.domElement.style.cursor = selectionMode === "area" ? "crosshair" : "";
+}));
+
+async function assemblyIds(model, localId) {
+  const root = await model.getSpatialStructure();
+  function find(node, assembly) {
+    if (node.localId != null && /^IFCELEMENTASSEMBLY$/i.test(node.category || "")) assembly = node.localId;
+    if (node.localId === localId) return assembly;
+    for (const child of node.children || []) {
+      const found = find(child, assembly);
+      if (found != null) return found;
+    }
+    return null;
+  }
+  const assembly = find(root, null);
+  if (assembly == null) return [localId];
+  const ids = [...new Set([assembly, ...await model.getItemsChildren([assembly])])];
+  const visible = new Set(await model.getItemsByVisibility(true));
+  return ids.filter((id) => visible.has(id));
+}
+
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0 || !e.isPrimary) return;
+  downPos = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+  if (selectionMode === "area") {
+    renderer.domElement.setPointerCapture(e.pointerId);
+    Object.assign(areaSelectionBox.style, { display: "block", left: e.clientX + "px", top: e.clientY + "px", width: "0px", height: "0px" });
+  }
+});
+renderer.domElement.addEventListener("pointermove", (e) => {
+  if (selectionMode !== "area" || !downPos || e.pointerId !== downPos.pointerId) return;
+  Object.assign(areaSelectionBox.style, {
+    left: Math.min(downPos.x, e.clientX) + "px",
+    top: Math.min(downPos.y, e.clientY) + "px",
+    width: Math.abs(e.clientX - downPos.x) + "px",
+    height: Math.abs(e.clientY - downPos.y) + "px"
+  });
+});
+renderer.domElement.addEventListener("pointercancel", cancelAreaSelection);
+renderer.domElement.addEventListener("lostpointercapture", cancelAreaSelection);
+renderer.domElement.addEventListener("pointerup", async (e) => {
+  if (!downPos || e.pointerId !== downPos.pointerId) return;
+  const start = downPos;
+  const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  cancelAreaSelection();
   try {
+    if (selectionMode === "area") {
+      if (Math.abs(e.clientX - start.x) <= 3 || Math.abs(e.clientY - start.y) <= 3) return;
+      const topLeft = new THREE.Vector2(Math.min(start.x, e.clientX), Math.min(start.y, e.clientY));
+      const bottomRight = new THREE.Vector2(Math.max(start.x, e.clientX), Math.max(start.y, e.clientY));
+      const groups = [];
+      for (const model of fragments.models.list.values()) {
+        if (!model.object.visible) continue;
+        const result = await model.rectangleRaycast({ camera, dom: renderer.domElement, topLeft, bottomRight, fullyIncluded: false });
+        if (!result?.localIds.length) continue;
+        const visible = new Set(await model.getItemsByVisibility(true));
+        const ids = result.localIds.filter((id) => visible.has(id));
+        if (ids.length) groups.push({ model, ids });
+      }
+      await selectGroups(groups);
+      if (!groups.length) showMessage("No objects found in the selected area.");
+      return;
+    }
+    if (moved > 5) return;
     const best = await pickObject(e.clientX, e.clientY);
     if (!best) { await clearSelection(); showMessage("Click an object in the 3D model."); return; }
-    await selectObjects(best.model, [best.hit.localId], 0);
+    const ids = selectionMode === "assembly" ? await assemblyIds(best.model, best.hit.localId) : [best.hit.localId];
+    await selectObjects(best.model, ids, 0);
   } catch (err) {
     showErrObj(err);
   }
@@ -1193,8 +1306,11 @@ async function boxOfAll() {
 document.getElementById("exZoom").addEventListener("click", async () => {
   try {
     if (selected) {
-      const box = await selected.model.getMergedBox(selected.ids);
-      box.applyMatrix4(selected.model.object.matrixWorld);
+      const box = new THREE.Box3();
+      for (const group of selected.groups) {
+        const groupBox = await group.model.getMergedBox(group.ids);
+        box.union(groupBox.applyMatrix4(group.model.object.matrixWorld));
+      }
       zoomBox(box);
     } else {
       zoomBox(await boxOfAll());
@@ -1206,7 +1322,7 @@ document.getElementById("exIsolate").addEventListener("click", async () => {
   try {
     if (!selected) return setStatus("Select an object or group in the tree first.");
     for (const m of fragments.models.list.values()) await m.setVisible(undefined, false);
-    await selected.model.setVisible(selected.ids, true);
+    for (const group of selected.groups) await group.model.setVisible(group.ids, true);
     fragments.update(true);
   } catch (err) { showErrObj(err); }
 });
