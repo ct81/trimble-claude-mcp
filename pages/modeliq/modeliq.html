@@ -343,8 +343,7 @@ let opacityQueue = Promise.resolve();
 function queueOpacity(models, value) {
   const operation = opacityQueue.then(async () => {
     for (const model of models) {
-      if (value === 100) await model.resetOpacity();
-      else await model.setOpacity(undefined, value / 100);
+      await model.setOpacity(undefined, value / 100);
     }
     fragments.update(true);
   });
@@ -502,7 +501,7 @@ async function showModel(bytes, type, name = "Model") {
   const modelId = `model_${++modelCount}`;
   await fragments.load(fragBytes, { modelId });
   loadedFiles.set(modelId, { name, model: fragments.models.list.get(modelId), visible: true });
-  if (opacity !== 100) await queueOpacity([fragments.models.list.get(modelId)], opacity);
+  await queueOpacity([fragments.models.list.get(modelId)], opacity);
   renderFileList();
   setTimeout(fitGrid, 1500);
   try {

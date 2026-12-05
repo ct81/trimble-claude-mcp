@@ -84,15 +84,14 @@ test('selection controls support single, multi-model area and assembly selection
     assert.equal(selections.length, 3);
 });
 
-test('opacity starts at 100%, changes are serialized, and 100% restores original materials', async () => {
+test('opacity starts at 100% and changes are serialized from invisible to opaque', async () => {
     assert.match(page, /id="transparencyValue">100%<\/output>/);
     assert.match(page, /id="transparency"[^>]*min="0"[^>]*max="100"[^>]*value="100"/);
     const calls = [], updates = [], errors = [];
     let release;
     const first = new Promise(resolve => { release = resolve; });
     const model = {
-        async setOpacity(ids, value) { calls.push(['set', ids, value]); await first; },
-        async resetOpacity() { calls.push(['reset']); }
+        async setOpacity(ids, value) { calls.push(['set', ids, value]); await first; }
     };
     const slider = { addEventListener(_type, fn) { this.input = fn; } };
     const output = {};
@@ -110,10 +109,26 @@ test('opacity starts at 100%, changes are serialized, and 100% restores original
     assert.deepEqual(calls, [['set', undefined, 0.4]]);
     release();
     await vm.runInContext('opacityQueue', context);
-    assert.deepEqual(calls, [['set', undefined, 0.4], ['set', undefined, 0], ['reset']]);
+    assert.deepEqual(calls, [['set', undefined, 0.4], ['set', undefined, 0], ['set', undefined, 1]]);
     assert.equal(output.textContent, '100%');
     assert.equal(updates.length, 3);
     assert.deepEqual(errors, []);
+});
+
+test('newly loaded models receive the current opacity, including the default', async () => {
+    const calls = [];
+    const model = {};
+    const context = vm.createContext({
+        fragments: { load: async () => {}, models: { list: new Map([['model_1', model], ['model_2', model]]) } },
+        modelCount: 0, loadedFiles: new Map(), opacity: 100,
+        queueOpacity: async (models, value) => calls.push([models[0], value]),
+        setStatus() {}, renderFileList() {}, setTimeout() {}, fitGrid() {}, async addToTree() {}
+    });
+    vm.runInContext(section('async function showModel(', '// ---------- Loaded files list'), context);
+    await vm.runInContext('showModel(new Uint8Array([1]), "frag")', context);
+    context.opacity = 0;
+    await vm.runInContext('showModel(new Uint8Array([1]), "frag")', context);
+    assert.deepEqual(calls, [[model, 100], [model, 0]]);
 });
 
 test('multi-model selection preserves opacity and navigates and clears all selected groups', async () => {
