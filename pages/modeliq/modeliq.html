@@ -178,8 +178,8 @@
       <button type="button" data-mode="area" title="Area selection" aria-label="Area selection" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M10 10h4v4h-4z"/></svg></button>
       <button type="button" data-mode="assembly" title="Assembly selection" aria-label="Assembly selection" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4v8l-8 4-8-4V6zM4 6l8 4 8-4M12 10v8M4 18l8 4 8-4"/></svg></button>
     </div>
-    <label id="transparencyLabel" for="transparency">Transparency <output id="transparencyValue">0%</output></label>
-    <input id="transparency" type="range" min="0" max="100" step="1" value="0">
+    <label id="transparencyLabel" for="transparency">Opacity <output id="transparencyValue">100%</output></label>
+    <input id="transparency" type="range" min="0" max="100" step="1" value="100">
     <select id="viewSelect" title="Views">
       <option value="">View: Custom</option>
       <option value="axon">Axon</option>
@@ -338,13 +338,13 @@ const workerUrl = URL.createObjectURL(new File([workerBlob], "worker.mjs", { typ
 const fragments = new FRAGS.FragmentsModels(workerUrl);
 setStatus("Viewer ready. Enter token and File ID.");
 
-let transparency = 0;
+let opacity = 100;
 let opacityQueue = Promise.resolve();
 function queueOpacity(models, value) {
   const operation = opacityQueue.then(async () => {
     for (const model of models) {
-      if (value === 0) await model.resetOpacity();
-      else await model.setOpacity(undefined, 1 - value / 100);
+      if (value === 100) await model.resetOpacity();
+      else await model.setOpacity(undefined, value / 100);
     }
     fragments.update(true);
   });
@@ -352,9 +352,9 @@ function queueOpacity(models, value) {
   return operation;
 }
 document.getElementById("transparency").addEventListener("input", (event) => {
-  transparency = Number(event.target.value);
-  document.getElementById("transparencyValue").textContent = `${transparency}%`;
-  queueOpacity([...fragments.models.list.values()], transparency).catch(showErrObj);
+  opacity = Number(event.target.value);
+  document.getElementById("transparencyValue").textContent = `${opacity}%`;
+  queueOpacity([...fragments.models.list.values()], opacity).catch(showErrObj);
 });
 
 controls.addEventListener("change", () => fragments.update());
@@ -502,7 +502,7 @@ async function showModel(bytes, type, name = "Model") {
   const modelId = `model_${++modelCount}`;
   await fragments.load(fragBytes, { modelId });
   loadedFiles.set(modelId, { name, model: fragments.models.list.get(modelId), visible: true });
-  if (transparency) await queueOpacity([fragments.models.list.get(modelId)], transparency);
+  if (opacity !== 100) await queueOpacity([fragments.models.list.get(modelId)], opacity);
   renderFileList();
   setTimeout(fitGrid, 1500);
   try {

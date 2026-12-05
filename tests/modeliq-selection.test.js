@@ -84,7 +84,9 @@ test('selection controls support single, multi-model area and assembly selection
     assert.equal(selections.length, 3);
 });
 
-test('transparency changes are serialized and zero restores original opacity', async () => {
+test('opacity starts at 100%, changes are serialized, and 100% restores original materials', async () => {
+    assert.match(page, /id="transparencyValue">100%<\/output>/);
+    assert.match(page, /id="transparency"[^>]*min="0"[^>]*max="100"[^>]*value="100"/);
     const calls = [], updates = [], errors = [];
     let release;
     const first = new Promise(resolve => { release = resolve; });
@@ -99,16 +101,18 @@ test('transparency changes are serialized and zero restores original opacity', a
         fragments: { models: { list: new Map([['model', model]]) }, update: () => updates.push(true) },
         showErrObj: error => errors.push(error)
     });
-    vm.runInContext(section('let transparency =', 'controls.addEventListener("change"'), context);
+    vm.runInContext(section('let opacity =', 'controls.addEventListener("change"'), context);
+    assert.equal(vm.runInContext('opacity', context), 100);
     slider.input({ target: { value: '40' } });
     slider.input({ target: { value: '0' } });
+    slider.input({ target: { value: '100' } });
     await Promise.resolve();
-    assert.deepEqual(calls, [['set', undefined, 0.6]]);
+    assert.deepEqual(calls, [['set', undefined, 0.4]]);
     release();
     await vm.runInContext('opacityQueue', context);
-    assert.deepEqual(calls, [['set', undefined, 0.6], ['reset']]);
-    assert.equal(output.textContent, '0%');
-    assert.equal(updates.length, 2);
+    assert.deepEqual(calls, [['set', undefined, 0.4], ['set', undefined, 0], ['reset']]);
+    assert.equal(output.textContent, '100%');
+    assert.equal(updates.length, 3);
     assert.deepEqual(errors, []);
 });
 
