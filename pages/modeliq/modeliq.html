@@ -20,9 +20,9 @@
   #topMenu strong { flex:1; color:#fff; font-size:14px; }
   #topMenu button { width:40px; height:40px; margin:0; padding:8px; border-radius:8px; background:var(--tb-dark); }
   #topMenu button:hover { background:var(--tb-blue); }
-  #topMenu button[aria-pressed="true"] { background:var(--tb-yellow); color:var(--tb-gray); }
   #topMenu button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
   #topMenu svg { width:24px; height:24px; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  #topMenu svg[hidden] { display:none; }
   #toolbar { top:71px; left:15px; width:300px; height:420px; }
   #propsPanel { display:none; width:340px; height:320px; z-index:12; }
   .fpanel { position:absolute; z-index:10; min-width:240px; min-height:120px; display:flex; flex-direction:column; background:rgba(37,42,46,.97); color:#fff; border-radius:8px; border:1px solid var(--tb-dark); box-shadow:0 4px 16px rgba(0,0,0,.45); overflow:hidden; }
@@ -127,11 +127,9 @@
 
   <nav id="topMenu" aria-label="Viewer toolbar">
     <strong>ModelIQ</strong>
-    <button id="darkBackground" type="button" title="Dark background" aria-label="Dark background" aria-pressed="true">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/></svg>
-    </button>
-    <button id="brightBackground" type="button" title="Bright background" aria-label="Bright background" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
+    <button id="backgroundToggle" type="button" title="Switch to bright background" aria-label="Switch to bright background">
+      <svg id="darkBackgroundIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/></svg>
+      <svg id="brightBackgroundIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
     </button>
   </nav>
 
@@ -275,15 +273,20 @@ const container = document.getElementById("container");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x252a2e);
 
-const darkBackground = document.getElementById("darkBackground");
-const brightBackground = document.getElementById("brightBackground");
-function setBackground(bright) {
+const backgroundToggle = document.getElementById("backgroundToggle");
+const darkBackgroundIcon = document.getElementById("darkBackgroundIcon");
+const brightBackgroundIcon = document.getElementById("brightBackgroundIcon");
+let brightBackground = false;
+backgroundToggle.addEventListener("click", () => {
+  brightBackground = !brightBackground;
+  const bright = brightBackground;
   scene.background.set(bright ? 0xf2f4f6 : 0x252a2e);
-  darkBackground.setAttribute("aria-pressed", String(!bright));
-  brightBackground.setAttribute("aria-pressed", String(bright));
-}
-darkBackground.addEventListener("click", () => setBackground(false));
-brightBackground.addEventListener("click", () => setBackground(true));
+  darkBackgroundIcon.toggleAttribute("hidden", !bright);
+  brightBackgroundIcon.toggleAttribute("hidden", bright);
+  const label = bright ? "Switch to dark background" : "Switch to bright background";
+  backgroundToggle.title = label;
+  backgroundToggle.setAttribute("aria-label", label);
+});
 
 const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 5000);
 camera.position.set(20, 20, 20);
