@@ -2356,7 +2356,7 @@
             </div>
             <div class="content">
                 <div class="control-group">
-                    <label for="model-transparency">Transparency <output id="model-transparency-value">30%</output></label>
+                    <label for="model-transparency">Opacity <output id="model-transparency-value">30%</output></label>
                     <input id="model-transparency" type="range" min="0" max="100" step="1" value="30">
                 </div>
                 <div class="control-group">
@@ -3157,7 +3157,7 @@
         function applyMaterialTransparency(material) {
             if (modelTransparency === null) return;
             for (const item of Array.isArray(material) ? material : [material]) {
-                item.opacity = 1 - modelTransparency / 100;
+                item.opacity = modelTransparency / 100;
                 item.transparent = true;
                 item.needsUpdate = true;
             }

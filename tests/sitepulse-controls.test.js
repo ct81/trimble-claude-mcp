@@ -211,13 +211,13 @@ test('floor layers inherit spatial containment, keep unassigned meshes, and pres
 
     for (const value of ['0', '65', '100']) {
         elements['model-transparency'].listeners.input({ target: { value } });
-        assert.equal(material.opacity, 1 - Number(value) / 100);
+        assert.equal(material.opacity, Number(value) / 100);
         assert.equal(elements['model-transparency-value'].textContent, `${value}%`);
     }
     const futureMaterial = { opacity: 1 };
     context.futureMaterial = futureMaterial;
     vm.runInContext('applyMaterialTransparency(futureMaterial)', context);
-    assert.equal(futureMaterial.opacity, 0, 'New coloring materials inherit current transparency');
+    assert.equal(futureMaterial.opacity, 1, 'New coloring materials inherit current opacity');
 
     checkbox.checked = false;
     checkbox.listeners.change();
