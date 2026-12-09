@@ -201,10 +201,6 @@ const SITE='#';                      // change to your website link
 const DEMO_REQUEST_API='https://trimble-claude-mcp-g86i.onrender.com/api/login/demo-request';
 const CHESTER_EMAIL_API='https://trimble-claude-mcp-g86i.onrender.com/api/login/chester-email';
 const S=[
-//{ic:'🏗️',n:'Construction Technology',t:'Digital control of projects and sites',d:'Digital tools that bring construction projects under control, from planning and site records to cost tracking and progress reports.',f:['Project and site management','Cost and budget tracking','Progress reports with photos','Document control','Mobile access in the field']},
-//{ic:'🧠',n:'AI & Machine Learning',t:'Models that learn from your data',d:'Practical AI that learns from your data to forecast, classify and automate decisions, with models trained and tuned for your business.',f:['Predictive analytics','Document and image recognition','Smart assistants and chatbots','Anomaly detection','Model monitoring']},
-//{ic:'🔌',n:'MCP & API Integrations',t:'Connect systems and AI assistants',d:'Connect your systems and AI assistants through secure APIs and Model Context Protocol servers, so data flows where it is needed.',f:['Custom RESTful APIs','MCP servers for AI tools','Third-party connectors','Role-based access and audit log','Real-time synchronization']},
-//{ic:'⚙️',n:'Workflow Automation',t:'Less manual work, faster teams',d:'Replace repetitive manual steps with automated workflows, approvals and notifications that keep your teams moving.',f:['Visual workflow builder','Approvals and notifications','Scheduled tasks and triggers','Document and email automation','Performance dashboards']},
 {
   ic:'🧊',
   n:'SitePulse',
@@ -222,7 +218,6 @@ const S=[
     video:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
   }
 },
-//{ic:'🌐',n:'Custom Web Applications',t:'Apps built around how you work',d:'Web applications built around the way you work: fast, secure and easy to use on any device.',f:['Responsive design','Dashboards and reports','User roles and permissions','Cloud-ready and scalable','Ongoing support']},
 {
   ic:'💻',
   n:'OfficePulse',
@@ -237,14 +232,21 @@ const S=[
       'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80'
     ],
-    video:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
+    video:'https://drive.google.com/file/d/1aRAHoRLe9PmIY8-lR0eUrMV5LwR4e9Ga/preview'
   }
 }];
 const $=id=>document.getElementById(id),grid=$('grid'),det=$('detail'),cap=$('cap'),dlg=$('dlg');
 $('mini').innerHTML=[...Array(10)].map((_,i)=>`<s style="animation-delay:${i*.18}s"></s>`).join('');
-$('solSel').innerHTML=S.map((s,i)=>`<option value="${s.n}">${s.n}</option>`).join('');
+$('solSel').innerHTML=S.map(s=>`<option value="${s.n}">${s.n}</option>`).join('');
 grid.innerHTML=S.map((s,i)=>`<button class="card" data-i="${i}"><div class="ic">${s.ic}</div><h3>${s.n}</h3><p>${s.t}</p></button>`).join('');
 let cur=-1;
+function renderVideoSlot(url){
+  if(!url)return'';
+  if(/drive\.google\.com\/file\/d\/[^/]+\/preview/.test(url)){
+    return`<iframe src="${url}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:100%;border:0;display:block"></iframe>`;
+  }
+  return`<video src="${url}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block"></video>`;
+}
 function show(i,speak,scroll){
   cur=i;const s=S[i],m=s.media||{};
   grid.querySelectorAll('.card').forEach((c,k)=>c.classList.toggle('on',k===i));
@@ -252,7 +254,7 @@ function show(i,speak,scroll){
   <h3 style="margin-top:16px">Key features</h3><ul class="feat">${s.f.map(x=>`<li>${x}</li>`).join('')}</ul>
   <div class="links"><button class="btn" id="dBtn">Request a Demo</button><a class="btn ghost" href="${s.si}" target="_blank" rel="noopener">Website link ↗</a><button class="btn ghost" id="lBtn">🔊 Listen again</button></div></div>
   <div class="panel"><h3>Live demo</h3><div class="live"><div class="bar"><span class="dot"></span>LIVE · ${s.n.toUpperCase()}</div>${m.live?`<img src="${m.live}" alt="${s.n} live view" style="width:100%;height:122px;object-fit:cover;border-radius:8px;display:block">`:''}</div>
-  <h3 style="margin-top:16px">Screenshots and videos</h3><div class="shots"><div class="shot">${m.shots?.[0]?`<img src="${m.shots[0]}" alt="${s.n} screenshot 1" style="width:100%;height:100%;object-fit:cover;display:block">`:''}</div><div class="shot">${m.shots?.[1]?`<img src="${m.shots[1]}" alt="${s.n} screenshot 2" style="width:100%;height:100%;object-fit:cover;display:block">`:''}</div><div class="shot v">${m.video?`<video src="${m.video}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block"></video>`:''}</div></div>
+  <h3 style="margin-top:16px">Screenshots and videos</h3><div class="shots"><div class="shot">${m.shots?.[0]?`<img src="${m.shots[0]}" alt="${s.n} screenshot 1" style="width:100%;height:100%;object-fit:cover;display:block">`:''}</div><div class="shot">${m.shots?.[1]?`<img src="${m.shots[1]}" alt="${s.n} screenshot 2" style="width:100%;height:100%;object-fit:cover;display:block">`:''}</div><div class="shot v">${renderVideoSlot(m.video)}</div></div>
   <div class="links"><button class="btn ghost" id="cBtn">Contact us</button></div></div>`;
   const open=()=>{$('solSel').value=s.n;openDemo()};
   $('dBtn').onclick=open;$('cBtn').onclick=open;
