@@ -26,6 +26,7 @@
     cursor:pointer;transition:.18s;border-radius:2px}
   .tbtn:hover{background:rgba(0,110,150,.5);box-shadow:0 0 18px -4px var(--c)}
   .tbtn:active{transform:scale(.93)}
+  .tbtn.off{opacity:.5;border-color:rgba(94,242,255,.2)}
   #urlWrap{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
   #url{flex:1;min-width:0;height:34px;padding:0 12px;font-family:'Share Tech Mono',monospace;
     font-size:12.5px;letter-spacing:.05em;color:#dff9ff;background:rgba(0,24,36,.75);
@@ -359,6 +360,7 @@
     <button class="tbtn" id="btnReload" title="Reload (Fist + Shake)">⟳</button>
     <button class="tbtn" id="btnHome" title="Home">⌂</button>
     <button class="tbtn" id="btnZoomReset" title="Reset zoom">⤢</button>
+    <button class="tbtn" id="btnToggleGestureLine" title="Show / Hide Gesture Line & Crosshair">✋</button>
     <div id="urlWrap">
       <input id="url" spellcheck="false" placeholder="Type a URL and press Enter → http://localhost:3000 · /app.html · demo://" />
       <button id="goBtn" title="Load URL (Enter)">GO ▶</button>
@@ -2276,6 +2278,7 @@ const state = {
   scrollMode:false, gestureSince:0, fired:false,
   lastGesture:'NONE', dwell:0,
   zoom:1, zoomSession:null,
+  showGestureLine:true,
   currentUrl: default_url
 };
 const ripples = [];
@@ -2530,11 +2533,22 @@ function reload(){
   blip(1400, .08, 'triangle', .05);
 }
 function resetZoom(){ state.zoom = 1; applyZoom(); toast('ZOOM 1.00×'); }
+function toggleGestureLine(){
+  state.showGestureLine = !state.showGestureLine;
+  const btn = $('#btnToggleGestureLine');
+  if (btn){
+    btn.classList.toggle('off', !state.showGestureLine);
+    btn.textContent = state.showGestureLine ? '✋' : '🚫';
+  }
+  toast(state.showGestureLine ? 'GESTURE LINE & CROSSHAIR SHOWN' : 'GESTURE LINE & CROSSHAIR HIDDEN');
+  blip(state.showGestureLine ? 980 : 620, .04, 'sine', .035);
+}
 $('#btnBack').onclick = goBack;
 $('#btnFwd').onclick = goForward;
 $('#btnReload').onclick = reload;
 $('#btnHome').onclick = goHome;
 $('#btnZoomReset').onclick = resetZoom;
+$('#btnToggleGestureLine').onclick = toggleGestureLine;
 function applyZoom(){
   const z = Number.isFinite(state.zoom) ? clamp(state.zoom, 1, 3) : 1;
   frame.style.transform = z > 1.005 ? `scale(${z})` : '';
@@ -3466,6 +3480,7 @@ function buildGridCache(){
 }
 
 function drawSkeletons(){
+  if (!state.showGestureLine) return;
   if (!state.hands.length) return;
   const sr = _sr;
   fxc.save();
@@ -3628,6 +3643,7 @@ function drawHeartBalloons(now){
 }
 
 function drawCursor(){
+  if (!state.showGestureLine) return;
   if (!state.hand && !state.pinch && !pinchDragActive) return;
   const x = state.cx, y = state.cy, active = state.pinch || pinchDragActive || pointTapPhase === 'DIPPED';
 
@@ -4128,7 +4144,7 @@ $('#startBtn').addEventListener('click', async () => {
     '> hand-tracking core (dedicated mode) ........ OK',
     '> merged skeletal scan + gesture map ........ OK',
     '> CHESTERAI.JSON + CLAUDE AI VOICE ENGINE .... ACTIVE',
-    '> FILE DIALOG GESTURE CLICK FIX ............. ACTIVE',
+    '> CAM+NET+BT INTERFERENCE TELEMETRY ......... ACTIVE',
     '> DEFAULT URL LOADER ......................... ' + default_url,
     '> HIGH-SHAKE-TOLERANCE 3S DWELL + POINT+TAP . ACTIVE',
     '> DRAGGABLE & MINIMIZABLE HUD BARS ........... ACTIVE',
