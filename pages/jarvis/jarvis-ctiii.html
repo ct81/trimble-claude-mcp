@@ -200,11 +200,43 @@
   #gestureMapSection{padding:8px 12px 10px;font-size:9.8px;letter-spacing:.08em;line-height:1.72;
     background:rgba(0,16,28,.85)}
   #gestureMapSection .gm-hdr{font-family:'Orbitron',sans-serif;font-size:8px;font-weight:700;
-    letter-spacing:.2em;color:#9ef7ff;opacity:.8;margin-bottom:4px}
+    letter-spacing:.2em;color:#9ef7ff;opacity:.8;margin-bottom:4px;display:flex;justify-content:space-between}
   #gestureMapSection .gm-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
   #gestureMapSection b{color:#fff;font-weight:400}
   #gestureMapSection .gold{color:#ffdc50;text-shadow:0 0 8px #ff9500}
   #gestureMapSection .pink{color:#ff79c6;text-shadow:0 0 8px #ff4da6}
+
+  /* Gesture Select Dropdown Popover */
+  #selectPopover{position:fixed;z-index:50;display:none;flex-direction:column;min-width:170px;
+    max-width:260px;max-height:210px;overflow-y:auto;background:rgba(1,16,28,.97);
+    border:1px solid var(--c);box-shadow:0 10px 28px rgba(0,0,0,.75),0 0 16px -4px var(--c);
+    border-radius:3px}
+  #selectPopover.on{display:flex}
+  .sel-pop-opt{padding:7px 11px;font-family:'Share Tech Mono',monospace;font-size:11.5px;
+    color:#dff9ff;cursor:pointer;border-bottom:1px solid var(--cB)}
+  .sel-pop-opt:last-child{border-bottom:0}
+  .sel-pop-opt:hover,.sel-pop-opt.hot{background:rgba(94,242,255,.32);color:#fff}
+
+  /* On-Screen Keyboard (OSK) for Textbox Gesture Clicks */
+  #oskKeyboard{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+    width:min(680px,92vw);z-index:45;display:none;flex-direction:column;gap:5px;
+    padding:8px 10px 10px;border:1px solid var(--c);
+    background:rgba(1,14,24,.95);backdrop-filter:blur(10px);
+    box-shadow:0 0 32px -6px var(--c);border-radius:3px}
+  #oskKeyboard.on{display:flex}
+  .osk-top{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding-bottom:4px;border-bottom:1px solid var(--cB)}
+  .osk-target{font-size:10px;letter-spacing:.1em;color:#bff5ff;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .osk-actions{display:flex;gap:5px;flex:0 0 auto}
+  .osk-row{display:flex;justify-content:center;gap:4px}
+  .osk-key{min-width:34px;height:32px;padding:0 7px;display:grid;place-items:center;
+    font-family:'Share Tech Mono',monospace;font-size:12px;color:#dff9ff;
+    background:rgba(0,48,68,.55);border:1px solid var(--cA);border-radius:2px;
+    cursor:pointer;transition:.12s;flex:1}
+  .osk-key:hover,.osk-key.hot{background:rgba(94,242,255,.35);color:#fff;border-color:var(--c)}
+  .osk-key.wide{flex:1.8}
+  .osk-key.space{flex:4.5}
 
   #scan{position:fixed;inset:0;z-index:35;pointer-events:none;opacity:.3;
     background:repeating-linear-gradient(to bottom,rgba(120,240,255,.07) 0 1px,transparent 1px 3px);
@@ -355,7 +387,7 @@
 
 <div id="voicePanel">
   <div class="panel-bar" data-drag-panel="#voicePanel">
-    <span class="bar-title">C.H.E.S.T.E.R. · BIOMETRIC FACE AI</span>
+    <span class="bar-title">C.H.E.S.T.E.R. · AI</span>
     <button type="button" class="min-btn" id="btnMinVoice" title="Minimize voice panel">−</button>
   </div>
   <div id="voiceBody">
@@ -387,14 +419,14 @@
     </div>
     <div class="v-box">
       <div class="v-lbl">VOICE TO TEXT (YOU)</div>
-      <div id="vTranscript">Say something or click LISTEN...</div>
+      <div id="vTranscript">Try: "set slider to 75%", "open 3 line menu", "click settings icon", "check Auto-Save", "select Chester Tan"...</div>
     </div>
     <div class="v-box">
       <div class="v-lbl">ROBOT REPLY</div>
-      <div id="vReplyText">Online and tracking your movement, sir.</div>
+      <div id="vReplyText">Online and ready for voice or text app control, sir.</div>
     </div>
     <div class="v-input-row">
-      <input id="vSayInput" type="text" placeholder="Type or speak a question..." />
+      <input id="vSayInput" type="text" placeholder="Type command (e.g. set slider to 80%, open 3 line menu)..." />
       <button type="button" class="vbtn" id="btnSendVoice">ASK</button>
     </div>
   </div>
@@ -416,7 +448,7 @@
 <!-- Merged Skeletal Scan + Gesture Map Panel at Right Bottom -->
 <div id="scanGesturePanel">
   <div class="panel-bar" data-drag-panel="#scanGesturePanel">
-    <span class="bar-title">SKELETAL SCAN · CT II &amp; GESTURE MAP</span>
+    <span class="bar-title">SKELETAL SCAN · CT II</span>
     <button type="button" class="min-btn" id="btnMinScanGesture" title="Minimize panel">−</button>
   </div>
   <div id="scanGestureBody">
@@ -431,12 +463,12 @@
         <div class="pv-corner br"></div>
         <div class="pv-label top">SKELETAL SCAN · CT II</div>
         <div class="pv-label top-right"><span class="pv-dot"></span>LIVE</div>
-        <div class="pv-label bottom-left">SIG <span class="pv-sig" id="pvSig">--</span></div>
+        <div class="pv-label bottom-left">SIG <span class="pv-sig" id="pvSig">--</span> · EMI <span class="pv-sig" id="pvEmi">0%</span></div>
         <div class="pv-label bottom-right">FR <span class="pv-sig" id="pvFrame">0000</span></div>
       </div>
     </div>
     <div id="gestureMapSection">
-      <div class="gm-hdr">GESTURE MAP</div>
+      <div class="gm-hdr"><span>GESTURE MAP</span><span id="rfSrcLabel">CAM+NET+BT</span></div>
       <div class="gm-grid">
         <div><b>☝+👇/3S</b> tap or 3s hold</div>
         <div><b>☝ POINT</b> move cursor</div>
@@ -449,6 +481,21 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- Gesture Select Dropdown Popover -->
+<div id="selectPopover" role="listbox" aria-label="Select Options"></div>
+
+<!-- On-Screen Keyboard for Textbox Gesture Clicks -->
+<div id="oskKeyboard" role="region" aria-label="On-Screen Keyboard">
+  <div class="osk-top">
+    <span class="osk-target" id="oskTargetLabel">SCREEN KEYBOARD · READY</span>
+    <div class="osk-actions">
+      <button type="button" class="vbtn" id="oskShiftBtn">⇧ SHIFT</button>
+      <button type="button" class="vbtn" id="oskCloseBtn">✕ HIDE</button>
+    </div>
+  </div>
+  <div id="oskRows"></div>
 </div>
 
 <div id="vig"></div>
@@ -522,7 +569,9 @@ const debugReload    = $('#debugReload');
 const debugTargetTxt = $('#debugTargetTxt');
 const debugBarFill   = $('#debugBarFill');
 const pvSigEl        = $('#pvSig');
+const pvEmiEl        = $('#pvEmi');
 const pvFrameEl      = $('#pvFrame');
+const rfSrcLabel     = $('#rfSrcLabel');
 
 const aiProviderSelect = $('#aiProviderSelect');
 const voiceSelect      = $('#voiceSelect');
@@ -535,6 +584,13 @@ const btnMic         = $('#btnMic');
 const btnStopVoice   = $('#btnStopVoice');
 const vSayInput      = $('#vSayInput');
 const btnSendVoice   = $('#btnSendVoice');
+
+const selectPopover  = $('#selectPopover');
+const oskKeyboard    = $('#oskKeyboard');
+const oskRowsEl      = $('#oskRows');
+const oskTargetLabel = $('#oskTargetLabel');
+const oskShiftBtn    = $('#oskShiftBtn');
+const oskCloseBtn    = $('#oskCloseBtn');
 
 let _sr = null, _fr = null, _pr = null;
 function refreshRects(){
@@ -554,6 +610,123 @@ function patchArc(ctx){
 patchArc(fxc);
 patchArc(pvCtx);
 if (robotCtx) patchArc(robotCtx);
+
+/* ══════════════════════════════════════════════════════════════
+   HARDWARE-DERIVED SIGNAL & INTERFERENCE TELEMETRY (CAM + NET + BT)
+   ══════════════════════════════════════════════════════════════ */
+const probeCv = document.createElement('canvas');
+probeCv.width = 48;
+probeCv.height = 36;
+const probeCtx = probeCv.getContext('2d', { willReadFrequently: true });
+
+let prevLumaMean = null;
+let emiLevel = 0.12;
+let btDeviceCount = 0;
+let netJitterScore = 0.1;
+let lastProbeMs = 0;
+let lastRttProbeMs = 0;
+
+async function pollBluetoothDevices(){
+  try {
+    if (navigator.bluetooth && typeof navigator.bluetooth.getDevices === 'function'){
+      const devs = await navigator.bluetooth.getDevices();
+      btDeviceCount = Array.isArray(devs) ? devs.length : 0;
+    }
+  } catch(e){}
+}
+
+function sampleNetworkSignal(){
+  let score = 0.08;
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (conn){
+    const rtt = Number(conn.rtt) || 0;
+    const dl  = Number(conn.downlink) || 10;
+    score += clamp(rtt / 250, 0, 0.45);
+    score += dl < 2 ? 0.25 : 0.08;
+  }
+  const t0 = performance.now();
+  let acc = 0;
+  for (let i = 0; i < 4000; i++) acc += Math.sin(i * 0.17);
+  const dt = performance.now() - t0;
+  if (Number.isFinite(acc)) score += clamp(dt / 12, 0, 0.25);
+  netJitterScore = lerp(netJitterScore, clamp(score, 0.05, 0.95), 0.35);
+}
+
+function sampleCameraAndSignalInterference(now){
+  if (now - lastRttProbeMs > 1500){
+    lastRttProbeMs = now;
+    sampleNetworkSignal();
+    pollBluetoothDevices();
+  }
+  if (now - lastProbeMs < 140) return;
+  lastProbeMs = now;
+
+  let camNoise = 0.08;
+  if (video.readyState >= 2 && probeCtx){
+    try {
+      probeCtx.drawImage(video, 0, 0, probeCv.width, probeCv.height);
+      const data = probeCtx.getImageData(0, 0, probeCv.width, probeCv.height).data;
+      let sum = 0, diffSum = 0, n = 0;
+      for (let i = 0; i < data.length; i += 16){
+        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        sum += lum;
+        if (i >= 16){
+          const prev = 0.299 * data[i - 16] + 0.587 * data[i - 15] + 0.114 * data[i - 14];
+          diffSum += Math.abs(lum - prev);
+        }
+        n++;
+      }
+      const meanLum = n > 0 ? sum / n : 0;
+      const spatialDiff = n > 1 ? (diffSum / (n - 1)) / 64 : 0;
+      const temporalDelta = prevLumaMean !== null ? Math.abs(meanLum - prevLumaMean) / 28 : 0;
+      prevLumaMean = meanLum;
+      camNoise = clamp(spatialDiff * 0.55 + temporalDelta * 0.75, 0.04, 0.95);
+    } catch(e){}
+  }
+
+  const btFactor = clamp(btDeviceCount * 0.18, 0, 0.35);
+  const targetEmi = clamp(camNoise * 0.55 + netJitterScore * 0.35 + btFactor, 0.05, 0.98);
+  emiLevel = lerp(emiLevel, targetEmi, 0.35);
+
+  if (pvEmiEl) pvEmiEl.textContent = Math.round(emiLevel * 100) + '%';
+  if (rfSrcLabel){
+    rfSrcLabel.textContent = btDeviceCount > 0 ? `CAM+NET+BT(${btDeviceCount})` : 'CAM+NET+RF';
+  }
+}
+
+function drawScanInterferenceOverlay(pr, now){
+  if (emiLevel < 0.06) return;
+  const w = pr.width, h = pr.height;
+  pvCtx.save();
+  pvCtx.globalCompositeOperation = 'lighter';
+
+  const bandCount = Math.max(1, Math.round(emiLevel * 7));
+  for (let b = 0; b < bandCount; b++){
+    const seed = Math.sin(Math.floor(now / 90) * 19.3 + b * 43.7);
+    const by = ((seed * 0.5 + 0.5) * h);
+    const bh = 1 + (b % 2) * 1.5;
+    const alpha = clamp(emiLevel * (0.16 + 0.14 * Math.abs(seed)), 0.04, 0.36);
+    pvCtx.fillStyle = b % 3 === 0
+      ? `rgba(255, 210, 90, ${alpha.toFixed(3)})`
+      : `rgba(94, 242, 255, ${alpha.toFixed(3)})`;
+    pvCtx.fillRect(0, by, w, bh);
+  }
+
+  const sparkCount = Math.round(emiLevel * 28);
+  for (let s = 0; s < sparkCount; s++){
+    const hx = Math.abs(Math.sin(now * 0.013 + s * 73.1)) * w;
+    const hy = Math.abs(Math.cos(now * 0.017 + s * 37.9)) * h;
+    const r  = 0.7 + (s % 3) * 0.55;
+    pvCtx.fillStyle = s % 4 === 0
+      ? `rgba(255, 214, 102, ${clamp(emiLevel * 0.85, 0.15, 0.9).toFixed(2)})`
+      : `rgba(175, 250, 255, ${clamp(emiLevel * 0.75, 0.12, 0.85).toFixed(2)})`;
+    pvCtx.beginPath();
+    pvCtx.arc(hx, hy, r, 0, Math.PI * 2);
+    pvCtx.fill();
+  }
+
+  pvCtx.restore();
+}
 
 /* Top bar drag + minimize setup for Voice AI & Merged Skeletal Scan + Gesture Map Panel */
 function setupPanelControls(){
@@ -605,6 +778,646 @@ function setupPanelControls(){
   });
 }
 setupPanelControls();
+
+/* ══════════════════════════════════════════════════════════════
+   GESTURE <SELECT> POPOVER + ON-SCREEN KEYBOARD (OSK)
+   ══════════════════════════════════════════════════════════════ */
+let activeSelectEl = null;
+
+function closeSelectPopover(){
+  selectPopover.classList.remove('on');
+  selectPopover.innerHTML = '';
+  activeSelectEl = null;
+}
+
+function openGestureSelectPopover(selectEl){
+  if (!selectEl || !selectEl.options) return;
+  if (activeSelectEl === selectEl && selectPopover.classList.contains('on')){
+    closeSelectPopover();
+    return;
+  }
+  activeSelectEl = selectEl;
+  selectPopover.innerHTML = '';
+
+  const rect = selectEl.getBoundingClientRect();
+  const isFromFrame = selectEl.ownerDocument !== document;
+  let left = rect.left, top = rect.bottom + 4;
+  if (isFromFrame && _fr){
+    const z = state.zoom > 1.005 ? state.zoom : 1;
+    left = _fr.left + rect.left * z;
+    top  = _fr.top  + rect.bottom * z + 4;
+  }
+  left = clamp(left, 8, Math.max(8, window.innerWidth - 240));
+  top  = clamp(top, 64, Math.max(64, window.innerHeight - 220));
+  selectPopover.style.left = left + 'px';
+  selectPopover.style.top  = top + 'px';
+
+  Array.from(selectEl.options).forEach((opt, idx) => {
+    const item = document.createElement('div');
+    item.className = 'sel-pop-opt';
+    item.textContent = opt.textContent || opt.label || opt.value;
+    item.addEventListener('click', e => {
+      e.stopPropagation();
+      selectEl.selectedIndex = idx;
+      selectEl.value = opt.value;
+      selectEl.dispatchEvent(new Event('input', { bubbles:true }));
+      selectEl.dispatchEvent(new Event('change', { bubbles:true }));
+      closeSelectPopover();
+      blip(1080, .04, 'sine', .04);
+    });
+    selectPopover.appendChild(item);
+  });
+
+  selectPopover.classList.add('on');
+}
+
+const OSK_LAYOUT = [
+  ['1','2','3','4','5','6','7','8','9','0','-','='],
+  ['q','w','e','r','t','y','u','i','o','p','[',']'],
+  ['a','s','d','f','g','h','j','k','l',';','\'','/'],
+  ['z','x','c','v','b','n','m',',','.','?','⌫'],
+  ['SPACE','@','.com','↵']
+];
+let oskShift = false;
+let activeTextTarget = null;
+
+function isTextboxElement(el){
+  if (!el || !el.tagName) return false;
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'textarea') return true;
+  if (el.isContentEditable) return true;
+  if (tag === 'input'){
+    const type = (el.type || 'text').toLowerCase();
+    return ['text','search','email','password','url','tel','number'].includes(type);
+  }
+  return false;
+}
+
+function openScreenKeyboard(el, win){
+  if (!isTextboxElement(el)) return;
+  activeTextTarget = { el, win: win || window };
+  const label = el.placeholder || el.name || el.id || el.tagName.toLowerCase();
+  oskTargetLabel.textContent = `SCREEN KEYBOARD · [${label}]`;
+  oskKeyboard.classList.add('on');
+}
+
+function closeScreenKeyboard(){
+  oskKeyboard.classList.remove('on');
+  activeTextTarget = null;
+}
+
+function applyOskKey(key){
+  if (!activeTextTarget || !activeTextTarget.el){
+    closeScreenKeyboard();
+    return;
+  }
+  const { el, win } = activeTextTarget;
+  try { el.focus(); } catch(e){}
+
+  if (key === 'HIDE'){
+    closeScreenKeyboard();
+    return;
+  }
+  if (key === 'SHIFT'){
+    oskShift = !oskShift;
+    oskShiftBtn.classList.toggle('active', oskShift);
+    renderOskRows();
+    return;
+  }
+
+  if (el.isContentEditable){
+    const cur = el.textContent || '';
+    if (key === '⌫') el.textContent = cur.slice(0, -1);
+    else if (key === 'SPACE') el.textContent = cur + ' ';
+    else if (key === '↵') el.dispatchEvent(new KeyboardEvent('keydown', { key:'Enter', code:'Enter', bubbles:true }));
+    else el.textContent = cur + (oskShift ? key.toUpperCase() : key);
+    el.dispatchEvent(new Event('input', { bubbles:true }));
+    return;
+  }
+
+  const start = typeof el.selectionStart === 'number' ? el.selectionStart : el.value.length;
+  const end   = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.value.length;
+  const val   = String(el.value || '');
+
+  if (key === '⌫'){
+    if (start !== end){
+      el.value = val.slice(0, start) + val.slice(end);
+      el.setSelectionRange?.(start, start);
+    } else if (start > 0){
+      el.value = val.slice(0, start - 1) + val.slice(end);
+      el.setSelectionRange?.(start - 1, start - 1);
+    }
+    el.dispatchEvent(new Event('input', { bubbles:true }));
+    return;
+  }
+
+  if (key === '↵'){
+    el.dispatchEvent(new win.KeyboardEvent('keydown', { key:'Enter', code:'Enter', keyCode:13, bubbles:true }));
+    el.dispatchEvent(new win.KeyboardEvent('keypress', { key:'Enter', code:'Enter', keyCode:13, bubbles:true }));
+    el.dispatchEvent(new win.KeyboardEvent('keyup', { key:'Enter', code:'Enter', keyCode:13, bubbles:true }));
+    if (el.form && el.form.requestSubmit){
+      try { el.form.requestSubmit(); } catch(e){}
+    }
+    return;
+  }
+
+  const insertText = key === 'SPACE' ? ' ' : (oskShift ? key.toUpperCase() : key);
+  el.value = val.slice(0, start) + insertText + val.slice(end);
+  const nextPos = start + insertText.length;
+  el.setSelectionRange?.(nextPos, nextPos);
+  el.dispatchEvent(new Event('input', { bubbles:true }));
+  el.dispatchEvent(new Event('change', { bubbles:true }));
+  if (oskShift && key.length === 1){
+    oskShift = false;
+    oskShiftBtn.classList.remove('active');
+    renderOskRows();
+  }
+}
+
+function renderOskRows(){
+  oskRowsEl.innerHTML = '';
+  OSK_LAYOUT.forEach(row => {
+    const rDiv = document.createElement('div');
+    rDiv.className = 'osk-row';
+    row.forEach(k => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'osk-key';
+      if (k === 'SPACE') btn.classList.add('space');
+      else if (k === '⌫' || k === '↵' || k === '.com') btn.classList.add('wide');
+
+      const display = (k.length === 1 && oskShift) ? k.toUpperCase() : k;
+      btn.textContent = display;
+      btn.dataset.oskKey = k;
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        applyOskKey(k);
+        blip(920, .035, 'sine', .03);
+      });
+      rDiv.appendChild(btn);
+    });
+    oskRowsEl.appendChild(rDiv);
+  });
+}
+renderOskRows();
+
+oskShiftBtn.addEventListener('click', e => { e.stopPropagation(); applyOskKey('SHIFT'); });
+oskCloseBtn.addEventListener('click', e => { e.stopPropagation(); applyOskKey('HIDE'); });
+
+/* ══════════════════════════════════════════════════════════════
+   VOICE SPEECH & TEXT COMMAND CONTROLLER FOR LOADED WEB APP
+   ══════════════════════════════════════════════════════════════ */
+function getAccessibleAppContexts(){
+  const contexts = [{ doc: document, win: window, name: 'shell' }];
+  try {
+    if (frame && frame.contentDocument && frame.contentWindow){
+      contexts.unshift({ doc: frame.contentDocument, win: frame.contentWindow, name: 'appFrame' });
+    }
+  } catch(e){}
+  return contexts;
+}
+
+function findButtonByLabel(labelText){
+  const target = String(labelText || '').toLowerCase().replace(/\b(button|btn|icon)\b/g, '').trim();
+  if (!target) return null;
+  const contexts = getAccessibleAppContexts();
+
+  for (const ctx of contexts){
+    const candidates = Array.from(ctx.doc.querySelectorAll(
+      'button, [role="button"], input[type="button"], input[type="submit"], a, label'
+    ));
+    for (const el of candidates){
+      const txt = (el.innerText || el.textContent || el.value || el.getAttribute('aria-label') || el.title || '')
+        .toLowerCase().trim();
+      if (!txt) continue;
+      if (txt === target || txt.startsWith(target + ' ') || txt.endsWith(' ' + target)){
+        return { el, win: ctx.win };
+      }
+    }
+    for (const el of candidates){
+      const txt = (el.innerText || el.textContent || el.value || el.getAttribute('aria-label') || el.title || '')
+        .toLowerCase().trim();
+      if (txt && txt.includes(target)){
+        return { el, win: ctx.win };
+      }
+    }
+  }
+  return null;
+}
+
+function findThreeLineMenuButton(){
+  const contexts = getAccessibleAppContexts();
+  const menuWords = ['menu', 'hamburger', 'nav', 'navigation', 'sidebar', 'drawer', '☰', '≡'];
+  for (const ctx of contexts){
+    const candidates = Array.from(ctx.doc.querySelectorAll(
+      'button, [role="button"], a, [aria-label], [title]'
+    ));
+    for (const el of candidates){
+      const meta = (
+        (el.innerText || el.textContent || '') + ' ' +
+        (el.getAttribute('aria-label') || '') + ' ' +
+        (el.title || '') + ' ' +
+        (el.className || '') + ' ' +
+        (el.id || '')
+      ).toLowerCase();
+      if (menuWords.some(w => meta.includes(w))){
+        return { el, win: ctx.win };
+      }
+    }
+  }
+  return null;
+}
+
+function findSettingsIconButton(){
+  const contexts = getAccessibleAppContexts();
+  const settingWords = ['setting', 'settings', 'gear', 'cog', 'preferences', 'config', '⚙'];
+  for (const ctx of contexts){
+    const candidates = Array.from(ctx.doc.querySelectorAll(
+      'button, [role="button"], a, [aria-label], [title]'
+    ));
+    for (const el of candidates){
+      const meta = (
+        (el.innerText || el.textContent || '') + ' ' +
+        (el.getAttribute('aria-label') || '') + ' ' +
+        (el.title || '') + ' ' +
+        (el.className || '') + ' ' +
+        (el.id || '')
+      ).toLowerCase();
+      if (settingWords.some(w => meta.includes(w))){
+        return { el, win: ctx.win };
+      }
+    }
+  }
+  return null;
+}
+
+function setSliderPercentValue(pctRaw, sliderName){
+  const pct = clamp(Number(pctRaw), 0, 100);
+  if (!Number.isFinite(pct)) return null;
+  const wantSlider = String(sliderName || '').toLowerCase().replace(/\b(slider|bar|range|percentage|%)\b/g, '').trim();
+  const contexts = getAccessibleAppContexts();
+
+  for (const ctx of contexts){
+    const ranges = Array.from(ctx.doc.querySelectorAll('input[type="range"], [role="slider"]'));
+    for (const r of ranges){
+      const meta = (
+        (r.getAttribute('aria-label') || '') + ' ' +
+        (r.name || '') + ' ' +
+        (r.id || '') + ' ' +
+        (r.closest('.field, label, div')?.innerText || '')
+      ).toLowerCase();
+      if (wantSlider && !meta.includes(wantSlider) && ranges.length > 1) continue;
+
+      const min = Number.isFinite(parseFloat(r.min)) ? parseFloat(r.min) : 0;
+      const max = Number.isFinite(parseFloat(r.max)) ? parseFloat(r.max) : 100;
+      const step = Number.isFinite(parseFloat(r.step)) && parseFloat(r.step) > 0 ? parseFloat(r.step) : 1;
+      let val = min + ((max - min) * (pct / 100));
+      val = Math.round(val / step) * step;
+      val = clamp(val, min, max);
+
+      r.value = String(val);
+      r.setAttribute('aria-valuenow', String(val));
+      r.dispatchEvent(new ctx.win.Event('input', { bubbles:true }));
+      r.dispatchEvent(new ctx.win.Event('change', { bubbles:true }));
+      return `Set slider to ${Math.round(pct)}% (${val}), sir.`;
+    }
+  }
+
+  try {
+    frame?.contentWindow?.postMessage({
+      type: 'CHESTER_VOICE_CMD',
+      command: 'set_slider',
+      percent: pct,
+      slider: sliderName
+    }, '*');
+  } catch(e){}
+
+  return `Set slider target to ${Math.round(pct)}%, sir.`;
+}
+
+function setCheckboxState(targetLabel, desiredChecked){
+  const want = String(targetLabel || '').toLowerCase().replace(/\b(checkbox|check\s*box|box|option)\b/g, '').trim();
+  const contexts = getAccessibleAppContexts();
+
+  for (const ctx of contexts){
+    const boxes = Array.from(ctx.doc.querySelectorAll('input[type="checkbox"], [role="checkbox"]'));
+    for (const b of boxes){
+      const meta = (
+        (b.getAttribute('aria-label') || '') + ' ' +
+        (b.name || '') + ' ' +
+        (b.id || '') + ' ' +
+        (b.closest('label, .field, div')?.innerText || '')
+      ).toLowerCase();
+      if (want && !meta.includes(want) && boxes.length > 1) continue;
+
+      const current = !!b.checked || b.getAttribute('aria-checked') === 'true';
+      const next = (typeof desiredChecked === 'boolean') ? desiredChecked : !current;
+      if ('checked' in b) b.checked = next;
+      b.setAttribute('aria-checked', String(next));
+      b.dispatchEvent(new ctx.win.Event('input', { bubbles:true }));
+      b.dispatchEvent(new ctx.win.Event('change', { bubbles:true }));
+      const nameOut = targetLabel || b.name || b.id || 'checkbox';
+      return `${next ? 'Checked' : 'Unchecked'} "${nameOut}", sir.`;
+    }
+  }
+
+  return `Could not find checkbox "${targetLabel}", sir.`;
+}
+
+function selectRadioOption(optionLabel){
+  const want = String(optionLabel || '').toLowerCase().replace(/\b(radiobox|radio\s*box|radiobutton|radio\s*button|radio)\b/g, '').trim();
+  const contexts = getAccessibleAppContexts();
+
+  for (const ctx of contexts){
+    const radios = Array.from(ctx.doc.querySelectorAll('input[type="radio"], [role="radio"]'));
+    for (const r of radios){
+      const meta = (
+        (r.value || '') + ' ' +
+        (r.getAttribute('aria-label') || '') + ' ' +
+        (r.name || '') + ' ' +
+        (r.id || '') + ' ' +
+        (r.closest('label, .field, div')?.innerText || '')
+      ).toLowerCase();
+      if (want && meta.includes(want)){
+        r.checked = true;
+        r.setAttribute('aria-checked', 'true');
+        r.dispatchEvent(new ctx.win.Event('input', { bubbles:true }));
+        r.dispatchEvent(new ctx.win.Event('change', { bubbles:true }));
+        try { r.click?.(); } catch(e){}
+        return `Selected radio "${r.value || optionLabel}", sir.`;
+      }
+    }
+  }
+
+  return `Could not find radio "${optionLabel}", sir.`;
+}
+
+function selectOptionInDropdown(optionLabel, dropdownLabel){
+  const wantOpt = String(optionLabel || '').toLowerCase().trim();
+  const wantDd  = String(dropdownLabel || '').toLowerCase().replace(/\b(dropdown|dropdownlist|select)\b/g, '').trim();
+  const contexts = getAccessibleAppContexts();
+
+  for (const ctx of contexts){
+    const selects = Array.from(ctx.doc.querySelectorAll('select'));
+    for (const sel of selects){
+      const labelTxt = (
+        sel.getAttribute('aria-label') ||
+        sel.name ||
+        sel.id ||
+        sel.closest('.field, label, div')?.innerText ||
+        ''
+      ).toLowerCase();
+      if (wantDd && !labelTxt.includes(wantDd) && selects.length > 1) continue;
+
+      const opts = Array.from(sel.options || []);
+      const idx = opts.findIndex(o => {
+        const ot = (o.textContent || o.label || o.value || '').toLowerCase().trim();
+        return ot === wantOpt || ot.includes(wantOpt);
+      });
+      if (idx >= 0){
+        sel.selectedIndex = idx;
+        sel.value = opts[idx].value;
+        sel.dispatchEvent(new ctx.win.Event('input', { bubbles:true }));
+        sel.dispatchEvent(new ctx.win.Event('change', { bubbles:true }));
+        return { ok: true, msg: `Selected "${opts[idx].textContent.trim()}" in dropdown.` };
+      }
+    }
+
+    const customOpts = Array.from(ctx.doc.querySelectorAll('[role="option"], .ddl-opt, li'));
+    const matchedOpt = customOpts.find(o => {
+      const ot = (o.textContent || '').toLowerCase().trim();
+      return ot === wantOpt || ot.includes(wantOpt);
+    });
+    if (matchedOpt){
+      if (wantDd){
+        const triggers = Array.from(ctx.doc.querySelectorAll('button, [role="combobox"], .ddl-btn'));
+        const trig = triggers.find(t => (t.textContent || '').toLowerCase().includes(wantDd));
+        if (trig) trig.click();
+      }
+      matchedOpt.click();
+      return { ok: true, msg: `Selected "${matchedOpt.textContent.trim()}".` };
+    }
+  }
+
+  try {
+    frame?.contentWindow?.postMessage({
+      type: 'CHESTER_VOICE_CMD',
+      command: 'select_option',
+      option: optionLabel,
+      dropdown: dropdownLabel
+    }, '*');
+  } catch(e){}
+
+  return { ok: false, msg: `Could not find option "${optionLabel}" in the loaded app (or page is cross-origin).` };
+}
+
+let activeWalkTimers = [];
+
+function clearActiveWalkTimers(){
+  for (const id of activeWalkTimers) clearInterval(id);
+  activeWalkTimers = [];
+}
+
+function dispatchKeyPairOnContext(ctx, kSpec, isUp){
+  const evInit = {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    view: ctx.win,
+    key: kSpec.key,
+    code: kSpec.code,
+    keyCode: kSpec.keyCode,
+    which: kSpec.keyCode,
+    charCode: kSpec.charCode || 0
+  };
+  const evType = isUp ? 'keyup' : 'keydown';
+  const targets = [];
+  if (ctx.doc.activeElement && ctx.doc.activeElement !== ctx.doc.body){
+    targets.push(ctx.doc.activeElement);
+  }
+  if (ctx.doc.body) targets.push(ctx.doc.body);
+  if (ctx.doc.documentElement) targets.push(ctx.doc.documentElement);
+  targets.push(ctx.win);
+
+  for (const tgt of targets){
+    try {
+      tgt.dispatchEvent(new ctx.win.KeyboardEvent(evType, evInit));
+    } catch(e){}
+  }
+}
+
+function sendMovementCommand(dirOrAction){
+  clearActiveWalkTimers();
+  const contexts = getAccessibleAppContexts();
+  const keyMap = {
+    straight: { arrow: { key:'ArrowUp',    code:'ArrowUp',    keyCode:38 }, wasd: { key:'w', code:'KeyW', keyCode:87, charCode:119 }, labels: ['walk straight','walk forward','straight','forward'] },
+    forward:  { arrow: { key:'ArrowUp',    code:'ArrowUp',    keyCode:38 }, wasd: { key:'w', code:'KeyW', keyCode:87, charCode:119 }, labels: ['walk forward','walk straight','forward','straight'] },
+    left:     { arrow: { key:'ArrowLeft',  code:'ArrowLeft',  keyCode:37 }, wasd: { key:'a', code:'KeyA', keyCode:65, charCode:97  }, labels: ['walk left','walk toward left','left'] },
+    right:    { arrow: { key:'ArrowRight', code:'ArrowRight', keyCode:39 }, wasd: { key:'d', code:'KeyD', keyCode:68, charCode:100 }, labels: ['walk right','walk toward right','right'] },
+    up:       { arrow: { key:'PageUp',     code:'PageUp',     keyCode:33 }, wasd: { key:'e', code:'KeyE', keyCode:69, charCode:101 }, labels: ['go up one level','up one level','level up','up'] },
+    down:     { arrow: { key:'PageDown',   code:'PageDown',   keyCode:34 }, wasd: { key:'q', code:'KeyQ', keyCode:81, charCode:113 }, labels: ['go down one level','down one level','level down','down'] }
+  };
+  const cfg = keyMap[dirOrAction];
+  if (!cfg) return false;
+
+  const isWalking = (dirOrAction === 'straight' || dirOrAction === 'forward' || dirOrAction === 'left' || dirOrAction === 'right');
+
+  for (const lbl of cfg.labels){
+    const btnFound = findButtonByLabel(lbl);
+    if (btnFound && btnFound.el){
+      try { btnFound.el.click(); } catch(e){}
+    }
+  }
+
+  const pulseOnce = isUp => {
+    for (const ctx of contexts){
+      dispatchKeyPairOnContext(ctx, cfg.arrow, isUp);
+      dispatchKeyPairOnContext(ctx, cfg.wasd, isUp);
+      if (!isUp){
+        try {
+          (ctx.doc.body || ctx.doc.documentElement)?.dispatchEvent(
+            new ctx.win.CustomEvent('chester:move', { bubbles:true, detail:{ direction: dirOrAction } })
+          );
+        } catch(e){}
+      }
+    }
+  };
+
+  pulseOnce(false);
+  try {
+    frame?.contentWindow?.postMessage({
+      type: 'CHESTER_VOICE_CMD',
+      command: 'move',
+      direction: dirOrAction
+    }, '*');
+  } catch(e){}
+
+  if (isWalking){
+    let ticks = 0;
+    const iv = setInterval(() => {
+      ticks++;
+      pulseOnce(false);
+      if (ticks >= 5){
+        clearInterval(iv);
+        pulseOnce(true);
+      }
+    }, 80);
+    activeWalkTimers.push(iv);
+  } else {
+    setTimeout(() => pulseOnce(true), 120);
+  }
+
+  return true;
+}
+
+function tryExecuteAppControlCommand(rawText){
+  const text = String(rawText || '').trim();
+  const q = text.toLowerCase();
+  if (!q) return null;
+
+  if (/\b(open|click|toggle|show)\s+(?:the\s+)?(3\s*line|three\s*line|hamburger)?\s*menu\b/i.test(q)){
+    const menuBtn = findThreeLineMenuButton();
+    if (menuBtn && menuBtn.el){
+      activateControlElement(menuBtn.el, menuBtn.win);
+      blip(1120, .05, 'sine', .045);
+      return 'Opened menu, sir.';
+    }
+    return 'No menu button found in the app, sir.';
+  }
+
+  if (/\b(click|open|press|tap)\s+(?:the\s+)?(settings?|gear|cog|preferences?)(?:\s+icon|\s+button)?\b/i.test(q)){
+    const sBtn = findSettingsIconButton();
+    if (sBtn && sBtn.el){
+      activateControlElement(sBtn.el, sBtn.win);
+      blip(1180, .05, 'sine', .045);
+      return 'Clicked settings icon, sir.';
+    }
+    return 'No settings icon found in the app, sir.';
+  }
+
+  const sliderMatch = q.match(/(?:set\s+)?(?:the\s+)?(.+?\s+)?slider(?:\s+value|\s+level)?\s+(?:to\s+)?(\d{1,3})\s*(?:%|percent)?/i)
+    || q.match(/(?:set\s+)?(\d{1,3})\s*(?:%|percent)\s+(?:on\s+)?(?:the\s+)?(.+?\s+)?slider/i);
+  if (sliderMatch){
+    const pct = Number(sliderMatch[2] ?? sliderMatch[1]);
+    const sName = sliderMatch[1] && !/^\d+$/.test(sliderMatch[1].trim()) ? sliderMatch[1].trim() : '';
+    const msg = setSliderPercentValue(pct, sName);
+    blip(980, .05, 'triangle', .04);
+    return msg;
+  }
+
+  const uncheckMatch = q.match(/^(?:uncheck|disable|turn\s+off)\s+(?:the\s+)?(.+?)(?:\s+checkbox|\s+box)?$/i);
+  if (uncheckMatch && !q.includes('radio')){
+    const msg = setCheckboxState(uncheckMatch[1].trim(), false);
+    blip(720, .04, 'sine', .04);
+    return msg;
+  }
+  const checkMatch = q.match(/^(?:check|enable|turn\s+on)\s+(?:the\s+)?(.+?)(?:\s+checkbox|\s+box)?$/i);
+  if (checkMatch && !q.includes('radio')){
+    const msg = setCheckboxState(checkMatch[1].trim(), true);
+    blip(1040, .04, 'sine', .04);
+    return msg;
+  }
+
+  const radioMatch = q.match(/^(?:select|choose|pick|check)\s+(?:the\s+)?(.+?)\s+(?:radiobox|radio\s*box|radiobutton|radio\s*button|radio)$/i);
+  if (radioMatch){
+    const msg = selectRadioOption(radioMatch[1].trim());
+    blip(1020, .04, 'sine', .04);
+    return msg;
+  }
+
+  const btnMatch = q.match(/^(?:click|press|tap|open)\s+(?:on\s+)?(?:the\s+)?(.+?)(?:\s+button|\s+btn|\s+icon)?$/i);
+  if (btnMatch && !q.includes('dropdown') && !q.includes('select ')){
+    const btnName = btnMatch[1].trim();
+    const found = findButtonByLabel(btnName);
+    if (found && found.el){
+      try { found.el.focus?.(); } catch(e){}
+      activateControlElement(found.el, found.win);
+      blip(1220, .05, 'sine', .045);
+      return `Clicked "${btnName}", sir.`;
+    }
+    try {
+      frame?.contentWindow?.postMessage({ type: 'CHESTER_VOICE_CMD', command: 'click_button', label: btnName }, '*');
+    } catch(e){}
+    return `Sent click command for "${btnName}", sir.`;
+  }
+
+  const ddMatch = q.match(/^(?:select|choose|pick)\s+(.+?)(?:\s+(?:from|in)\s+(?:the\s+)?(.+?))?(?:\s+dropdown|\s+dropdownlist|\s+list|\s+box)?$/i);
+  if (ddMatch && (q.startsWith('select ') || q.startsWith('choose ') || q.startsWith('pick '))){
+    const optName = ddMatch[1].trim();
+    const ddName  = (ddMatch[2] || '').trim();
+    const res = selectOptionInDropdown(optName, ddName);
+    blip(1060, .05, 'sine', .04);
+    return res.msg;
+  }
+
+  if (/\b(walk\s+(straight|forward)|go\s+(straight|forward)|move\s+(straight|forward))\b/i.test(q)){
+    sendMovementCommand('straight');
+    blip(840, .05, 'triangle', .04);
+    return 'Walking straight ahead, sir.';
+  }
+  if (/\b(walk\s+(?:toward\s+)?left|turn\s+left|go\s+left|move\s+left)\b/i.test(q)){
+    sendMovementCommand('left');
+    blip(760, .05, 'triangle', .04);
+    return 'Walking toward the left, sir.';
+  }
+  if (/\b(walk\s+(?:toward\s+)?right|turn\s+right|go\s+right|move\s+right)\b/i.test(q)){
+    sendMovementCommand('right');
+    blip(920, .05, 'triangle', .04);
+    return 'Walking toward the right, sir.';
+  }
+  if (/\b(go\s+up(?:\s+one)?\s+level|move\s+up(?:\s+one)?\s+level|level\s+up|floor\s+up|go\s+upstairs)\b/i.test(q)){
+    sendMovementCommand('up');
+    blip(1140, .06, 'sine', .045);
+    return 'Going up one level, sir.';
+  }
+  if (/\b(go\s+down(?:\s+one)?\s+level|move\s+down(?:\s+one)?\s+level|level\s+down|floor\s+down|go\s+downstairs)\b/i.test(q)){
+    sendMovementCommand('down');
+    blip(620, .06, 'sine', .045);
+    return 'Going down one level, sir.';
+  }
+
+  return null;
+}
 
 /* ══════════════════════════════════════════════════════════════
    CHESTERAI.JSON + CLAUDE AI + VOICE SELECTOR + 3D HEAD + STT/TTS
@@ -844,6 +1657,13 @@ async function handleUserUtterance(text){
   const clean = String(text || '').trim();
   if (!clean) return;
   vTranscript.textContent = clean;
+
+  const directCmdReply = tryExecuteAppControlCommand(clean);
+  if (directCmdReply){
+    speakAndShow(directCmdReply);
+    return;
+  }
+
   if (aiProviderSelect.value === 'claude'){
     const claudeReply = await askClaudeAi(clean);
     speakAndShow(claudeReply);
@@ -954,8 +1774,7 @@ if (robotCv){
 }
 
 /* ══════════════════════════════════════════════════════════════
-   PROPORTIONAL 3D HUMAN HEAD, PROPER EARS, ANIMATED SPEECH MOUTH
-   & INTERACTIVE MOVEMENT / SPEAKING RESPONSE
+   CACHED 3D HEAD MESH + DYNAMIC EYES, EARS, BROWS & SPEECH MOUTH
    ══════════════════════════════════════════════════════════════ */
 let lookTargetX = 0, lookTargetY = 0;
 let headSmoothX = 0, headSmoothY = 0;
@@ -1006,7 +1825,7 @@ function hash2D(a, b){
   return s - Math.floor(s);
 }
 
-function evalHumanHeadPoint(u, v, mouthOpen){
+function evalBaseHeadPoint(u, v){
   const theta = u * Math.PI;
   const sinT = Math.sin(theta);
   const cosT = Math.cos(theta);
@@ -1031,22 +1850,15 @@ function evalHumanHeadPoint(u, v, mouthOpen){
 
     if (cosT > 0.0){
       const frontW = Math.pow(cosT, 1.25);
-
       const glabella = Math.exp(-Math.pow(x / 0.10, 2)) * Math.exp(-Math.pow((v - 0.13) / 0.055, 2));
       const browRidge = Math.exp(-Math.pow((v - (0.145 + 0.018 * absSin)) / 0.048, 2)) * (0.45 + 0.55 * absSin);
-
       const zAbs = Math.abs(x);
       const zygomatic = Math.exp(-Math.pow((zAbs - 0.32) / 0.125, 2)) * Math.exp(-Math.pow((v + 0.06) / 0.11, 2));
-      const nasolabial = Math.exp(-Math.pow((zAbs - (0.105 + Math.max(0, -0.14 - v) * 0.4)) / 0.03, 2))
-        * Math.exp(-Math.pow((v + 0.21) / 0.10, 2));
-
       const chinPad = Math.exp(-Math.pow(x / 0.16, 2)) * Math.exp(-Math.pow((v + 0.44) / 0.06, 2));
-
       const eyeLX = (x - 0.23) / 0.10;
       const eyeRX = (x + 0.23) / 0.10;
       const eyeY  = (v - 0.065) / 0.055;
       const socket = Math.exp(-(eyeLX * eyeLX + eyeY * eyeY) * 2.4) + Math.exp(-(eyeRX * eyeRX + eyeY * eyeY) * 2.4);
-
       const bridgeW = 0.045 + 0.02 * clamp((0.08 - v) * 4, 0, 1);
       const bridge = Math.exp(-Math.pow(x / bridgeW, 2))
         * ((v <= 0.09 && v >= -0.12) ? Math.sin(clamp((0.09 - v) / 0.21, 0, 1) * Math.PI) : 0);
@@ -1055,29 +1867,9 @@ function evalHumanHeadPoint(u, v, mouthOpen){
         * Math.exp(-Math.pow((v + 0.105) / 0.03, 2));
 
       z += (
-        glabella * 0.05 +
-        browRidge * 0.055 +
-        zygomatic * 0.08 +
-        chinPad * 0.065 +
-        bridge * 0.11 +
-        tip * 0.09 +
-        ala * 0.06 -
-        socket * 0.10 -
-        nasolabial * 0.022
+        glabella * 0.05 + browRidge * 0.055 + zygomatic * 0.08 + chinPad * 0.065 +
+        bridge * 0.11 + tip * 0.09 + ala * 0.06 - socket * 0.10
       ) * frontW;
-
-      const mx = Math.abs(x) / 0.15;
-      const my = (v + 0.275) / (0.042 + mouthOpen * 0.052);
-      const mEnv = Math.exp(-(mx * mx * 1.4 + my * my * 2.1));
-      if (mEnv > 0.05){
-        const part = mouthOpen * 0.052 * (1 - mx * mx * 0.55);
-        y += (v >= -0.275 ? 1 : -1.25) * mEnv * part;
-        z -= mEnv * mouthOpen * 0.035;
-      }
-      if (v < -0.24 && mouthOpen > 0.02){
-        const jawDropW = clamp((-0.24 - v) / 0.26, 0, 1);
-        y -= mouthOpen * jawDropW * 0.022 * (1 - absSin * 0.5);
-      }
     }
   } else {
     const nt = clamp((-0.50 - v) / 0.68, 0, 1);
@@ -1090,36 +1882,30 @@ function evalHumanHeadPoint(u, v, mouthOpen){
   return { x, y, z };
 }
 
-function buildRealisticHeadModel(mouthOpen, eyeGazeX, eyeGazeY, browExpress){
+const STATIC_HEAD_CACHE = (() => {
   const surfaceDots = [];
   const meshLines = [];
-  const featurePts = [];
+  const earAndNosePts = [];
 
-  const rows = 62;
-  const cols = 84;
+  const rows = 44;
+  const cols = 62;
   const grid = [];
 
   for (let r = 0; r <= rows; r++){
     const v = -1.18 + (r / rows) * 2.20;
-    const isMajorContour = (r % 4 === 0);
+    const isContour = (r % 4 === 0);
     const row = [];
-
     for (let c = 0; c < cols; c++){
       const u = (c / cols) * 2 - 1;
-      const p = evalHumanHeadPoint(u, v, mouthOpen);
-
+      const p = evalBaseHeadPoint(u, v);
       const h1 = hash2D(r, c);
-      const h2 = hash2D(r + 17.3, c + 41.9);
-      const jx = (h1 - 0.5) * 0.006;
-      const jy = (h2 - 0.5) * 0.006;
-      const isWarmNode = h1 > 0.955;
-
+      const isWarm = h1 > 0.952;
       const node = {
-        x: p.x + (isMajorContour ? 0 : jx),
-        y: p.y + (isMajorContour ? 0 : jy),
+        x: p.x + (isContour ? 0 : (h1 - 0.5) * 0.006),
+        y: p.y + (isContour ? 0 : (hash2D(r + 17, c + 41) - 0.5) * 0.006),
         z: p.z,
-        warm: isWarmNode,
-        contour: isMajorContour
+        warm: isWarm,
+        contour: isContour
       };
       row.push(node);
       surfaceDots.push(node);
@@ -1132,124 +1918,26 @@ function buildRealisticHeadModel(mouthOpen, eyeGazeX, eyeGazeY, browExpress){
     for (let c = 0; c < cols; c++){
       const a = grid[r][c];
       const b = grid[r][(c + 1) % cols];
-      if (isContour || hash2D(r * 5 + 2, c * 3 + 7) > 0.64){
+      if (isContour || hash2D(r * 5 + 2, c * 3 + 7) > 0.68){
         meshLines.push([a, b, a.warm || b.warm, isContour ? 0.20 : 0.09]);
       }
       if (r < grid.length - 1 && (c % 2 === 0 || isContour)){
         const d = grid[r + 1][c];
-        if (hash2D(r * 11 + 3, c * 7 + 1) > 0.48){
+        if (hash2D(r * 11 + 3, c * 7 + 1) > 0.52){
           meshLines.push([a, d, a.warm || d.warm, 0.10]);
         }
       }
     }
   }
 
-  for (const side of [-1, 1]){
-    const ex = side * 0.23;
-    const ey = 0.065;
-    const ez = 0.705;
-
-    const browLift = browExpress * 0.016;
-    for (let i = 0; i <= 20; i++){
-      const t = i / 20;
-      const bx = side * (0.105 + t * 0.225);
-      const by = 0.155 + browLift + Math.sin(t * Math.PI * 0.85) * 0.028 - t * 0.016;
-      const bz = 0.738 - Math.pow(t, 1.5) * 0.04;
-      featurePts.push({ x: bx, y: by - 0.008, z: bz, kind: 'brow', warm: t > 0.84 });
-      featurePts.push({ x: bx, y: by + 0.008, z: bz, kind: 'brow', warm: false });
-    }
-
-    const lidSteps = 28;
-    for (let i = 0; i <= lidSteps; i++){
-      const s = i / lidSteps;
-      const ang = s * Math.PI;
-      const lx = ex - side * Math.cos(ang) * 0.094;
-      const upperArch = Math.pow(Math.sin(ang), 0.92) * (1 + 0.1 * Math.sin(s * Math.PI * 1.3));
-      const lowerArch = Math.sin(ang) * 0.78;
-      const uy = ey + upperArch * 0.042;
-      const ly = ey - lowerArch * 0.032;
-      const lz = ez + Math.sin(ang) * 0.022 - Math.pow(Math.cos(ang), 2) * 0.024;
-
-      featurePts.push({ x: lx, y: uy, z: lz + 0.004, kind: 'upperLid', warm: i === lidSteps });
-      featurePts.push({ x: lx, y: ly, z: lz + 0.002, kind: 'lowerLid', warm: false });
-
-      if (i > 2 && i < lidSteps - 2 && i % 3 === 0){
-        featurePts.push({ x: lx - side * 0.003, y: uy + 0.01, z: lz + 0.006, kind: 'lash', warm: false });
-      }
-    }
-
-    const gx = clamp(eyeGazeX * 0.024, -0.024, 0.024);
-    const gy = clamp(-eyeGazeY * 0.016, -0.016, 0.016);
-    const ix = ex + gx;
-    const iy = ey + gy;
-    const iz = ez + 0.014;
-
-    for (let k = 0; k < 26; k++){
-      const a = (k / 26) * Math.PI * 2;
-      featurePts.push({ x: ix + Math.cos(a) * 0.033, y: iy + Math.sin(a) * 0.033, z: iz + 0.006, kind: 'irisOuter', warm: k % 9 === 0 });
-      featurePts.push({ x: ix + Math.cos(a) * 0.022, y: iy + Math.sin(a) * 0.022, z: iz + 0.008, kind: 'irisInner', warm: false });
-    }
-    featurePts.push({ x: ix, y: iy, z: iz + 0.013, kind: 'pupil', warm: false });
-    featurePts.push({ x: ix - side * 0.011, y: iy + 0.011, z: iz + 0.018, kind: 'glintMain', warm: false });
-    featurePts.push({ x: ix + side * 0.008, y: iy - 0.008, z: iz + 0.017, kind: 'glintWarm', warm: true });
-  }
-
-  for (let i = 0; i <= 18; i++){
-    const t = i / 18;
+  for (let i = 0; i <= 16; i++){
+    const t = i / 16;
     const ny = 0.085 - t * 0.175;
     const nz = 0.735 + Math.pow(t, 1.15) * 0.12 + Math.sin(t * Math.PI) * 0.016;
     const hw = 0.018 + t * 0.042;
-    featurePts.push({ x: 0, y: ny, z: nz + 0.011, kind: 'noseCrest', warm: i === 18 });
-    featurePts.push({ x: -hw, y: ny, z: nz, kind: 'noseWall', warm: false });
-    featurePts.push({ x: hw, y: ny, z: nz, kind: 'noseWall', warm: false });
-  }
-  for (const side of [-1, 1]){
-    for (let k = 0; k <= 10; k++){
-      const a = (k / 10) * Math.PI;
-      featurePts.push({
-        x: side * (0.044 + Math.cos(a) * 0.034),
-        y: -0.105 - Math.sin(a) * 0.016,
-        z: 0.795 - Math.cos(a) * 0.022,
-        kind: 'nostril',
-        warm: k === 5
-      });
-    }
-  }
-
-  const lipSteps = 34;
-  const lipPart = 0.006 + mouthOpen * 0.072;
-  const lipWidthScale = 1.0 + mouthOpen * 0.14;
-  for (let i = 0; i <= lipSteps; i++){
-    const f = (i / lipSteps) * 2 - 1;
-    const mx = f * 0.145 * lipWidthScale;
-    const cornerTaper = Math.sqrt(Math.max(0, 1 - f * f));
-    const cupidsBow = 0.012 * Math.exp(-Math.pow(f / 0.22, 2)) - 0.004 * Math.exp(-Math.pow((Math.abs(f) - 0.34) / 0.16, 2));
-    const mz = 0.715 * Math.cos(f * 0.48) - f * f * 0.038;
-
-    const uInnerY = -0.268 + cupidsBow + lipPart * 0.48 * cornerTaper;
-    const lInnerY = -0.278 - lipPart * 0.58 * cornerTaper;
-    const uOuterY = uInnerY + 0.018 * cornerTaper;
-    const lOuterY = lInnerY - 0.022 * cornerTaper;
-
-    featurePts.push({ x: mx, y: uInnerY, z: mz + 0.010, kind: 'lipEdge', warm: i === 17 });
-    featurePts.push({ x: mx, y: lInnerY, z: mz + 0.008, kind: 'lipEdge', warm: mouthOpen > 0.15 && i % 4 === 0 });
-    featurePts.push({ x: mx, y: uOuterY, z: mz + 0.005, kind: 'lipRim', warm: false });
-    featurePts.push({ x: mx, y: lOuterY, z: mz + 0.004, kind: 'lipRim', warm: false });
-
-    if (mouthOpen > 0.06 && cornerTaper > 0.22){
-      const stepsIn = 3;
-      for (let g = 1; g < stepsIn; g++){
-        const fracY = g / stepsIn;
-        const oy = lInnerY + (uInnerY - lInnerY) * fracY;
-        featurePts.push({
-          x: mx * 0.84,
-          y: oy,
-          z: mz - 0.012,
-          kind: g === 2 ? 'teeth' : 'oral',
-          warm: g === 1
-        });
-      }
-    }
+    earAndNosePts.push({ x: 0, y: ny, z: nz + 0.011, kind: 'nose', warm: i === 16 });
+    earAndNosePts.push({ x: -hw, y: ny, z: nz, kind: 'nose', warm: false });
+    earAndNosePts.push({ x: hw, y: ny, z: nz, kind: 'nose', warm: false });
   }
 
   for (const side of [-1, 1]){
@@ -1258,26 +1946,26 @@ function buildRealisticHeadModel(mouthOpen, eyeGazeX, eyeGazeY, browExpress){
     const earDepthZ  = 0.095;
     const earBaseZ   = 0.01;
 
-    for (let i = 0; i <= 24; i++){
-      const ang = (i / 24) * Math.PI * 2;
+    for (let i = 0; i <= 20; i++){
+      const ang = (i / 20) * Math.PI * 2;
       const lobeFactor = Math.sin(ang) < 0 ? 0.76 : 1.0;
-      const hx = side * (0.625 + Math.cos(ang) * 0.022 * lobeFactor + 0.018 * lobeFactor);
-      const hy = earCenterY + Math.sin(ang) * earRadiusY;
-      const hz = earBaseZ + Math.cos(ang) * earDepthZ;
-      featurePts.push({ x: hx, y: hy, z: hz, kind: 'earHelix', warm: i === 6 || i === 18 });
+      earAndNosePts.push({
+        x: side * (0.625 + Math.cos(ang) * 0.022 * lobeFactor + 0.018 * lobeFactor),
+        y: earCenterY + Math.sin(ang) * earRadiusY,
+        z: earBaseZ + Math.cos(ang) * earDepthZ,
+        kind: 'ear',
+        warm: i === 5 || i === 15
+      });
     }
-
-    for (let j = 0; j <= 16; j++){
-      const a2 = -1.1 + (j / 16) * 2.2;
-      const ax = side * (0.618 + Math.cos(a2) * 0.012);
-      const ay = earCenterY + Math.sin(a2) * (earRadiusY * 0.72);
-      const az = earBaseZ + Math.cos(a2) * (earDepthZ * 0.65);
-      featurePts.push({ x: ax, y: ay, z: az, kind: 'earAntihelix', warm: false });
-    }
-
-    for (let k = 0; k <= 5; k++){
-      const ty = earCenterY - 0.025 + (k / 5) * 0.045;
-      featurePts.push({ x: side * 0.628, y: ty, z: earBaseZ + earDepthZ * 0.72, kind: 'earTragus', warm: false });
+    for (let j = 0; j <= 12; j++){
+      const a2 = -1.1 + (j / 12) * 2.2;
+      earAndNosePts.push({
+        x: side * (0.618 + Math.cos(a2) * 0.012),
+        y: earCenterY + Math.sin(a2) * (earRadiusY * 0.72),
+        z: earBaseZ + Math.cos(a2) * (earDepthZ * 0.65),
+        kind: 'ear',
+        warm: false
+      });
     }
   }
 
@@ -1293,33 +1981,81 @@ function buildRealisticHeadModel(mouthOpen, eyeGazeX, eyeGazeY, browExpress){
     [5,11],[6,12],[10,11],[10,12],[11,7],[12,7],[5,8],[6,9],[7,8],[7,9]
   ];
 
-  return { surfaceDots, meshLines, featurePts, constNodes, constEdges };
+  return { surfaceDots, meshLines, earAndNosePts, constNodes, constEdges };
+})();
+
+function buildDynamicFaceFeatures(mouthOpen, eyeGazeX, eyeGazeY, browExpress){
+  const pts = [];
+  for (const side of [-1, 1]){
+    const ex = side * 0.23;
+    const ey = 0.065;
+    const ez = 0.705;
+    const browLift = browExpress * 0.016;
+
+    for (let i = 0; i <= 14; i++){
+      const t = i / 14;
+      const bx = side * (0.105 + t * 0.225);
+      const by = 0.155 + browLift + Math.sin(t * Math.PI * 0.85) * 0.028 - t * 0.016;
+      const bz = 0.738 - Math.pow(t, 1.5) * 0.04;
+      pts.push({ x: bx, y: by - 0.008, z: bz, kind: 'brow', warm: t > 0.82 });
+      pts.push({ x: bx, y: by + 0.008, z: bz, kind: 'brow', warm: false });
+    }
+
+    for (let i = 0; i <= 20; i++){
+      const s = i / 20;
+      const ang = s * Math.PI;
+      const lx = ex - side * Math.cos(ang) * 0.094;
+      const arch = Math.sin(ang);
+      pts.push({ x: lx, y: ey + arch * 0.042, z: ez + arch * 0.022 - Math.pow(Math.cos(ang), 2) * 0.024 + 0.004, kind: 'lid', warm: i === 20 });
+      pts.push({ x: lx, y: ey - arch * 0.032, z: ez + arch * 0.022 - Math.pow(Math.cos(ang), 2) * 0.024 + 0.002, kind: 'lid', warm: false });
+    }
+
+    const gx = clamp(eyeGazeX * 0.024, -0.024, 0.024);
+    const gy = clamp(-eyeGazeY * 0.016, -0.016, 0.016);
+    const ix = ex + gx, iy = ey + gy, iz = ez + 0.014;
+    for (let k = 0; k < 18; k++){
+      const a = (k / 18) * Math.PI * 2;
+      pts.push({ x: ix + Math.cos(a) * 0.032, y: iy + Math.sin(a) * 0.032, z: iz + 0.007, kind: 'iris', warm: k % 6 === 0 });
+    }
+    pts.push({ x: ix, y: iy, z: iz + 0.013, kind: 'pupil', warm: false });
+    pts.push({ x: ix - side * 0.011, y: iy + 0.011, z: iz + 0.018, kind: 'glint', warm: false });
+  }
+
+  const lipSteps = 24;
+  const lipPart = 0.006 + mouthOpen * 0.072;
+  const lipWidthScale = 1.0 + mouthOpen * 0.14;
+  for (let i = 0; i <= lipSteps; i++){
+    const f = (i / lipSteps) * 2 - 1;
+    const mx = f * 0.145 * lipWidthScale;
+    const taper = Math.sqrt(Math.max(0, 1 - f * f));
+    const bow = 0.012 * Math.exp(-Math.pow(f / 0.22, 2));
+    const mz = 0.715 * Math.cos(f * 0.48) - f * f * 0.038;
+    const uY = -0.268 + bow + lipPart * 0.48 * taper;
+    const lY = -0.278 - lipPart * 0.58 * taper;
+    pts.push({ x: mx, y: uY, z: mz + 0.010, kind: 'lip', warm: i === 12 });
+    pts.push({ x: mx, y: lY, z: mz + 0.008, kind: 'lip', warm: mouthOpen > 0.15 && i % 4 === 0 });
+    if (mouthOpen > 0.08 && taper > 0.25){
+      pts.push({ x: mx * 0.84, y: (uY + lY) * 0.5, z: mz - 0.014, kind: 'oral', warm: true });
+    }
+  }
+  return pts;
 }
 
 function rotate3D(p, yaw, pitch, roll = 0){
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const cx = Math.cos(pitch), sx = Math.sin(pitch);
   const cr = Math.cos(roll), sr = Math.sin(roll);
-
   const x1 = p.x * cy + p.z * sy;
   const z1 = -p.x * sy + p.z * cy;
   const y2 = p.y * cx - z1 * sx;
   const z2 = p.y * sx + z1 * cx;
-
-  const xr = x1 * cr - y2 * sr;
-  const yr = x1 * sr + y2 * cr;
-  return { x: xr, y: yr, z: z2 };
+  return { x: x1 * cr - y2 * sr, y: x1 * sr + y2 * cr, z: z2 };
 }
 
 function project3D(p3, w, h, fov = 2.6, scale = 60){
   const zC = Math.max(-1.6, p3.z);
   const persp = fov / (fov - zC);
-  return {
-    sx: w * 0.5 + p3.x * scale * persp,
-    sy: h * 0.56 - p3.y * scale * persp,
-    depth: persp,
-    z: p3.z
-  };
+  return { sx: w * 0.5 + p3.x * scale * persp, sy: h * 0.56 - p3.y * scale * persp, depth: persp, z: p3.z };
 }
 
 let faceYawSm = 0, facePitchSm = 0, faceRollSm = 0, mouthAnimSm = 0, browAnimSm = 0;
@@ -1337,13 +2073,6 @@ function drawRobotFace(now){
   robotCtx.fillStyle = bgGrad;
   robotCtx.fillRect(0, 0, w, h);
 
-  robotCtx.strokeStyle = 'rgba(94, 242, 255, 0.06)';
-  robotCtx.lineWidth = 1;
-  robotCtx.beginPath();
-  for (let gx = 0; gx <= w; gx += 19){ robotCtx.moveTo(gx + 0.5, 0); robotCtx.lineTo(gx + 0.5, h); }
-  for (let gy = 0; gy <= h; gy += 19){ robotCtx.moveTo(0, gy + 0.5); robotCtx.lineTo(w, gy + 0.5); }
-  robotCtx.stroke();
-
   const cx = w * 0.5, cy = h * 0.52;
   robotCtx.strokeStyle = 'rgba(94, 242, 255, 0.12)';
   robotCtx.lineWidth = 1;
@@ -1353,25 +2082,6 @@ function drawRobotFace(now){
     robotCtx.stroke();
   }
 
-  robotCtx.save();
-  robotCtx.translate(cx, cy);
-  robotCtx.rotate(now * (0.00045 + moveEnergy * 0.0012));
-  robotCtx.strokeStyle = 'rgba(130, 245, 255, 0.22)';
-  robotCtx.setLineDash([6, 8]);
-  robotCtx.beginPath();
-  robotCtx.arc(0, 0, 67, 0, Math.PI * 2);
-  robotCtx.stroke();
-  robotCtx.setLineDash([]);
-  robotCtx.restore();
-
-  robotCtx.strokeStyle = 'rgba(94, 242, 255, 0.25)';
-  robotCtx.beginPath();
-  robotCtx.moveTo(14, 24); robotCtx.lineTo(8, 24); robotCtx.lineTo(8, h - 24); robotCtx.lineTo(14, h - 24);
-  robotCtx.moveTo(w - 14, 24); robotCtx.lineTo(w - 8, 24); robotCtx.lineTo(w - 8, h - 24); robotCtx.lineTo(w - 14, h - 24);
-  robotCtx.moveTo(cx - 4, 8); robotCtx.lineTo(cx + 4, 8);
-  robotCtx.moveTo(cx - 4, h - 8); robotCtx.lineTo(cx + 4, h - 8);
-  robotCtx.stroke();
-
   robotCtx.font = '7.5px "Share Tech Mono", monospace';
   robotCtx.fillStyle = 'rgba(145, 246, 255, 0.42)';
   robotCtx.fillText('BIOMETRIC//3D', 14, 16);
@@ -1380,33 +2090,25 @@ function drawRobotFace(now){
   robotCtx.textAlign = 'left';
   robotCtx.restore();
 
-  headSmoothX = lerp(headSmoothX, lookTargetX, 0.18);
-  headSmoothY = lerp(headSmoothY, lookTargetY, 0.18);
-  eyeSmoothX  = lerp(eyeSmoothX, lookTargetX, 0.34);
-  eyeSmoothY  = lerp(eyeSmoothY, lookTargetY, 0.34);
+  headSmoothX = lerp(headSmoothX, lookTargetX, 0.22);
+  headSmoothY = lerp(headSmoothY, lookTargetY, 0.22);
+  eyeSmoothX  = lerp(eyeSmoothX, lookTargetX, 0.38);
+  eyeSmoothY  = lerp(eyeSmoothY, lookTargetY, 0.38);
 
   const speechBob = isSpeakingNow ? Math.sin(now * 0.022) * 0.035 : 0;
-  faceYawSm   = lerp(faceYawSm, headSmoothX * 0.52, 0.18);
-  facePitchSm = lerp(facePitchSm, -headSmoothY * 0.24 - speechBob, 0.18);
-  faceRollSm  = lerp(faceRollSm, -headSmoothX * 0.12, 0.16);
+  faceYawSm   = lerp(faceYawSm, headSmoothX * 0.52, 0.22);
+  facePitchSm = lerp(facePitchSm, -headSmoothY * 0.24 - speechBob, 0.22);
+  faceRollSm  = lerp(faceRollSm, -headSmoothX * 0.12, 0.18);
 
   const talkTarget = isSpeakingNow
-    ? clamp(
-        0.42 +
-        0.34 * Math.abs(Math.sin(now * 0.017)) +
-        0.24 * Math.abs(Math.cos(now * 0.037 + 0.7)),
-        0.15,
-        1.0
-      )
+    ? clamp(0.42 + 0.34 * Math.abs(Math.sin(now * 0.017)) + 0.24 * Math.abs(Math.cos(now * 0.037 + 0.7)), 0.15, 1.0)
     : 0;
-  mouthAnimSm = lerp(mouthAnimSm, talkTarget, 0.45);
+  mouthAnimSm = lerp(mouthAnimSm, talkTarget, 0.48);
+  browAnimSm = lerp(browAnimSm, isSpeakingNow ? (0.5 + 0.5 * mouthAnimSm) : clamp(moveEnergy, 0, 1), 0.28);
 
-  const browTarget = isSpeakingNow ? (0.5 + 0.5 * mouthAnimSm) : clamp(moveEnergy, 0, 1);
-  browAnimSm = lerp(browAnimSm, browTarget, 0.25);
-
-  const { surfaceDots, meshLines, featurePts, constNodes, constEdges } =
-    buildRealisticHeadModel(mouthAnimSm, eyeSmoothX, eyeSmoothY, browAnimSm);
   const scale = Math.min(w, h) * 0.44;
+  const { surfaceDots, meshLines, earAndNosePts, constNodes, constEdges } = STATIC_HEAD_CACHE;
+  const dynPts = buildDynamicFaceFeatures(mouthAnimSm, eyeSmoothX, eyeSmoothY, browAnimSm);
 
   robotCtx.save();
   robotCtx.globalCompositeOperation = 'lighter';
@@ -1420,10 +2122,9 @@ function drawRobotFace(now){
     const pa = project3D(ra, w, h, 2.6, scale);
     const pb = project3D(rb, w, h, 2.6, scale);
     const dFactor = clamp(((ra.z + rb.z) * 0.5 + 0.92) / 1.85, 0.08, 1);
-    const op = baseOp * dFactor;
     robotCtx.strokeStyle = isWarm
-      ? `rgba(255, 214, 102, ${(op * 1.35).toFixed(3)})`
-      : `rgba(94, 242, 255, ${op.toFixed(3)})`;
+      ? `rgba(255, 214, 102, ${(baseOp * dFactor * 1.35).toFixed(3)})`
+      : `rgba(94, 242, 255, ${(baseOp * dFactor).toFixed(3)})`;
     robotCtx.beginPath();
     robotCtx.moveTo(pa.sx, pa.sy);
     robotCtx.lineTo(pb.sx, pb.sy);
@@ -1447,111 +2148,66 @@ function drawRobotFace(now){
   }
   robotCtx.stroke();
 
-  const allPts = [];
   for (let i = 0; i < surfaceDots.length; i++){
     const d = surfaceDots[i];
     const rot = rotate3D(d, faceYawSm, facePitchSm, faceRollSm);
     const prj = project3D(rot, w, h, 2.6, scale);
-    allPts.push({ sx: prj.sx, sy: prj.sy, z: prj.z, depth: prj.depth, kind: 'surface', warm: d.warm, contour: d.contour });
+    const dNorm = clamp((prj.z + 0.92) / 1.85, 0.14, 1);
+    const r = (0.72 + dNorm * 0.92) * clamp(prj.depth, 0.75, 1.3);
+    const alpha = d.contour ? (0.20 + dNorm * 0.72) : (0.14 + dNorm * 0.68);
+    robotCtx.fillStyle = d.warm
+      ? `rgba(255, 214, 92, ${(0.5 + dNorm * 0.5).toFixed(3)})`
+      : `rgba(115, 246, 255, ${alpha.toFixed(3)})`;
+    robotCtx.beginPath();
+    robotCtx.arc(prj.sx, prj.sy, Math.max(0.55, r), 0, Math.PI * 2);
+    robotCtx.fill();
   }
-  for (let i = 0; i < featurePts.length; i++){
-    const f = featurePts[i];
-    const rot = rotate3D(f, faceYawSm, facePitchSm, faceRollSm);
+
+  const combined = [...earAndNosePts, ...dynPts];
+  for (let i = 0; i < combined.length; i++){
+    const p = combined[i];
+    const rot = rotate3D(p, faceYawSm, facePitchSm, faceRollSm);
     const prj = project3D(rot, w, h, 2.6, scale);
-    allPts.push({ sx: prj.sx, sy: prj.sy, z: prj.z, depth: prj.depth, kind: f.kind, warm: f.warm, contour: false });
-  }
-  allPts.sort((a, b) => a.z - b.z);
-
-  for (let i = 0; i < allPts.length; i++){
-    const p = allPts[i];
-    const dNorm = clamp((p.z + 0.92) / 1.85, 0.14, 1);
-
-    let r = (0.68 + dNorm * 0.88) * clamp(p.depth, 0.75, 1.3);
-    let alpha = p.contour ? (0.20 + dNorm * 0.72) : (0.14 + dNorm * 0.68);
-    let fill = `rgba(115, 246, 255, ${alpha.toFixed(3)})`;
+    const dNorm = clamp((prj.z + 0.92) / 1.85, 0.14, 1);
+    let r = (0.8 + dNorm * 0.95) * clamp(prj.depth, 0.75, 1.3);
+    let fill = `rgba(185, 248, 255, ${(0.35 + dNorm * 0.6).toFixed(3)})`;
 
     if (p.warm){
-      r *= 1.35;
-      alpha = 0.50 + dNorm * 0.50;
-      fill = `rgba(255, 214, 92, ${alpha.toFixed(3)})`;
-    }
-
-    if (p.kind === 'upperLid' || p.kind === 'lowerLid' || p.kind === 'brow'){
-      r *= 1.18;
-      fill = `rgba(225, 253, 255, ${(0.58 + dNorm * 0.42).toFixed(3)})`;
-    } else if (p.kind === 'lash'){
-      r *= 0.88;
-      fill = `rgba(175, 248, 255, ${(0.48 + dNorm * 0.45).toFixed(3)})`;
-    } else if (p.kind === 'irisOuter' || p.kind === 'irisInner'){
-      r *= 1.22;
-      fill = isSpeakingNow ? 'rgba(255, 222, 95, 0.98)' : 'rgba(94, 242, 255, 0.98)';
-    } else if (p.kind === 'pupil' || p.kind === 'glintMain'){
-      r *= 1.7;
-      fill = 'rgba(255, 255, 255, 1)';
-    } else if (p.kind === 'glintWarm'){
-      r *= 1.4;
-      fill = 'rgba(255, 228, 125, 1)';
-    } else if (p.kind === 'noseCrest' || p.kind === 'nostril'){
-      r *= 1.08;
-      fill = `rgba(215, 251, 255, ${(0.45 + dNorm * 0.55).toFixed(3)})`;
-    } else if (p.kind === 'lipEdge'){
-      r *= 1.18;
-      fill = mouthAnimSm > 0.05
-        ? 'rgba(255, 218, 105, 0.98)'
-        : `rgba(220, 252, 255, ${(0.48 + dNorm * 0.52).toFixed(3)})`;
-    } else if (p.kind === 'lipRim'){
-      r *= 0.95;
-      fill = `rgba(145, 246, 255, ${(0.28 + dNorm * 0.50).toFixed(3)})`;
-    } else if (p.kind === 'teeth'){
-      r *= 1.1;
-      fill = 'rgba(255, 252, 235, 0.92)';
-    } else if (p.kind === 'oral'){
+      r *= 1.3;
+      fill = `rgba(255, 214, 92, 0.96)`;
+    } else if (p.kind === 'lid' || p.kind === 'brow'){
       r *= 1.15;
-      fill = 'rgba(255, 178, 95, 0.72)';
-    } else if (p.kind === 'earHelix' || p.kind === 'earAntihelix' || p.kind === 'earTragus'){
-      r *= 1.02;
-      fill = `rgba(185, 248, 255, ${(0.26 + dNorm * 0.65).toFixed(3)})`;
+      fill = `rgba(225, 253, 255, 0.95)`;
+    } else if (p.kind === 'iris'){
+      r *= 1.2;
+      fill = isSpeakingNow ? 'rgba(255, 222, 95, 0.98)' : 'rgba(94, 242, 255, 0.98)';
+    } else if (p.kind === 'pupil' || p.kind === 'glint'){
+      r *= 1.65;
+      fill = '#ffffff';
+    } else if (p.kind === 'lip'){
+      r *= 1.15;
+      fill = mouthAnimSm > 0.05 ? 'rgba(255, 218, 105, 0.98)' : 'rgba(220, 252, 255, 0.92)';
+    } else if (p.kind === 'oral'){
+      fill = 'rgba(255, 178, 95, 0.75)';
     }
 
     robotCtx.fillStyle = fill;
     robotCtx.beginPath();
-    robotCtx.arc(p.sx, p.sy, Math.max(0.55, r), 0, Math.PI * 2);
+    robotCtx.arc(prj.sx, prj.sy, Math.max(0.6, r), 0, Math.PI * 2);
     robotCtx.fill();
   }
 
-  for (const np of netProj){
-    if (np.z < -0.55) continue;
-    robotCtx.fillStyle = np.warm ? 'rgba(255, 214, 92, 0.96)' : 'rgba(215, 253, 255, 0.95)';
-    robotCtx.beginPath();
-    robotCtx.arc(np.sx, np.sy, np.warm ? 2.4 : 1.85, 0, Math.PI * 2);
-    robotCtx.fill();
-  }
-
-  const flareCenter = project3D(
-    rotate3D({ x: 0, y: 0.05, z: 0.78 }, faceYawSm, facePitchSm, faceRollSm),
-    w, h, 2.6, scale
-  );
+  const flareCenter = project3D(rotate3D({ x: 0, y: 0.05, z: 0.78 }, faceYawSm, facePitchSm, faceRollSm), w, h, 2.6, scale);
   const flareY = clamp(flareCenter.sy, h * 0.25, h * 0.75);
   const flarePulse = 0.88 + 0.12 * Math.sin(now * 0.004);
-
   const hGrad = robotCtx.createLinearGradient(0, flareY, w, flareY);
   hGrad.addColorStop(0, 'rgba(94, 242, 255, 0)');
   hGrad.addColorStop(0.22, `rgba(94, 242, 255, ${(0.25 * flarePulse).toFixed(3)})`);
   hGrad.addColorStop(0.5, `rgba(225, 254, 255, ${(0.88 * flarePulse).toFixed(3)})`);
   hGrad.addColorStop(0.78, `rgba(94, 242, 255, ${(0.25 * flarePulse).toFixed(3)})`);
   hGrad.addColorStop(1, 'rgba(94, 242, 255, 0)');
-
   robotCtx.fillStyle = hGrad;
   robotCtx.fillRect(0, flareY - 1.2, w, 2.4);
-
-  const flareGlow = robotCtx.createRadialGradient(flareCenter.sx, flareY, 1, flareCenter.sx, flareY, 44);
-  flareGlow.addColorStop(0, `rgba(235, 255, 255, ${(0.55 * flarePulse).toFixed(3)})`);
-  flareGlow.addColorStop(0.45, `rgba(94, 242, 255, ${(0.20 * flarePulse).toFixed(3)})`);
-  flareGlow.addColorStop(1, 'rgba(94, 242, 255, 0)');
-  robotCtx.fillStyle = flareGlow;
-  robotCtx.beginPath();
-  robotCtx.arc(flareCenter.sx, flareY, 44, 0, Math.PI * 2);
-  robotCtx.fill();
 
   robotCtx.restore();
 }
@@ -1570,7 +2226,7 @@ const POSE_BODY = [
 ];
 
 /* ══════════════════════════════════════════════════════════════
-   GESTURE TUNING — Point+Tap OR Point+3s Dwell Click (High Shake Tolerance)
+   GESTURE TUNING — Point+Tap OR Point+3S Dwell Click (High Shake Tolerance)
    ══════════════════════════════════════════════════════════════ */
 const TAP_DOWN_OFFSET         = 0.032;
 const TAP_UP_OFFSET           = 0.014;
@@ -1656,75 +2312,97 @@ let pinchDragStartAt = 0;
 let pinchDragActive = false;
 let pinchPrevActive = false;
 
-/* ── DEMO APP ── */
+/* ── DEMO APP WITH ALL TEST CONTROLS ── */
 const DEMO_APP = [
 '<!DOCTYPE html>','<html lang="en"><head><meta charset="utf-8">',
 '<meta name="viewport" content="width=device-width,initial-scale=1">',
-'<title>Gesture Demo App</title>','<style>',
-':root{--bg:#0b1220;--fg:#e6f2ff;--ac:#5ef2ff;--line:rgba(94,242,255,.25)}',
+'<title>Gesture & Voice Controls Bench</title>','<style>',
+':root{--bg:#0b1220;--fg:#e6f2ff;--ac:#5ef2ff;--panel:rgba(255,255,255,.03);--line:rgba(94,242,255,.26)}',
 'body.light{--bg:#eef6fc;--fg:#0a1622;--ac:#0b7bd6;--line:rgba(11,123,214,.28)}',
 '*{box-sizing:border-box}',
 'body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;',
-'  background:var(--bg);color:var(--fg);transition:background .35s,color .35s;padding:30px 34px 80px}',
-'h1{font-size:22px;margin:0 0 6px;letter-spacing:.02em}',
-'.sub{opacity:.55;font-size:13px;margin-bottom:26px}',
-'nav{display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap}',
-'nav a{color:var(--ac);text-decoration:none;font-size:13px;padding:9px 16px;',
-'  border:1px solid var(--line);border-radius:8px;transition:.2s}',
-'nav a:hover{background:var(--ac);color:var(--bg)}',
-'.row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:26px}',
-'button{font:inherit;font-size:14px;padding:13px 22px;border-radius:9px;cursor:pointer;',
-'  border:1px solid var(--line);background:transparent;color:var(--fg);transition:.18s}',
-'button:hover{background:var(--ac);color:var(--bg);transform:translateY(-1px)}',
-'button.primary{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600}',
-'.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin-bottom:30px}',
-'.tile{padding:20px;border:1px solid var(--line);border-radius:12px;transition:.2s;cursor:pointer}',
-'.tile:hover{transform:translateY(-3px);box-shadow:0 12px 30px -14px var(--ac)}',
-'.tile h3{margin:0 0 8px;font-size:15px}',
-'.tile p{margin:0;font-size:12.5px;opacity:.6;line-height:1.6}',
-'.counter{font-size:52px;font-weight:700;letter-spacing:-.02em;color:var(--ac);margin:8px 0 18px}',
-'.bar{height:9px;border-radius:6px;background:var(--line);overflow:hidden;margin:7px 0 15px}',
-'.bar i{display:block;height:100%;background:var(--ac);border-radius:6px}',
-'.muted{opacity:.55;font-size:12.5px;line-height:1.8}',
-'input{font:inherit;padding:12px 14px;border-radius:9px;border:1px solid var(--line);',
-'  background:transparent;color:var(--fg);width:100%;max-width:340px;outline:none;margin-bottom:16px}',
-'input:focus{border-color:var(--ac)}','<\/style></head><body>',
-'<header><h1>Gesture Demo App</h1>',
-'  <div class="sub">Point & tap OR hold point 3s (high shake tolerance) to click · pinch + move to drag · 2 thumbs + 2 index touch = I Love You · 2 fingers + move to scroll U/D/L/R · fist + shake = reload · 2 fingers + middle-thumb snap = I LOVE YOU 3000.</div>',
-'  <nav><a href="#/">Home</a><a href="#/stats">Statistics</a><a href="#/about">About</a></nav>',
-'</header><main id="app"></main><script>','var n = 0;','function render(){',
-'  var h = location.hash || "#/";','  var app = document.getElementById("app");',
-'  if (h === "#/stats"){','    app.innerHTML =',
-'      "<h2 style=\\"font-size:17px;margin:0 0 20px\\">System Statistics</h2>" +',
-'      "<p class=\\"muted\\">Core load</p><div class=\\"bar\\"><i style=\\"width:74%\\"></i></div>" +',
-'      "<p class=\\"muted\\">Memory</p><div class=\\"bar\\"><i style=\\"width:51%\\"></i></div>" +',
-'      "<p class=\\"muted\\">Network</p><div class=\\"bar\\"><i style=\\"width:88%\\"></i></div>" +',
-'      "<div class=\\"grid\\" style=\\"margin-top:22px;width:1600px\\">" + Array.from({length:16}, function(_,i){',
-'         return "<div class=\\"tile\\"><h3>Metric " + (i+1) + "</h3><p>Sample telemetry block for up/down/left/right scroll testing.</p></div>";',
-'       }).join("") + "</div>";',
-'  } else if (h === "#/about"){','    app.innerHTML =',
-'      "<h2 style=\\"font-size:17px;margin:0 0 18px\\">About</h2>" +',
-'      "<p class=\\"muted\\">Gesture navigator with point+tap or 3s point-dwell click. Point with the index finger," +',
-'      " tap down & up to click right away, or hold for 3 seconds (with high shake tolerance) to click automatically.</p>" +',
-'      "<div class=\\"row\\" style=\\"margin-top:24px\\">" +',
-'      "<button class=\\"primary\\" onclick=\\"location.hash=\'#/\'\\">Back to Home</button>" +',
-'      "<button onclick=\\"location.hash=\'#/stats\'\\">Go to Stats</button></div>";',
-'  } else {','    app.innerHTML =',
-'      "<div class=\\"counter\\" id=\\"cnt\\">" + n + "</div>" +',
-'      "<div class=\\"row\\">" +',
-'      "<button class=\\"primary\\" id=\\"inc\\">Increment</button>" +',
-'      "<button id=\\"reset\\">Reset</button>" +',
-'      "<button id=\\"theme\\">Toggle Theme</button></div>" +',
-'      "<div class=\\"grid\\" style=\\"width:1400px\\">" +',
-'      "<div class=\\"tile\\"><h3>Cards</h3><p>Hover highlights, tap or hold 3s selects.</p></div>" +',
-'      "<div class=\\"tile\\"><h3>Forms</h3><p>Click the field below to focus it.</p></div>" +',
-'      "<div class=\\"tile\\"><h3>Routing</h3><p>Nav links push history entries.</p></div>" +',
-'      "<div class=\\"tile\\"><h3>Wide Scroll</h3><p>Move two fingers left or right to pan horizontally.</p></div></div>" +',
-'      "<input placeholder=\\"Type here after clicking…\\">";',
-'    document.getElementById("inc").onclick = function(){ n++; document.getElementById("cnt").textContent = n; };',
-'    document.getElementById("reset").onclick = function(){ n = 0; document.getElementById("cnt").textContent = n; };',
-'    document.getElementById("theme").onclick = function(){ document.body.classList.toggle("light"); };',
-'  }','}','window.addEventListener("hashchange", render);','render();',
+'  background:var(--bg);color:var(--fg);transition:background .35s,color .35s;padding:24px 30px 120px}',
+'.topbar-demo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}',
+'.icon-btn{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px;font-weight:600;',
+'  padding:8px 13px;border-radius:8px;border:1px solid var(--line);background:rgba(94,242,255,.12);color:var(--fg);cursor:pointer}',
+'.icon-btn:hover{background:var(--ac);color:var(--bg)}',
+'.drawer-demo{display:none;margin-bottom:14px;padding:10px 14px;border:1px solid var(--ac);border-radius:8px;background:rgba(94,242,255,.08);font-size:13px}',
+'.drawer-demo.open{display:block}',
+'.sub{opacity:.65;font-size:12.5px;margin-bottom:18px}',
+'.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;max-width:980px}',
+'.box{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:16px}',
+'.box h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--ac);margin:0 0 12px}',
+'.field{margin-bottom:12px}',
+'.field label.lbl{display:block;font-size:12px;opacity:.8;margin-bottom:5px}',
+'input[type="text"],textarea,select{width:100%;font:inherit;font-size:13.5px;padding:9px 12px;',
+'  border-radius:7px;border:1px solid var(--line);background:rgba(0,0,0,.22);color:var(--fg);outline:none}',
+'input[type="range"]{width:100%;accent-color:var(--ac);cursor:pointer}',
+'.check-row,.radio-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:8px 0 12px;font-size:13px}',
+'.check-row label,.radio-row label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}',
+'.img-btn{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(94,242,255,.08);cursor:pointer;display:inline-flex;align-items:center;gap:8px;color:var(--fg);font:inherit;font-size:12.5px}',
+'.img-btn img{width:28px;height:28px;border-radius:6px;display:block}',
+'.file-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:8px;border:1px dashed var(--ac);background:rgba(94,242,255,.09);color:var(--fg);font-size:13px;cursor:pointer}',
+'.log{margin-top:14px;padding:10px 12px;border-radius:7px;border:1px solid var(--line);font-size:12px;background:rgba(0,0,0,.25);min-height:42px}',
+'</style></head><body>',
+'<div class="topbar-demo">',
+'  <button type="button" class="icon-btn" id="menuBtn3Line" aria-label="3 line menu" title="3 line menu">☰ Menu</button>',
+'  <div><strong>Controls Bench</strong></div>',
+'  <button type="button" class="icon-btn" id="settingsIconBtn" aria-label="Settings icon" title="Settings">⚙ Settings</button>',
+'</div>',
+'<div class="drawer-demo" id="drawerBox">3-Line Menu Drawer is OPEN · Quick links: Overview | Devices | Logs</div>',
+'<div class="sub">Test voice/text: "open 3 line menu", "click settings icon", "set slider to 75%", "check Auto-Save", "select Turbo radio", "select Chester Tan from the Walk as dropdown", "click Connect".</div>',
+'<div class="grid2">',
+'  <div class="box">',
+'    <h2>1. Slider Percentage &amp; Dropdown</h2>',
+'    <div class="field"><label class="lbl" for="pctSlider">Slider Percentage: <span id="pctOut">50%</span></label>',
+'      <input id="pctSlider" type="range" min="0" max="100" value="50" />',
+'    </div>',
+'    <div class="field"><label class="lbl" for="walkAsSelect">Walk as Dropdown</label>',
+'      <select id="walkAsSelect"><option value="">Choose person...</option><option value="Chester Tan">Chester Tan</option><option value="Alex Lee">Alex Lee</option><option value="Maya Lin">Maya Lin</option></select>',
+'    </div>',
+'  </div>',
+'  <div class="box">',
+'    <h2>2. Checkbox, Radiobox &amp; Buttons</h2>',
+'    <div class="check-row">',
+'      <label><input id="chkAutoSave" type="checkbox" /> Auto-Save</label>',
+'      <label><input type="radio" name="modeRad" value="Standard" checked /> Standard</label>',
+'      <label><input type="radio" name="modeRad" value="Turbo" /> Turbo</label>',
+'    </div>',
+'    <div class="btn-row">',
+'      <button type="button" class="icon-btn" id="btnConnect">Connect</button>',
+'      <button type="button" class="icon-btn" id="btnLoadCctv">Load CCTV</button>',
+'      <button type="button" class="icon-btn" id="btnLoadAssets">Load Assets</button>',
+'    </div>',
+'  </div>',
+'  <div class="box">',
+'    <h2>3. Textbox &amp; Multiline</h2>',
+'    <div class="field"><input id="tbSingle" type="text" placeholder="Gesture click to type..." /></div>',
+'    <div class="field"><textarea id="tbMulti" placeholder="Gesture click for multi-line notes..."></textarea></div>',
+'  </div>',
+'  <div class="box">',
+'    <h2>4. File &amp; Image Button</h2>',
+'    <div class="field"><label class="file-btn" for="localFileInput">📁 Choose Local File</label><input id="localFileInput" type="file" style="display:none" /></div>',
+'    <button type="button" class="img-btn" id="imgBtn"><img alt="Action" src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22%3E%3Crect width=%2240%22 height=%2240%22 rx=%228%22 fill=%22%230b7bd6%22/%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%229%22 fill=%22%23ffffff%22/%3E%3C/svg%3E" /><span>Image Btn</span></button>',
+'  </div>',
+'</div>',
+'<div class="log" id="benchLog">Ready for voice, text, and gesture testing.</div>',
+'<script>',
+'var logEl = document.getElementById("benchLog"), level = 1;',
+'function say(m){ logEl.textContent = m; }',
+'var drawer = document.getElementById("drawerBox");',
+'document.getElementById("menuBtn3Line").onclick = function(){ drawer.classList.toggle("open"); say("3-line menu toggled (" + (drawer.classList.contains("open") ? "OPEN" : "CLOSED") + ")"); };',
+'document.getElementById("settingsIconBtn").onclick = function(){ say("Settings icon clicked!"); };',
+'var sl = document.getElementById("pctSlider"), po = document.getElementById("pctOut");',
+'sl.addEventListener("input", function(){ po.textContent = sl.value + "%"; say("Slider set to " + sl.value + "%"); });',
+'document.getElementById("btnConnect").onclick = function(){ say("Connect button clicked!"); };',
+'document.getElementById("btnLoadCctv").onclick = function(){ say("Load CCTV button clicked!"); };',
+'document.getElementById("btnLoadAssets").onclick = function(){ say("Load Assets button clicked!"); };',
+'document.getElementById("walkAsSelect").addEventListener("change", function(e){ say("Walk as selected: " + e.target.value); });',
+'document.getElementById("chkAutoSave").addEventListener("change", function(e){ say("Auto-Save: " + e.target.checked); });',
+'Array.prototype.forEach.call(document.querySelectorAll("input[name=modeRad]"), function(r){ r.addEventListener("change", function(){ if(r.checked) say("Radio selected: " + r.value); }); });',
+'document.getElementById("localFileInput").addEventListener("change", function(e){ var f = e.target.files && e.target.files[0]; if (f) say("Selected local file: " + f.name); });',
+'document.getElementById("imgBtn").onclick = function(){ say("Image Button clicked!"); };',
+'document.addEventListener("chester:move", function(e){ var d = e.detail && e.detail.direction; var who = document.getElementById("walkAsSelect").value || "Selected Human"; if (d === "up") { level++; say(who + " -> Level " + level); } else if (d === "down") { level = Math.max(1, level - 1); say(who + " -> Level " + level); } else say(who + " -> Walk " + d + " (Level " + level + ")"); });',
 '<\/script>','</body></html>'
 ].join('\n');
 
@@ -1865,6 +2543,138 @@ function applyZoom(){
 
 let lastBlockedWarn = 0;
 
+function openNativeFileDialog(fileInputEl){
+  if (!fileInputEl) return;
+
+  try { fileInputEl.focus?.(); } catch(e){}
+  try { fileInputEl.click?.(); } catch(e){}
+
+  const topInp = document.createElement('input');
+  topInp.type = 'file';
+  if (fileInputEl.accept) topInp.accept = fileInputEl.accept;
+  topInp.multiple = !!fileInputEl.multiple;
+  topInp.style.position = 'fixed';
+  topInp.style.left = '-9999px';
+  document.body.appendChild(topInp);
+
+  topInp.addEventListener('change', () => {
+    try {
+      if (topInp.files && topInp.files.length){
+        try {
+          const dt = new DataTransfer();
+          for (const f of topInp.files) dt.items.add(f);
+          fileInputEl.files = dt.files;
+        } catch(e){}
+        fileInputEl.dispatchEvent(new Event('change', { bubbles:true }));
+        const log = fileInputEl.ownerDocument?.getElementById('benchLog');
+        if (log) log.textContent = `Selected local file: ${topInp.files[0].name} (${topInp.files[0].size} bytes)`;
+      }
+    } finally {
+      topInp.remove();
+    }
+  });
+
+  try { topInp.click(); } catch(e){}
+  toast('OPEN FILE DIALOG');
+}
+
+function openSelectDropdown(selectEl){
+  if (!selectEl) return;
+  try { selectEl.focus?.(); } catch(e){}
+  if (selectEl.ownerDocument === document){
+    try { selectEl.showPicker?.(); } catch(e){}
+  }
+  openGestureSelectPopover(selectEl);
+  toast('SELECT OPTIONS');
+}
+
+function resolveClickableControl(el){
+  if (!el) return null;
+  if (el.dataset && el.dataset.oskKey) return el;
+  const tag = (el.tagName || '').toLowerCase();
+
+  if (tag === 'input' || tag === 'select' || tag === 'textarea' || tag === 'button' || tag === 'label' || el.isContentEditable){
+    return el;
+  }
+
+  const roleEl = el.closest?.('[role="button"], [role="checkbox"], [role="radio"], [role="combobox"], [role="listbox"], [role="option"], [role="switch"], [role="menuitem"]');
+  if (roleEl) return roleEl;
+
+  const parentBtn = el.closest?.('button, a, label');
+  if (parentBtn) return parentBtn;
+
+  if (tag === 'img' || tag === 'svg') return el;
+
+  return el;
+}
+
+function activateControlElement(el, win){
+  const ctrl = resolveClickableControl(el);
+  if (!ctrl) return;
+  const tag = (ctrl.tagName || '').toLowerCase();
+  const type = (ctrl.type || '').toLowerCase();
+
+  if (ctrl.classList && ctrl.classList.contains('sel-pop-opt')){
+    ctrl.click();
+    return;
+  }
+
+  if (ctrl.dataset && ctrl.dataset.oskKey){
+    ctrl.classList.add('hot');
+    setTimeout(() => ctrl.classList.remove('hot'), 140);
+    applyOskKey(ctrl.dataset.oskKey);
+    return;
+  }
+
+  if (tag === 'input' && type === 'file'){
+    openNativeFileDialog(ctrl);
+    return;
+  }
+  if (tag === 'label'){
+    const targetInp = ctrl.htmlFor
+      ? ctrl.ownerDocument?.getElementById(ctrl.htmlFor)
+      : ctrl.querySelector?.('input[type="file"]');
+    if (targetInp && targetInp.type === 'file'){
+      openNativeFileDialog(targetInp);
+      return;
+    }
+  }
+
+  if (tag === 'select'){
+    openSelectDropdown(ctrl);
+    return;
+  }
+
+  if (isTextboxElement(ctrl)){
+    try { ctrl.focus(); } catch(e){}
+    try { ctrl.click(); } catch(e){}
+    openScreenKeyboard(ctrl, win);
+    toast('KEYBOARD OPEN');
+    return;
+  }
+
+  if ((tag === 'input' && (type === 'checkbox' || type === 'radio')) ||
+      ctrl.getAttribute?.('role') === 'checkbox' ||
+      ctrl.getAttribute?.('role') === 'radio'){
+    const prevChecked = !!ctrl.checked;
+    try { ctrl.focus(); } catch(e){}
+    try { ctrl.click(); } catch(e){}
+    if (tag === 'input' && type === 'radio'){
+      ctrl.checked = true;
+      ctrl.dispatchEvent(new Event('input', { bubbles:true }));
+      ctrl.dispatchEvent(new Event('change', { bubbles:true }));
+    } else if (tag === 'input' && type === 'checkbox' && ctrl.checked === prevChecked){
+      ctrl.checked = !prevChecked;
+      ctrl.dispatchEvent(new Event('input', { bubbles:true }));
+      ctrl.dispatchEvent(new Event('change', { bubbles:true }));
+    }
+    return;
+  }
+
+  try { ctrl.focus?.(); } catch(e){}
+  try { ctrl.click?.(); } catch(e){}
+}
+
 function targetAt(sx, sy){
   if (!_sr || !_fr) refreshRects();
   const vx = _sr.left + sx, vy = _sr.top + sy;
@@ -1960,14 +2770,14 @@ function releaseAt(sx, sy){
     fireMouse(p.win, p.el, 'pointerup', lx, ly);
     fireMouse(p.win, p.el, 'mouseup',   lx, ly);
     if (!dragMoved){
-      try { p.el.click(); } catch(e){}
+      activateControlElement(p.el, p.win);
       blip(1250, .05, 'sine', .04);
       ripples.push({ x: sx, y: sy, t: performance.now() });
     }
   } else if (p.kind === 'shell'){
     if (p.el && p.el.classList) p.el.classList.remove('hot');
     if (!dragMoved && p.el){
-      try { p.el.click(); } catch(e){}
+      activateControlElement(p.el, window);
       blip(1050, .05, 'sine', .04);
       ripples.push({ x: sx, y: sy, t: performance.now() });
     }
@@ -1984,7 +2794,7 @@ function triggerClickAt(sx, sy){
     fireMouse(t.win, t.el, 'mousedown',   t.lx, t.ly);
     fireMouse(t.win, t.el, 'pointerup',   t.lx, t.ly);
     fireMouse(t.win, t.el, 'mouseup',     t.lx, t.ly);
-    try { t.el.click(); } catch(e){}
+    activateControlElement(t.el, t.win);
     blip(1250, .05, 'sine', .04);
     ripples.push({ x: sx, y: sy, t: performance.now() });
   } else if (t.type === 'shell'){
@@ -1993,7 +2803,7 @@ function triggerClickAt(sx, sy){
       setTimeout(() => t.el.classList.remove('hot'), 180);
     }
     if (t.el){
-      try { t.el.click(); } catch(e){}
+      activateControlElement(t.el, window);
       blip(1050, .05, 'sine', .04);
       ripples.push({ x: sx, y: sy, t: performance.now() });
     }
@@ -2393,11 +3203,12 @@ function triggerSnap(){
 
 let panelDragTarget = null;
 let panelDragOffsetX = 0, panelDragOffsetY = 0;
-const movableHudPanels = ['#debugPanel', '#voicePanel', '#scanGesturePanel'].map(sel => $(sel)).filter(Boolean);
+const movableHudPanels = ['#debugPanel', '#voicePanel', '#scanGesturePanel', '#oskKeyboard'].map(sel => $(sel)).filter(Boolean);
 function beginHudPanelDrag(stageX, stageY){
   if (!_sr) refreshRects();
   const clientX = _sr.left + stageX, clientY = _sr.top + stageY;
   for (const el of movableHudPanels){
+    if (el.id === 'oskKeyboard' && !el.classList.contains('on')) continue;
     const b = el.getBoundingClientRect();
     if (clientX >= b.left && clientX <= b.right && clientY >= b.top && clientY <= b.bottom){
       panelDragTarget = el;
@@ -2429,6 +3240,7 @@ function endHudPanelDrag(){
 
 let lastSeen = 0, lastScrollX = null, lastScrollY = null;
 let gestureCandidate='IDLE', gestureCandidateAt=0, stableGesture='IDLE';
+let smoothTx = null, smoothTy = null;
 
 function handleHands(res, now){
   const lms = res.landmarks || [];
@@ -2444,6 +3256,7 @@ function handleHands(res, now){
       state.pinchProgress = 0;
       state.fingerExtCurrent = 1;
       state.pinchRatioCurrent = 1;
+      smoothTx = null; smoothTy = null;
       heartJoinStartMs = 0;
       resetPointClickTimers(now);
       endHudPanelDrag(); pinchDragActive = false; pinchPrevActive = false;
@@ -2527,8 +3340,19 @@ function handleHands(res, now){
   const rawProg = (fingerExtBaseline - fingerExt) / 0.14;
   state.pinchProgress = clamp(Number.isFinite(rawProg) ? rawProg : 0, 0, 1);
   const p = ptToStage(lm[8], sr);
-  state.tx = clamp(p.x, 2, sr.width - 2);
-  state.ty = clamp(p.y, 2, sr.height - 2);
+  const rawX = clamp(p.x, 2, sr.width - 2);
+  const rawY = clamp(p.y, 2, sr.height - 2);
+
+  if (smoothTx === null || smoothTy === null){
+    smoothTx = rawX; smoothTy = rawY;
+  } else {
+    const moveSpeed = Math.hypot(rawX - smoothTx, rawY - smoothTy);
+    const alpha = clamp(0.32 + moveSpeed * 0.008, 0.32, 0.78);
+    smoothTx = lerp(smoothTx, rawX, alpha);
+    smoothTy = lerp(smoothTy, rawY, alpha);
+  }
+  state.tx = smoothTx;
+  state.ty = smoothTy;
 
   const pinchEnter = info.pinchRatio < PINCH_ON_DIST && info.g !== 'PEACE';
   const pinchExit  = info.pinchRatio > PINCH_OFF_DIST || info.g === 'PEACE';
@@ -2857,8 +3681,8 @@ function drawFX(now){
     state.cx = state.tx;
     state.cy = state.ty;
   } else {
-    state.cx = lerp(state.cx, state.tx, 0.85);
-    state.cy = lerp(state.cy, state.ty, 0.85);
+    state.cx = lerp(state.cx, state.tx, 0.78);
+    state.cy = lerp(state.cy, state.ty, 0.78);
   }
   drawSkeletons();
   drawZoomLink(now);
@@ -3118,6 +3942,7 @@ function computeSignal(pts){
 function drawPreview(handRes, poseRes, now){
   const pr = _pr;
   if (!pr || pr.width < 2 || pr.height < 2) return;
+  sampleCameraAndSignalInterference(now);
   pvCtx.clearRect(0, 0, pr.width, pr.height);
   if (gridCache) pvCtx.drawImage(gridCache, 0, 0, pr.width, pr.height);
 
@@ -3148,6 +3973,7 @@ function drawPreview(handRes, poseRes, now){
     pvSigEl.textContent = '--';
   }
 
+  drawScanInterferenceOverlay(pr, now);
   drawPreviewSweep(pr, now);
   pvFrameCount++;
   if (now - pvLastFrameUpdate > 150){
@@ -3201,7 +4027,7 @@ function updateDebug(now){
 let landmarker = null, poseLandmarker = null;
 let lastVideoTime = -1, lastResult = null, lastPoseResult = null;
 let poseFrameCounter = 0;
-const POSE_EVERY_N = 3;
+const POSE_EVERY_N = 4;
 
 function loop(now){
   requestAnimationFrame(loop);
@@ -3302,7 +4128,7 @@ $('#startBtn').addEventListener('click', async () => {
     '> hand-tracking core (dedicated mode) ........ OK',
     '> merged skeletal scan + gesture map ........ OK',
     '> CHESTERAI.JSON + CLAUDE AI VOICE ENGINE .... ACTIVE',
-    '> MULTI-VOICE SELECTOR & SPEECH SYNTHESIS .... ACTIVE',
+    '> FILE DIALOG GESTURE CLICK FIX ............. ACTIVE',
     '> DEFAULT URL LOADER ......................... ' + default_url,
     '> HIGH-SHAKE-TOLERANCE 3S DWELL + POINT+TAP . ACTIVE',
     '> DRAGGABLE & MINIMIZABLE HUD BARS ........... ACTIVE',
