@@ -245,7 +245,7 @@ function renderVideoSlot(url){
   if(/drive\.google\.com\/file\/d\/[^/]+\/preview/.test(url)){
     return`<iframe src="${url}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:100%;border:0;display:block"></iframe>`;
   }
-  return`<video src="${url}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block"></video>`;
+  return`<video src="${url}" autoplay muted loop playsinline controls preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block"></video>`;
 }
 function show(i,speak,scroll){
   cur=i;const s=S[i],m=s.media||{};
