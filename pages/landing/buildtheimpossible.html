@@ -234,7 +234,32 @@ const S=[
     ],
     video:'https://drive.google.com/file/d/1aRAHoRLe9PmIY8-lR0eUrMV5LwR4e9Ga/preview'
   }
-}];
+},
+{
+  ic:'🧠',
+  n:'ModelIQ',
+  si:'https://ct81.github.io/trimble-claude-mcp/pages/modeliq/modeliq.html',
+  a:'<span class="status-badge concept"><span class="status-icon">◉</span>Production-Ready</span>',
+  t: '3D Model Visualiser, Explorer & BCF Issue Workflows',
+  d: 'A 3D model visualiser and model explorer with model attributes checker and model data checker capabilities, enabling teams to log issues in BCF format and send emails to team members.',
+  f: [
+    '3D Model Visualiser',
+    'Model Explorer',
+    'Model Attributes Checker',
+    'Model Data Checker',
+    'BCF Issue Logging',
+    'Team Email Notifications'
+  ],
+  media: {
+    live: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80',
+    shots: [
+      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80'
+    ],
+    video: 'https://drive.google.com/file/d/1aRAHoRLe9PmIY8-lR0eUrMV5LwR4e9Ga/preview'
+  }
+}
+];
 const $=id=>document.getElementById(id),grid=$('grid'),det=$('detail'),cap=$('cap'),dlg=$('dlg');
 $('mini').innerHTML=[...Array(10)].map((_,i)=>`<s style="animation-delay:${i*.18}s"></s>`).join('');
 $('solSel').innerHTML=S.map(s=>`<option value="${s.n}">${s.n}</option>`).join('');
