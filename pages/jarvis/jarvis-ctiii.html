@@ -1,0 +1,3330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>C.H.E.S.T.E.R. · AI ASSISTANT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+<style>
+  :root{--c:#5ef2ff;--cA:rgba(94,242,255,.40);--cB:rgba(94,242,255,.12);--bg:#01060b}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--c);
+    font-family:'Share Tech Mono',ui-monospace,monospace;-webkit-user-select:none;user-select:none}
+  #shell{position:fixed;inset:0;display:flex;flex-direction:column;z-index:5}
+  #toolbar{height:58px;flex:0 0 58px;display:flex;align-items:center;gap:8px;padding:0 14px;
+    background:linear-gradient(180deg,rgba(0,30,44,.92),rgba(0,12,20,.88));
+    border-bottom:1px solid var(--cA);
+    box-shadow:0 0 34px -12px var(--c),inset 0 -18px 26px -26px var(--c);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:12}
+  #brand{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:800;letter-spacing:.3em;
+    color:#fff;text-shadow:0 0 14px var(--c);white-space:nowrap;margin-right:4px}
+  .tbtn{font-family:'Share Tech Mono',monospace;font-size:15px;line-height:1;
+    width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;
+    color:var(--c);background:rgba(0,50,68,.35);border:1px solid var(--cA);
+    cursor:pointer;transition:.18s;border-radius:2px}
+  .tbtn:hover{background:rgba(0,110,150,.5);box-shadow:0 0 18px -4px var(--c)}
+  .tbtn:active{transform:scale(.93)}
+  #urlWrap{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+  #url{flex:1;min-width:0;height:34px;padding:0 12px;font-family:'Share Tech Mono',monospace;
+    font-size:12.5px;letter-spacing:.05em;color:#dff9ff;background:rgba(0,24,36,.75);
+    border:1px solid var(--cA);outline:none;border-radius:2px}
+  #url:focus{border-color:var(--c);box-shadow:0 0 18px -5px var(--c)}
+  #goBtn{height:34px;padding:0 16px;font-family:'Orbitron',sans-serif;font-size:11px;
+    font-weight:700;letter-spacing:.22em;color:var(--c);cursor:pointer;
+    background:rgba(0,60,82,.5);border:1px solid var(--cA);border-radius:2px;
+    transition:.18s;flex:0 0 auto}
+  #goBtn:hover{background:rgba(0,120,160,.6);box-shadow:0 0 20px -4px var(--c);color:#fff}
+  #status{display:flex;align-items:center;gap:8px;font-size:10.5px;letter-spacing:.12em;
+    padding:7px 12px;border:1px solid var(--cA);background:rgba(0,44,60,.4);
+    white-space:nowrap;border-radius:2px;min-width:190px;max-width:260px;overflow:hidden;
+    text-overflow:ellipsis}
+  #status .dot{width:7px;height:7px;border-radius:50%;background:var(--c);
+    box-shadow:0 0 10px var(--c);animation:pulse 1.6s infinite;flex:0 0 auto}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  #stage{position:relative;flex:1;overflow:hidden;background:#04090f}
+  #appFrame{position:absolute;inset:0;width:100%;height:100%;border:0;
+    background:#fff;z-index:2;transform-origin:50% 50%;will-change:transform}
+  #xoBanner{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:15;
+    display:none;align-items:center;gap:12px;padding:10px 16px;font-size:11px;
+    letter-spacing:.08em;color:#1a1000;
+    background:linear-gradient(180deg,#ffe08a,#ffc94d);
+    border:1px solid #b8860b;border-radius:4px;
+    box-shadow:0 6px 24px rgba(0,0,0,.6);max-width:min(680px,90vw)}
+  #xoBanner.on{display:flex}
+  #xoBanner b{font-weight:700}
+  #xoBanner button{font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;letter-spacing:.16em;
+    padding:6px 12px;background:#1a1000;color:#ffe08a;border:0;cursor:pointer;
+    border-radius:2px;white-space:nowrap}
+  #xoBanner button:hover{background:#3a2400}
+  #launcher{position:absolute;inset:0;z-index:6;display:none;padding:34px 30px;overflow:auto;
+    background:radial-gradient(ellipse at 50% 0%,rgba(0,70,95,.42),transparent 62%),
+      linear-gradient(180deg,#02101a,#000509 80%)}
+  #launcher.on{display:block}
+  #launcher h2{font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:.4em;font-weight:800;
+    color:#fff;text-shadow:0 0 16px var(--c);margin-bottom:20px;text-align:center}
+  #customUrl{display:flex;gap:8px;max-width:820px;margin:0 auto 28px}
+  #customUrl input{flex:1;height:44px;padding:0 14px;font-family:'Share Tech Mono',monospace;
+    font-size:13px;color:#dff9ff;background:rgba(0,26,38,.8);outline:none;
+    border:1px solid var(--cA);border-radius:2px}
+  #customUrl input:focus{border-color:var(--c);box-shadow:0 0 22px -6px var(--c)}
+  #customUrl button{height:44px;padding:0 26px;font-family:'Orbitron',sans-serif;font-size:12px;
+    font-weight:700;letter-spacing:.24em;text-indent:.24em;color:var(--c);cursor:pointer;
+    background:rgba(0,60,82,.6);border:1px solid var(--cA);border-radius:2px;transition:.18s}
+  #customUrl button:hover{background:rgba(0,120,160,.7);color:#fff;box-shadow:0 0 24px -4px var(--c)}
+  #grid{display:grid;gap:16px;max-width:1020px;margin:0 auto;
+    grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  .card{position:relative;padding:18px 16px;cursor:pointer;
+    border:1px solid var(--cA);background:linear-gradient(180deg,rgba(0,34,48,.65),rgba(0,12,20,.5));
+    clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));
+    transition:.18s}
+  .card:hover,.card.hot{background:linear-gradient(180deg,rgba(0,80,108,.8),rgba(0,24,38,.6));
+    box-shadow:0 0 30px -8px var(--c);border-color:var(--c)}
+  .card .ico{font-size:22px;margin-bottom:9px;filter:drop-shadow(0 0 10px var(--c))}
+  .card .nm{font-family:'Orbitron',sans-serif;font-size:11.5px;font-weight:600;
+    letter-spacing:.14em;color:#fff;margin-bottom:5px}
+  .card .ds{font-size:10px;opacity:.55;letter-spacing:.06em;line-height:1.6}
+  #fx{position:absolute;inset:0;z-index:20;pointer-events:none;will-change:transform}
+  #hudFrame{position:absolute;inset:14px;z-index:10;pointer-events:none}
+  #hudFrame i{position:absolute;width:38px;height:38px;border:0 solid var(--cA)}
+  #hudFrame i:nth-child(1){top:0;left:0;border-top-width:2px;border-left-width:2px}
+  #hudFrame i:nth-child(2){top:0;right:0;border-top-width:2px;border-right-width:2px}
+  #hudFrame i:nth-child(3){bottom:0;left:0;border-bottom-width:2px;border-left-width:2px}
+  #hudFrame i:nth-child(4){bottom:0;right:0;border-bottom-width:2px;border-right-width:2px}
+
+  .panel-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:4px 8px;background:rgba(0,48,68,.78);border-bottom:1px solid var(--cA);
+    cursor:grab;user-select:none}
+  .panel-bar:active{cursor:grabbing}
+  .panel-bar .bar-title{font-family:'Orbitron',sans-serif;font-size:8.5px;font-weight:700;
+    letter-spacing:.2em;color:#dff9ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .min-btn{width:18px;height:18px;display:grid;place-items:center;flex:0 0 auto;
+    font-family:'Share Tech Mono',monospace;font-size:13px;line-height:1;
+    color:#fff;background:rgba(0,95,125,.45);border:1px solid var(--cA);
+    border-radius:2px;cursor:pointer;transition:.15s}
+  .min-btn:hover{background:rgba(94,242,255,.35);color:#fff;border-color:var(--c)}
+
+  /* AI Voice Assistant Panel */
+  #voicePanel{position:fixed;top:70px;right:18px;width:326px;z-index:35;
+    display:flex;flex-direction:column;border:1px solid var(--cA);
+    background:rgba(0,12,24,.92);backdrop-filter:blur(8px);overflow:hidden;
+    box-shadow:0 0 24px -8px var(--c);
+    clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+  #voicePanel.minimized #voiceBody{display:none}
+  #voiceBody{padding:9px 11px 11px;display:flex;flex-direction:column;gap:7px;-webkit-user-select:text;user-select:text}
+  .robot-stage{position:relative;height:184px;border:1px solid rgba(94,242,255,.55);border-radius:2px;
+    background:radial-gradient(ellipse at 50% 44%,rgba(12,68,124,.58) 0%,rgba(4,24,52,.92) 58%,rgba(1,8,20,.99) 100%);
+    box-shadow:inset 0 0 30px rgba(94,242,255,.22);
+    overflow:hidden;display:grid;place-items:center}
+  .robot-stage::before{content:'';position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(to bottom,rgba(140,245,255,.06) 0 1px,transparent 1px 3px);
+    mix-blend-mode:screen}
+  #robotCv{width:100%;height:100%;display:block;position:relative;z-index:1}
+  .v-mode-row{display:flex;align-items:center;gap:6px}
+  #aiProviderSelect, #voiceSelect{flex:1;min-width:0;height:25px;padding:0 7px;font-family:'Share Tech Mono',monospace;
+    font-size:10px;color:#dff9ff;background:rgba(0,26,38,.9);border:1px solid var(--cA);
+    border-radius:2px;outline:none}
+  #aiProviderSelect:focus, #voiceSelect:focus{border-color:var(--c)}
+  #claudeKeyInput{flex:1.4;min-width:0;height:25px;padding:0 7px;font-family:'Share Tech Mono',monospace;
+    font-size:10px;color:#ffe8a3;background:rgba(28,18,0,.85);border:1px solid rgba(255,200,80,.45);
+    border-radius:2px;outline:none}
+  #claudeKeyInput.hidden{display:none}
+  .v-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .v-state{display:flex;align-items:center;gap:6px;font-size:9.5px;letter-spacing:.12em;color:#bff5ff}
+  .v-led{width:7px;height:7px;border-radius:50%;background:#5ef2ff;opacity:.45;transition:.2s}
+  .v-led.listening{background:#ff79c6;box-shadow:0 0 10px #ff4da6;opacity:1;animation:pulse .9s infinite}
+  .v-led.speaking{background:#ffdc50;box-shadow:0 0 10px #ff9500;opacity:1}
+  .v-controls{display:flex;gap:5px}
+  .vbtn{font-family:'Orbitron',sans-serif;font-size:8.5px;font-weight:700;letter-spacing:.12em;
+    padding:4px 8px;color:var(--c);background:rgba(0,62,86,.55);border:1px solid var(--cA);
+    border-radius:2px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .vbtn:hover{background:rgba(0,125,165,.7);color:#fff}
+  .vbtn.active{background:rgba(255,77,166,.28);border-color:#ff79c6;color:#ffd1ec;box-shadow:0 0 14px -3px #ff4da6}
+  .v-box{border:1px solid var(--cB);background:rgba(0,8,14,.72);padding:6px 8px;border-radius:2px;font-size:10.5px;line-height:1.45}
+  .v-lbl{font-size:7.5px;letter-spacing:.2em;opacity:.55;margin-bottom:2px;text-transform:uppercase}
+  #vTranscript{color:#fff;min-height:16px;word-break:break-word}
+  #vReplyText{color:#8cf7ff;min-height:24px;max-height:84px;overflow-y:auto;word-break:break-word}
+  .v-input-row{display:flex;gap:6px}
+  #vSayInput{flex:1;min-width:0;height:27px;padding:0 8px;font-family:'Share Tech Mono',monospace;
+    font-size:11px;color:#dff9ff;background:rgba(0,24,36,.8);border:1px solid var(--cA);
+    border-radius:2px;outline:none}
+  #vSayInput:focus{border-color:var(--c)}
+
+  /* Merged Skeletal Scan + Gesture Map Panel at Right Bottom */
+  #scanGesturePanel{position:fixed;right:18px;bottom:18px;width:304px;z-index:30;
+    display:flex;flex-direction:column;background:rgba(0,14,24,.90);backdrop-filter:blur(8px);
+    overflow:hidden;border:1px solid rgba(94,242,255,.55);
+    box-shadow:0 0 26px -6px #5ef2ff,inset 0 0 22px -8px #5ef2ff,0 0 0 1px rgba(0,0,0,.6);
+    clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));
+    isolation:isolate}
+  #scanGesturePanel.minimized #scanGestureBody{display:none}
+  #scanGestureBody{display:flex;flex-direction:column;width:100%}
+  #previewBody{position:relative;width:100%;height:178px;background:#000;overflow:hidden;
+    border-bottom:1px solid var(--cA)}
+  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    transform:scaleX(-1);z-index:0;
+    filter:grayscale(.72) brightness(.52) contrast(1.42) saturate(.85)}
+  #previewTint{position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 40%, rgba(94,242,255,.18) 0%, transparent 65%),
+      linear-gradient(180deg, rgba(0,80,120,.32), rgba(0,20,35,.10));
+    mix-blend-mode:screen}
+  #previewCv{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+  #previewHud{position:absolute;inset:0;z-index:3;pointer-events:none;
+    font-family:'Share Tech Mono',monospace}
+  #previewHud .pv-corner{position:absolute;width:14px;height:14px;border:0 solid #5ef2ff;
+    filter:drop-shadow(0 0 4px #5ef2ff)}
+  #previewHud .pv-corner.tl{top:3px;left:3px;border-top-width:1.5px;border-left-width:1.5px}
+  #previewHud .pv-corner.tr{top:3px;right:3px;border-top-width:1.5px;border-right-width:1.5px}
+  #previewHud .pv-corner.bl{bottom:3px;left:3px;border-bottom-width:1.5px;border-left-width:1.5px}
+  #previewHud .pv-corner.br{bottom:3px;right:3px;border-bottom-width:1.5px;border-right-width:1.5px}
+  #previewHud .pv-label{position:absolute;font-size:8px;letter-spacing:.22em;color:#bff5ff;
+    text-shadow:0 0 6px #5ef2ff,0 0 12px #5ef2ff;
+    padding:2px 5px;background:rgba(0,12,20,.35);border-radius:1px;white-space:nowrap}
+  #previewHud .pv-label.top{top:5px;left:50%;transform:translateX(-50%);font-weight:700}
+  #previewHud .pv-label.bottom-left{bottom:5px;left:7px}
+  #previewHud .pv-label.bottom-right{bottom:5px;right:7px}
+  #previewHud .pv-label.top-right{top:5px;right:7px;display:flex;align-items:center;gap:4px}
+  #previewHud .pv-dot{display:inline-block;width:5px;height:5px;border-radius:50%;
+    background:#5ef2ff;box-shadow:0 0 6px #5ef2ff;animation:pvPulse .9s ease-in-out infinite}
+  @keyframes pvPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+  #previewHud .pv-sig{color:#fff}
+  #previewBody::before{content:'';position:absolute;inset:0;z-index:4;pointer-events:none;
+    background:repeating-linear-gradient(to bottom,rgba(94,242,255,.09) 0 1px,transparent 1px 3px);
+    mix-blend-mode:screen}
+  #previewBody::after{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 50%,transparent 45%,
+      rgba(0,15,25,.55) 88%,rgba(0,0,0,.9) 100%);
+    box-shadow:inset 0 0 24px rgba(94,242,255,.28)}
+
+  #gestureMapSection{padding:8px 12px 10px;font-size:9.8px;letter-spacing:.08em;line-height:1.72;
+    background:rgba(0,16,28,.85)}
+  #gestureMapSection .gm-hdr{font-family:'Orbitron',sans-serif;font-size:8px;font-weight:700;
+    letter-spacing:.2em;color:#9ef7ff;opacity:.8;margin-bottom:4px}
+  #gestureMapSection .gm-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+  #gestureMapSection b{color:#fff;font-weight:400}
+  #gestureMapSection .gold{color:#ffdc50;text-shadow:0 0 8px #ff9500}
+  #gestureMapSection .pink{color:#ff79c6;text-shadow:0 0 8px #ff4da6}
+
+  #scan{position:fixed;inset:0;z-index:35;pointer-events:none;opacity:.3;
+    background:repeating-linear-gradient(to bottom,rgba(120,240,255,.07) 0 1px,transparent 1px 3px);
+    mix-blend-mode:overlay}
+  #vig{position:fixed;inset:0;z-index:34;pointer-events:none;
+    box-shadow:inset 0 0 200px 55px rgba(0,0,0,.92)}
+  #boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;
+    background:radial-gradient(ellipse at center,#021018 0%,#000407 76%);
+    transition:opacity .8s ease,visibility .8s}
+  #boot.gone{opacity:0;visibility:hidden}
+  #bootIn{width:min(660px,88vw);text-align:center}
+  #bootIn h1{font-family:'Orbitron',sans-serif;font-size:clamp(26px,5.6vw,50px);font-weight:800;
+    letter-spacing:.4em;text-indent:.4em;color:#fff;
+    text-shadow:0 0 26px var(--c),0 0 70px var(--c);margin-bottom:24px}
+  #bootLog{text-align:left;font-size:12px;line-height:2;opacity:.78;min-height:170px;margin-bottom:24px}
+  #bootLog div{opacity:0;animation:fu .4s forwards}
+  @keyframes fu{to{opacity:1}}
+  #startBtn{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;
+    letter-spacing:.34em;text-indent:.34em;padding:14px 44px;color:var(--c);cursor:pointer;
+    background:rgba(0,40,55,.4);border:1px solid var(--cA);
+    text-shadow:0 0 12px var(--c);box-shadow:0 0 30px -6px var(--cA),inset 0 0 24px -12px var(--c);
+    transition:.25s;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+  #startBtn:hover{background:rgba(0,90,120,.5);box-shadow:0 0 46px -4px var(--c),inset 0 0 30px -8px var(--c)}
+  #startBtn:disabled{opacity:.4;cursor:default}
+  #err{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:120;
+    max-width:74ch;padding:18px 22px;font-size:12px;line-height:1.8;display:none;
+    border:1px solid #ff5b5b;color:#ffb3b3;background:rgba(46,0,0,.9);white-space:pre-wrap}
+  #debugPanel{position:fixed;top:70px;left:18px;z-index:40;min-width:260px;
+    padding:9px 12px;font-size:10.5px;line-height:1.75;letter-spacing:.05em;
+    border:1px solid var(--cA);background:rgba(0,10,18,.88);
+    backdrop-filter:blur(6px);border-radius:2px;font-family:'Share Tech Mono',monospace}
+  #debugPanel .row{display:flex;justify-content:space-between;gap:14px}
+  #debugPanel .row span{opacity:.55}
+  #debugPanel .row b{color:#fff;font-weight:400;max-width:150px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  #debugPanel .bar{height:4px;margin-top:6px;background:var(--cB);overflow:hidden;border-radius:2px;position:relative}
+  #debugPanel .bar i{display:block;height:100%;width:0%;background:var(--c);
+    box-shadow:0 0 10px var(--c);transition:width .06s linear}
+  #debugPanel .bar::after{content:'';position:absolute;top:-2px;bottom:-2px;left:70%;width:2px;
+    background:#ffc94d;box-shadow:0 0 6px #ffc94d}
+  #debugPanel .hint{margin-top:6px;padding-top:6px;border-top:1px dashed var(--cB);
+    font-size:9.5px;opacity:.55;line-height:1.5}
+  #debugPanel .tap-armed{color:#ffc94d !important}
+  #debugPanel .snap-armed{color:#ffdc50 !important}
+  #debugPanel .cool{color:#888 !important}
+  #debugPanel .blocked{color:#ff8a4a !important}
+  #debugPanel .fps{color:#5ef2ff;font-weight:bold}
+  #snapOverlay{position:fixed;inset:0;z-index:55;pointer-events:none;
+    display:grid;place-items:center;opacity:0;visibility:hidden;
+    background:radial-gradient(circle at center,
+      rgba(255,180,0,.22) 0%,rgba(120,60,0,.12) 35%,transparent 70%)}
+  #snapOverlay.active{visibility:visible;animation:snapOverlayFade 3.8s ease-out forwards}
+  @keyframes snapOverlayFade{0%{opacity:0}3%{opacity:1}82%{opacity:1}100%{opacity:0}}
+  .snap-text-wrap{position:relative;text-align:center;
+    font-family:'Orbitron',sans-serif;transform:scale(.3);opacity:0;z-index:2}
+  #snapOverlay.active .snap-text-wrap{animation:snapTextIn 3.8s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes snapTextIn{
+    0%{opacity:0;transform:scale(.25);filter:blur(28px)}
+    8%{opacity:1;transform:scale(1.14);filter:blur(0)}
+    18%{transform:scale(1)}78%{opacity:1;transform:scale(1)}
+    100%{opacity:0;transform:scale(1.22);filter:blur(10px)}}
+  .snap-text{font-size:clamp(22px,5.5vw,72px);font-weight:700;
+    letter-spacing:.32em;text-indent:.32em;color:#ffe8a3;
+    text-shadow:0 0 10px #ffb400,0 0 24px #ff9500,0 0 48px #ff6b00,0 0 90px #ff4500;
+    margin-bottom:6px}
+  .snap-text-big{font-size:clamp(90px,22vw,300px);font-weight:900;
+    letter-spacing:.02em;line-height:.95;
+    background:linear-gradient(180deg,#fff 0%,#ffe8a3 30%,#ffdc50 55%,#ff9500 100%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 14px #ffb400) drop-shadow(0 0 40px #ff6b00) drop-shadow(0 0 80px #ff4500)}
+  .snap-subtitle{font-size:clamp(9px,1.4vw,14px);font-weight:400;
+    letter-spacing:.6em;text-indent:.6em;color:#ffdc50;opacity:0;margin-top:18px;
+    text-shadow:0 0 14px #ff9500,0 0 24px #ff6b00}
+  #snapOverlay.active .snap-subtitle{animation:subFade 3.8s ease-out forwards}
+  @keyframes subFade{0%{opacity:0}18%{opacity:0}28%{opacity:.85}78%{opacity:.85}100%{opacity:0}}
+  .snap-ring{position:absolute;top:50%;left:50%;
+    width:120px;height:120px;border-radius:50%;border:3px solid #ffdc50;
+    transform:translate(-50%,-50%) scale(0);
+    box-shadow:0 0 40px #ffdc50,0 0 80px #ff9500,inset 0 0 40px #ffb400;opacity:0}
+  #snapOverlay.active .snap-ring:nth-child(1){animation:ringExpand 3s ease-out forwards}
+  #snapOverlay.active .snap-ring:nth-child(2){animation:ringExpand 3s ease-out .15s forwards}
+  #snapOverlay.active .snap-ring:nth-child(3){animation:ringExpand 3s ease-out .30s forwards}
+  @keyframes ringExpand{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(0);border-width:24px}
+    8%{opacity:1}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(18);border-width:1px}}
+
+  #loveOverlay{position:fixed;inset:0;z-index:54;pointer-events:none;
+    display:grid;place-items:center;opacity:0;visibility:hidden;
+    background:radial-gradient(circle at center,
+      rgba(255,105,180,.20) 0%,rgba(255,40,140,.08) 42%,transparent 72%)}
+  #loveOverlay.active{visibility:visible;animation:loveOverlayFade 2.6s ease-out forwards}
+  @keyframes loveOverlayFade{0%{opacity:0}4%{opacity:1}72%{opacity:1}100%{opacity:0}}
+  .love-text-wrap{position:relative;text-align:center;
+    font-family:'Orbitron',sans-serif;transform:scale(.4);opacity:0;z-index:2}
+  #loveOverlay.active .love-text-wrap{animation:loveTextIn 2.6s cubic-bezier(.2,.85,.25,1) forwards}
+  @keyframes loveTextIn{
+    0%{opacity:0;transform:scale(.35);filter:blur(18px)}
+    12%{opacity:1;transform:scale(1.1);filter:blur(0)}
+    24%{transform:scale(1)}72%{opacity:1;transform:scale(1)}
+    100%{opacity:0;transform:scale(1.18);filter:blur(8px)}}
+  .love-text{font-size:clamp(34px,7.5vw,96px);font-weight:900;
+    letter-spacing:.22em;text-indent:.22em;color:#ff85d0;
+    text-shadow:0 0 12px #ff4da6,0 0 28px #ff1e8a,0 0 60px #ff0077}
+  .love-sub{font-size:clamp(10px,1.5vw,15px);letter-spacing:.45em;text-indent:.45em;
+    color:#ffc2e6;margin-top:12px;text-shadow:0 0 12px #ff4da6}
+
+  @media(max-width:900px){#goBtn{padding:0 10px;font-size:10px;letter-spacing:.15em}
+    #status{min-width:130px}}
+  @media(max-width:760px){#scanGesturePanel,#debugPanel,#voicePanel{display:none}#brand{display:none}#status{display:none}}
+</style>
+</head>
+<body>
+
+<div id="shell">
+  <header id="toolbar">
+    <div id="brand">C.H.E.S.T.E.R.</div>
+    <button class="tbtn" id="btnBack" title="Back">◀</button>
+    <button class="tbtn" id="btnFwd" title="Forward">▶</button>
+    <button class="tbtn" id="btnReload" title="Reload (Fist + Shake)">⟳</button>
+    <button class="tbtn" id="btnHome" title="Home">⌂</button>
+    <button class="tbtn" id="btnZoomReset" title="Reset zoom">⤢</button>
+    <div id="urlWrap">
+      <input id="url" spellcheck="false" placeholder="Type a URL and press Enter → http://localhost:3000 · /app.html · demo://" />
+      <button id="goBtn" title="Load URL (Enter)">GO ▶</button>
+      <button class="tbtn" id="btnXoTab" title="Open in new tab">⧉</button>
+    </div>
+    <div id="status"><span class="dot"></span><span id="statusTxt">STANDBY</span></div>
+  </header>
+  <main id="stage">
+    <iframe id="appFrame" title="Application"></iframe>
+    <div id="xoBanner">
+      <span>⚠ <b>Cross-origin page:</b> gestures move the cursor, but clicks inside it are blocked by the browser.</span>
+      <button id="xoOpen">OPEN IN NEW TAB</button>
+    </div>
+    <div id="launcher">
+      <h2>SELECT APPLICATION</h2>
+      <div id="customUrl">
+        <input id="launcherUrl" spellcheck="false" placeholder="Paste any URL — https://… · http://localhost:3000 · /path/app.html" />
+        <button id="launcherGo">LOAD ▶</button>
+      </div>
+      <div id="grid"></div>
+    </div>
+    <div id="hudFrame"><i></i><i></i><i></i><i></i></div>
+    <canvas id="fx"></canvas>
+  </main>
+</div>
+
+<div id="voicePanel">
+  <div class="panel-bar" data-drag-panel="#voicePanel">
+    <span class="bar-title">C.H.E.S.T.E.R. · BIOMETRIC FACE AI</span>
+    <button type="button" class="min-btn" id="btnMinVoice" title="Minimize voice panel">−</button>
+  </div>
+  <div id="voiceBody">
+    <div class="robot-stage">
+      <canvas id="robotCv" width="304" height="184"></canvas>
+    </div>
+    <div class="v-mode-row">
+      <select id="aiProviderSelect" title="Choose AI backend">
+        <option value="chester">CHESTER AI (chesterai.json)</option>
+        <option value="claude">CLAUDE AI (API KEY)</option>
+      </select>
+      <select id="voiceSelect" title="Choose voice sound">
+        <option value="preset:chester">VOICE: CHESTER (CALM)</option>
+        <option value="preset:deep">VOICE: DEEP COMMANDER</option>
+        <option value="preset:crisp">VOICE: CRISP AI</option>
+        <option value="preset:warm">VOICE: WARM ASSISTANT</option>
+      </select>
+      <input id="claudeKeyInput" class="hidden" type="password" placeholder="sk-ant-api03-..." title="Claude API Key" />
+    </div>
+    <div class="v-top">
+      <div class="v-state">
+        <span class="v-led" id="vLed"></span>
+        <span id="vStatus">IDLE</span>
+      </div>
+      <div class="v-controls">
+        <button type="button" class="vbtn" id="btnMic">🎤 LISTEN</button>
+        <button type="button" class="vbtn" id="btnStopVoice" title="Stop speaking">🔇</button>
+      </div>
+    </div>
+    <div class="v-box">
+      <div class="v-lbl">VOICE TO TEXT (YOU)</div>
+      <div id="vTranscript">Say something or click LISTEN...</div>
+    </div>
+    <div class="v-box">
+      <div class="v-lbl">ROBOT REPLY</div>
+      <div id="vReplyText">Online and tracking your movement, sir.</div>
+    </div>
+    <div class="v-input-row">
+      <input id="vSayInput" type="text" placeholder="Type or speak a question..." />
+      <button type="button" class="vbtn" id="btnSendVoice">ASK</button>
+    </div>
+  </div>
+</div>
+
+<div id="debugPanel" style="visibility: collapse;">
+  <div class="row"><span>FPS</span><b id="debugFps" class="fps">--</b></div>
+  <div class="row"><span>FINGER</span><b id="debugFinger">--</b></div>
+  <div class="row"><span>BASELINE</span><b id="debugBaseline">--</b></div>
+  <div class="row"><span>DIP TARGET</span><b id="debugTapZone">--</b></div>
+  <div class="row"><span>TAP / 3S</span><b id="debugTap">--</b></div>
+  <div class="row"><span>SNAP</span><b id="debugSnap">--</b></div>
+  <div class="row"><span>RELOAD</span><b id="debugReload">--</b></div>
+  <div class="row"><span>TARGET</span><b id="debugTargetTxt">--</b></div>
+  <div class="bar"><i id="debugBarFill"></i></div>
+  <div class="hint">Point + tap OR point & wait 3s (high shake tolerance) = click · Pinch + move = drag / move HUD · 2 thumbs + 2 index touch = I Love You · 2 fingers + middle-thumb snap = 3000 · Fist + shake = reload</div>
+</div>
+
+<!-- Merged Skeletal Scan + Gesture Map Panel at Right Bottom -->
+<div id="scanGesturePanel">
+  <div class="panel-bar" data-drag-panel="#scanGesturePanel">
+    <span class="bar-title">SKELETAL SCAN · CT II &amp; GESTURE MAP</span>
+    <button type="button" class="min-btn" id="btnMinScanGesture" title="Minimize panel">−</button>
+  </div>
+  <div id="scanGestureBody">
+    <div id="previewBody">
+      <video id="cam" autoplay playsinline muted></video>
+      <div id="previewTint"></div>
+      <canvas id="previewCv"></canvas>
+      <div id="previewHud">
+        <div class="pv-corner tl"></div>
+        <div class="pv-corner tr"></div>
+        <div class="pv-corner bl"></div>
+        <div class="pv-corner br"></div>
+        <div class="pv-label top">SKELETAL SCAN · CT II</div>
+        <div class="pv-label top-right"><span class="pv-dot"></span>LIVE</div>
+        <div class="pv-label bottom-left">SIG <span class="pv-sig" id="pvSig">--</span></div>
+        <div class="pv-label bottom-right">FR <span class="pv-sig" id="pvFrame">0000</span></div>
+      </div>
+    </div>
+    <div id="gestureMapSection">
+      <div class="gm-hdr">GESTURE MAP</div>
+      <div class="gm-grid">
+        <div><b>☝+👇/3S</b> tap or 3s hold</div>
+        <div><b>☝ POINT</b> move cursor</div>
+        <div><b>🤏 PINCH</b> drag/drop</div>
+        <div><b>🤏🤏 BOTH</b> zoom page</div>
+        <div><b>✌+MOVE</b> scroll U/D/L/R</div>
+        <div><b>✊+〰 SHAKE</b> reload</div>
+        <div><b class="pink">🫶 HEART</b> <span class="pink">I love you</span></div>
+        <div><b class="gold">✌+👌 SNAP</b> <span class="gold">3000</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="vig"></div>
+<div id="scan"></div>
+
+<div id="loveOverlay">
+  <div class="love-text-wrap">
+    <div class="love-text">I LOVE YOU</div>
+    <div class="love-sub">♥ HEART BALLOONS ♥</div>
+  </div>
+</div>
+
+<div id="snapOverlay">
+  <div class="snap-ring"></div>
+  <div class="snap-ring"></div>
+  <div class="snap-ring"></div>
+  <div class="snap-text-wrap">
+    <div class="snap-text">I LOVE YOU</div>
+    <div class="snap-text-big">3000</div>
+    <div class="snap-subtitle">TONY STARK</div>
+  </div>
+</div>
+
+<div id="boot">
+  <div id="bootIn">
+    <h1>C.H.E.S.T.E.R.</h1>
+    <div id="bootLog"></div>
+    <button id="startBtn">INITIALIZE</button>
+  </div>
+</div>
+
+<div id="err"></div>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker, PoseLandmarker }
+  from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const $ = s => document.querySelector(s);
+function clamp(v,a,b){ if(!Number.isFinite(v)) return a; return v<a?a:v>b?b:v; }
+function lerp(a,b,t){ if(!Number.isFinite(a)||!Number.isFinite(b)) return Number.isFinite(a)?a:0; return a+(b-a)*t; }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+const stage      = $('#stage');
+const frame      = $('#appFrame');
+const fx         = $('#fx');
+const fxc        = fx.getContext('2d', { alpha: true, desynchronized: true });
+const video      = $('#cam');
+const pvCv       = $('#previewCv');
+const pvCtx      = pvCv.getContext('2d', { alpha: true, desynchronized: true });
+const robotCv    = $('#robotCv');
+const robotCtx   = robotCv ? robotCv.getContext('2d') : null;
+const launcher   = $('#launcher');
+const gridEl     = $('#grid');
+const urlIn      = $('#url');
+const goBtn      = $('#goBtn');
+const launcherIn = $('#launcherUrl');
+const launcherGo = $('#launcherGo');
+const statusTxt  = $('#statusTxt');
+const xoBanner   = $('#xoBanner');
+const xoOpenBtn  = $('#xoOpen');
+const snapOverlay = $('#snapOverlay');
+const loveOverlay = $('#loveOverlay');
+
+const debugFps       = $('#debugFps');
+const debugFinger    = $('#debugFinger');
+const debugBaseline  = $('#debugBaseline');
+const debugTapZone   = $('#debugTapZone');
+const debugTap       = $('#debugTap');
+const debugSnap      = $('#debugSnap');
+const debugReload    = $('#debugReload');
+const debugTargetTxt = $('#debugTargetTxt');
+const debugBarFill   = $('#debugBarFill');
+const pvSigEl        = $('#pvSig');
+const pvFrameEl      = $('#pvFrame');
+
+const aiProviderSelect = $('#aiProviderSelect');
+const voiceSelect      = $('#voiceSelect');
+const claudeKeyInput   = $('#claudeKeyInput');
+const vLed           = $('#vLed');
+const vStatus        = $('#vStatus');
+const vTranscript    = $('#vTranscript');
+const vReplyText     = $('#vReplyText');
+const btnMic         = $('#btnMic');
+const btnStopVoice   = $('#btnStopVoice');
+const vSayInput      = $('#vSayInput');
+const btnSendVoice   = $('#btnSendVoice');
+
+let _sr = null, _fr = null, _pr = null;
+function refreshRects(){
+  _sr = stage.getBoundingClientRect();
+  _fr = frame.getBoundingClientRect();
+  _pr = pvCv.getBoundingClientRect();
+}
+function patchArc(ctx){
+  const orig = ctx.arc.bind(ctx);
+  ctx.arc = function(x, y, r, s, e, ccw){
+    if (!Number.isFinite(x)) x = 0;
+    if (!Number.isFinite(y)) y = 0;
+    if (!Number.isFinite(r) || r < 0) r = 0.01;
+    return orig(x, y, r, s, e, ccw);
+  };
+}
+patchArc(fxc);
+patchArc(pvCtx);
+if (robotCtx) patchArc(robotCtx);
+
+/* Top bar drag + minimize setup for Voice AI & Merged Skeletal Scan + Gesture Map Panel */
+function setupPanelControls(){
+  const toggles = [
+    { btn: '#btnMinVoice', panel: '#voicePanel', expandTitle: 'Expand voice panel', minTitle: 'Minimize voice panel', onExpand: null },
+    { btn: '#btnMinScanGesture', panel: '#scanGesturePanel', expandTitle: 'Expand panel', minTitle: 'Minimize panel', onExpand: () => requestAnimationFrame(resizeAll) }
+  ];
+
+  toggles.forEach(({ btn, panel, expandTitle, minTitle, onExpand }) => {
+    const b = $(btn), p = $(panel);
+    if (!b || !p) return;
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      const isMin = p.classList.toggle('minimized');
+      b.textContent = isMin ? '+' : '−';
+      b.title = isMin ? expandTitle : minTitle;
+      if (!isMin && onExpand) onExpand();
+    });
+  });
+
+  let mouseDragEl = null, mouseOffX = 0, mouseOffY = 0;
+  document.querySelectorAll('.panel-bar[data-drag-panel]').forEach(bar => {
+    bar.addEventListener('mousedown', e => {
+      if (e.target && e.target.closest('.min-btn')) return;
+      const target = $(bar.getAttribute('data-drag-panel'));
+      if (!target) return;
+      const b = target.getBoundingClientRect();
+      mouseDragEl = target;
+      mouseOffX = e.clientX - b.left;
+      mouseOffY = e.clientY - b.top;
+      target.style.left = b.left + 'px';
+      target.style.top = b.top + 'px';
+      target.style.right = 'auto';
+      target.style.bottom = 'auto';
+      e.preventDefault();
+    });
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!mouseDragEl) return;
+    const x = clamp(e.clientX - mouseOffX, 0, Math.max(0, window.innerWidth - mouseDragEl.offsetWidth));
+    const y = clamp(e.clientY - mouseOffY, 0, Math.max(0, window.innerHeight - mouseDragEl.offsetHeight));
+    mouseDragEl.style.left = x + 'px';
+    mouseDragEl.style.top = y + 'px';
+  });
+
+  window.addEventListener('mouseup', () => {
+    mouseDragEl = null;
+  });
+}
+setupPanelControls();
+
+/* ══════════════════════════════════════════════════════════════
+   CHESTERAI.JSON + CLAUDE AI + VOICE SELECTOR + 3D HEAD + STT/TTS
+   ══════════════════════════════════════════════════════════════ */
+const DEFAULT_CHESTER_KB = {
+  entries: [],
+  fallback: "Sorry, I didn't understand that, sir."
+};
+let chesterKnowledge = DEFAULT_CHESTER_KB;
+
+async function loadChesterJson(){
+  try {
+    const res = await fetch('./chesterai.json', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && Array.isArray(data.entries)){
+      chesterKnowledge = {
+        entries: data.entries,
+        fallback: typeof data.fallback === 'string' && data.fallback.trim()
+          ? data.fallback.trim()
+          : DEFAULT_CHESTER_KB.fallback
+      };
+    }
+  } catch(e){
+    chesterKnowledge = DEFAULT_CHESTER_KB;
+  }
+}
+loadChesterJson();
+
+aiProviderSelect.addEventListener('change', () => {
+  const isClaude = aiProviderSelect.value === 'claude';
+  claudeKeyInput.classList.toggle('hidden', !isClaude);
+  vReplyText.textContent = isClaude
+    ? 'Claude AI mode selected. Enter your Claude API key above.'
+    : 'Chester AI mode selected using chesterai.json.';
+});
+
+const VOICE_PRESETS = {
+  'preset:chester': { label: 'CHESTER (CALM)',   rate: 1.02, pitch: 0.85, filter: /en-GB|daniel|arthur|uk/i },
+  'preset:deep':    { label: 'DEEP COMMANDER',   rate: 0.94, pitch: 0.62, filter: /en/i },
+  'preset:crisp':   { label: 'CRISP AI',         rate: 1.12, pitch: 1.08, filter: /en-US|samantha|alex|aria/i },
+  'preset:warm':    { label: 'WARM ASSISTANT',   rate: 1.00, pitch: 1.16, filter: /en/i }
+};
+
+let availableSystemVoices = [];
+
+function populateVoiceDropdown(){
+  if (!voiceSelect || !('speechSynthesis' in window)) return;
+  const voices = speechSynthesis.getVoices() || [];
+  availableSystemVoices = voices;
+
+  const prevVal = voiceSelect.value;
+  voiceSelect.innerHTML = '';
+
+  for (const [key, cfg] of Object.entries(VOICE_PRESETS)){
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = `VOICE: ${cfg.label}`;
+    voiceSelect.appendChild(opt);
+  }
+
+  voices.forEach((v, idx) => {
+    const opt = document.createElement('option');
+    opt.value = `sys:${idx}`;
+    opt.textContent = `${v.name} (${v.lang})`;
+    voiceSelect.appendChild(opt);
+  });
+
+  if (prevVal && Array.from(voiceSelect.options).some(o => o.value === prevVal)){
+    voiceSelect.value = prevVal;
+  }
+}
+
+if ('speechSynthesis' in window){
+  populateVoiceDropdown();
+  speechSynthesis.onvoiceschanged = populateVoiceDropdown;
+}
+
+function getSelectedVoiceConfig(){
+  const val = voiceSelect ? voiceSelect.value : 'preset:chester';
+  if (val && val.startsWith('sys:')){
+    const idx = parseInt(val.slice(4), 10);
+    const chosen = availableSystemVoices[idx] || null;
+    return { voice: chosen, rate: 1.02, pitch: 0.95 };
+  }
+  const preset = VOICE_PRESETS[val] || VOICE_PRESETS['preset:chester'];
+  const matched = availableSystemVoices.find(v => preset.filter.test(`${v.name} ${v.lang}`))
+    || availableSystemVoices.find(v => /^en/i.test(v.lang))
+    || availableSystemVoices[0]
+    || null;
+  return { voice: matched, rate: preset.rate, pitch: preset.pitch };
+}
+
+voiceSelect.addEventListener('change', () => {
+  initAudio();
+  const label = voiceSelect.options[voiceSelect.selectedIndex]?.textContent || 'Voice updated';
+  speakAndShow(`${label} selected, sir.`);
+});
+
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let recognition = null;
+let isListening = false;
+let manualStop = false;
+let isSpeakingNow = false;
+let speechFallbackTimer = null;
+
+function setVoiceUiState(mode){
+  vLed.classList.remove('listening', 'speaking');
+  if (mode === 'listening'){
+    isSpeakingNow = false;
+    vLed.classList.add('listening');
+    vStatus.textContent = 'LISTENING...';
+    btnMic.classList.add('active');
+    btnMic.textContent = '⏹ STOP';
+  } else if (mode === 'speaking'){
+    isSpeakingNow = true;
+    vLed.classList.add('speaking');
+    vStatus.textContent = 'SPEAKING';
+    btnMic.classList.remove('active');
+    btnMic.textContent = isListening ? '⏹ STOP' : '🎤 LISTEN';
+  } else {
+    isSpeakingNow = false;
+    vStatus.textContent = isListening ? 'STANDBY MIC' : 'IDLE';
+    btnMic.classList.remove('active');
+    btnMic.textContent = '🎤 LISTEN';
+  }
+}
+
+function driveSpeechMouthAnimation(text){
+  clearTimeout(speechFallbackTimer);
+  const words = Math.max(1, String(text || '').trim().split(/\s+/).length);
+  const approxMs = clamp(words * 240, 1200, 7500);
+  setVoiceUiState('speaking');
+  speechFallbackTimer = setTimeout(() => {
+    setVoiceUiState(isListening ? 'listening' : 'idle');
+  }, approxMs);
+}
+
+function speakAndShow(text){
+  const clean = String(text || '').trim();
+  if (!clean) return;
+  vReplyText.textContent = clean;
+  driveSpeechMouthAnimation(clean);
+
+  if ('speechSynthesis' in window){
+    try {
+      if (!availableSystemVoices.length) populateVoiceDropdown();
+      const cfg = getSelectedVoiceConfig();
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(clean);
+      u.rate = cfg.rate;
+      u.pitch = cfg.pitch;
+      u.volume = 0.92;
+      if (cfg.voice) u.voice = cfg.voice;
+      u.onstart = () => {
+        clearTimeout(speechFallbackTimer);
+        setVoiceUiState('speaking');
+      };
+      u.onend = () => {
+        clearTimeout(speechFallbackTimer);
+        setVoiceUiState(isListening ? 'listening' : 'idle');
+      };
+      u.onerror = () => {
+        clearTimeout(speechFallbackTimer);
+        setVoiceUiState(isListening ? 'listening' : 'idle');
+      };
+      speechSynthesis.speak(u);
+    } catch(e){}
+  }
+}
+
+function runChesterAction(action){
+  if (!action) return;
+  if (action === 'reload') reload();
+  else if (action === 'resetZoom') resetZoom();
+  else if (action === 'goHome') goHome();
+  else if (action === 'snap') triggerSnap();
+  else if (action === 'heart') triggerHeartLove(state.hands, performance.now());
+}
+
+function matchChesterAi(heard){
+  const q = heard.toLowerCase().trim();
+  if (!q) return "I didn't catch that, sir.";
+  for (const item of chesterKnowledge.entries){
+    const qs = Array.isArray(item.questions) ? item.questions : [];
+    const hit = qs.some(pat => {
+      const p = String(pat || '').toLowerCase().trim();
+      if (!p) return false;
+      return q === p || q.includes(p);
+    });
+    if (hit){
+      if (item.action) runChesterAction(item.action);
+      return item.reply || 'Done, sir.';
+    }
+  }
+  return chesterKnowledge.fallback;
+}
+
+async function askClaudeAi(heard){
+  const apiKey = claudeKeyInput.value.trim();
+  if (!apiKey){
+    return 'Please enter your Claude AI API key first, sir.';
+  }
+  vReplyText.textContent = 'Thinking with Claude AI...';
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 180,
+        system: 'You are C.H.E.S.T.E.R., a concise, helpful AI assistant inside a gesture-controlled web navigator. Keep replies clear and suitable to be spoken aloud.',
+        messages: [{ role: 'user', content: heard }]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok){
+      return (data && data.error && data.error.message)
+        ? `Claude AI error: ${data.error.message}`
+        : `Claude AI request failed (${res.status}).`;
+    }
+    const textPart = Array.isArray(data.content)
+      ? data.content.map(c => c.text || '').join(' ').trim()
+      : '';
+    return textPart || 'No response received from Claude AI.';
+  } catch(e){
+    return 'Unable to reach Claude AI from the browser. Check your API key or network.';
+  }
+}
+
+async function handleUserUtterance(text){
+  const clean = String(text || '').trim();
+  if (!clean) return;
+  vTranscript.textContent = clean;
+  if (aiProviderSelect.value === 'claude'){
+    const claudeReply = await askClaudeAi(clean);
+    speakAndShow(claudeReply);
+  } else {
+    const chesterReply = matchChesterAi(clean);
+    speakAndShow(chesterReply);
+  }
+}
+
+function initSpeechRecognition(){
+  if (!SpeechRec){
+    vStatus.textContent = 'NO STT API';
+    vReplyText.textContent = 'Speech recognition is not supported in this browser. Type below to chat.';
+    return;
+  }
+  recognition = new SpeechRec();
+  recognition.lang = 'en-US';
+  recognition.interimResults = true;
+  recognition.continuous = true;
+
+  recognition.onstart = () => {
+    isListening = true;
+    setVoiceUiState('listening');
+  };
+
+  recognition.onresult = event => {
+    let interim = '';
+    let finalChunk = '';
+    for (let i = event.resultIndex; i < event.results.length; i++){
+      const r = event.results[i];
+      const txt = r[0] && r[0].transcript ? r[0].transcript : '';
+      if (r.isFinal) finalChunk += txt;
+      else interim += txt;
+    }
+    if (interim) vTranscript.textContent = interim;
+    if (finalChunk && finalChunk.trim()){
+      handleUserUtterance(finalChunk.trim());
+    }
+  };
+
+  recognition.onerror = err => {
+    if (err && err.error === 'not-allowed'){
+      isListening = false;
+      setVoiceUiState('idle');
+      vReplyText.textContent = 'Microphone access was blocked. Please allow microphone permission.';
+    }
+  };
+
+  recognition.onend = () => {
+    if (isListening && !manualStop){
+      try { recognition.start(); } catch(e){ isListening = false; setVoiceUiState('idle'); }
+    } else {
+      isListening = false;
+      setVoiceUiState('idle');
+    }
+  };
+}
+initSpeechRecognition();
+
+btnMic.addEventListener('click', () => {
+  initAudio();
+  if (!recognition){
+    handleUserUtterance(vSayInput.value || 'Hello Chester');
+    return;
+  }
+  if (isListening){
+    manualStop = true;
+    isListening = false;
+    try { recognition.stop(); } catch(e){}
+    setVoiceUiState('idle');
+  } else {
+    manualStop = false;
+    vTranscript.textContent = 'Listening...';
+    try {
+      recognition.start();
+      isListening = true;
+      setVoiceUiState('listening');
+    } catch(e){
+      setVoiceUiState('idle');
+    }
+  }
+});
+
+btnStopVoice.addEventListener('click', () => {
+  clearTimeout(speechFallbackTimer);
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  setVoiceUiState(isListening ? 'listening' : 'idle');
+});
+
+function submitTypedVoicePrompt(){
+  const val = vSayInput.value.trim();
+  if (!val) return;
+  initAudio();
+  vSayInput.value = '';
+  handleUserUtterance(val);
+}
+btnSendVoice.addEventListener('click', submitTypedVoicePrompt);
+vSayInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); submitTypedVoicePrompt(); }
+});
+
+if (robotCv){
+  robotCv.style.cursor = 'pointer';
+  robotCv.addEventListener('click', () => {
+    initAudio();
+    speakAndShow(isSpeakingNow ? 'Standing by, sir.' : 'Systems online and tracking your movement, sir.');
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PROPORTIONAL 3D HUMAN HEAD, PROPER EARS, ANIMATED SPEECH MOUTH
+   & INTERACTIVE MOVEMENT / SPEAKING RESPONSE
+   ══════════════════════════════════════════════════════════════ */
+let lookTargetX = 0, lookTargetY = 0;
+let headSmoothX = 0, headSmoothY = 0;
+let eyeSmoothX = 0, eyeSmoothY = 0;
+let moveEnergy = 0;
+let prevLookX = 0, prevLookY = 0;
+
+function updateRobotLookFromCamera(poseRes, handRes){
+  let nx = lookTargetX, ny = lookTargetY;
+  let found = false;
+
+  if (poseRes && poseRes.landmarks && poseRes.landmarks.length){
+    const nose = poseRes.landmarks[0][0];
+    if (nose && nose.visibility > 0.4){
+      nx = clamp((1 - nose.x) * 2 - 1, -1, 1);
+      ny = clamp(nose.y * 2 - 1, -1, 1);
+      found = true;
+    }
+  }
+  if (!found && handRes && handRes.landmarks && handRes.landmarks.length){
+    const palm = handRes.landmarks[0][9];
+    if (palm){
+      nx = clamp(((1 - palm.x) * 2 - 1) * 0.9, -1, 1);
+      ny = clamp((palm.y * 2 - 1) * 0.9, -1, 1);
+      found = true;
+    }
+  }
+  if (!found && state.hand && _sr && _sr.width > 10 && _sr.height > 10){
+    nx = clamp((state.cx / _sr.width) * 2 - 1, -1, 1);
+    ny = clamp((state.cy / _sr.height) * 2 - 1, -1, 1);
+    found = true;
+  }
+
+  if (found){
+    const delta = Math.hypot(nx - prevLookX, ny - prevLookY);
+    moveEnergy = clamp(moveEnergy + delta * 1.8, 0, 1);
+    prevLookX = nx;
+    prevLookY = ny;
+    lookTargetX = nx;
+    lookTargetY = ny;
+  } else {
+    moveEnergy *= 0.92;
+  }
+}
+
+function hash2D(a, b){
+  const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+function evalHumanHeadPoint(u, v, mouthOpen){
+  const theta = u * Math.PI;
+  const sinT = Math.sin(theta);
+  const cosT = Math.cos(theta);
+  const absSin = Math.abs(sinT);
+
+  let x, y = v, z;
+
+  if (v >= -0.50){
+    const t = clamp((v + 0.50) / 1.52, 0, 1);
+    const topDome = Math.sqrt(Math.max(0.025, 1 - Math.pow(Math.max(0, (t - 0.56) / 0.44), 2.12)));
+    const lowerJaw = 0.43 + 0.57 * Math.pow(Math.sin(clamp(t / 0.67, 0, 1) * Math.PI * 0.5), 0.78);
+
+    const cheekSwell = 0.042 * Math.exp(-Math.pow((v + 0.08) / 0.13, 2)) * absSin;
+    const templePinch = -0.032 * Math.exp(-Math.pow((v - 0.22) / 0.11, 2)) * absSin;
+    const jawTaper = -0.052 * Math.exp(-Math.pow((v + 0.33) / 0.11, 2)) * Math.pow(absSin, 1.8);
+
+    const rx = 0.68 * topDome * lowerJaw + cheekSwell + templePinch + jawTaper;
+    const rz = 0.80 * topDome * lowerJaw;
+
+    x = sinT * rx;
+    z = cosT * rz;
+
+    if (cosT > 0.0){
+      const frontW = Math.pow(cosT, 1.25);
+
+      const glabella = Math.exp(-Math.pow(x / 0.10, 2)) * Math.exp(-Math.pow((v - 0.13) / 0.055, 2));
+      const browRidge = Math.exp(-Math.pow((v - (0.145 + 0.018 * absSin)) / 0.048, 2)) * (0.45 + 0.55 * absSin);
+
+      const zAbs = Math.abs(x);
+      const zygomatic = Math.exp(-Math.pow((zAbs - 0.32) / 0.125, 2)) * Math.exp(-Math.pow((v + 0.06) / 0.11, 2));
+      const nasolabial = Math.exp(-Math.pow((zAbs - (0.105 + Math.max(0, -0.14 - v) * 0.4)) / 0.03, 2))
+        * Math.exp(-Math.pow((v + 0.21) / 0.10, 2));
+
+      const chinPad = Math.exp(-Math.pow(x / 0.16, 2)) * Math.exp(-Math.pow((v + 0.44) / 0.06, 2));
+
+      const eyeLX = (x - 0.23) / 0.10;
+      const eyeRX = (x + 0.23) / 0.10;
+      const eyeY  = (v - 0.065) / 0.055;
+      const socket = Math.exp(-(eyeLX * eyeLX + eyeY * eyeY) * 2.4) + Math.exp(-(eyeRX * eyeRX + eyeY * eyeY) * 2.4);
+
+      const bridgeW = 0.045 + 0.02 * clamp((0.08 - v) * 4, 0, 1);
+      const bridge = Math.exp(-Math.pow(x / bridgeW, 2))
+        * ((v <= 0.09 && v >= -0.12) ? Math.sin(clamp((0.09 - v) / 0.21, 0, 1) * Math.PI) : 0);
+      const tip = Math.exp(-Math.pow(x / 0.052, 2)) * Math.exp(-Math.pow((v + 0.085) / 0.045, 2));
+      const ala = (Math.exp(-Math.pow((x - 0.074) / 0.034, 2)) + Math.exp(-Math.pow((x + 0.074) / 0.034, 2)))
+        * Math.exp(-Math.pow((v + 0.105) / 0.03, 2));
+
+      z += (
+        glabella * 0.05 +
+        browRidge * 0.055 +
+        zygomatic * 0.08 +
+        chinPad * 0.065 +
+        bridge * 0.11 +
+        tip * 0.09 +
+        ala * 0.06 -
+        socket * 0.10 -
+        nasolabial * 0.022
+      ) * frontW;
+
+      const mx = Math.abs(x) / 0.15;
+      const my = (v + 0.275) / (0.042 + mouthOpen * 0.052);
+      const mEnv = Math.exp(-(mx * mx * 1.4 + my * my * 2.1));
+      if (mEnv > 0.05){
+        const part = mouthOpen * 0.052 * (1 - mx * mx * 0.55);
+        y += (v >= -0.275 ? 1 : -1.25) * mEnv * part;
+        z -= mEnv * mouthOpen * 0.035;
+      }
+      if (v < -0.24 && mouthOpen > 0.02){
+        const jawDropW = clamp((-0.24 - v) / 0.26, 0, 1);
+        y -= mouthOpen * jawDropW * 0.022 * (1 - absSin * 0.5);
+      }
+    }
+  } else {
+    const nt = clamp((-0.50 - v) / 0.68, 0, 1);
+    const neckR = 0.325 * (1 + 0.44 * Math.pow(nt, 2.3));
+    const neckZ = 0.355 * (1 + 0.44 * Math.pow(nt, 2.3));
+    x = sinT * neckR;
+    z = cosT * neckZ;
+  }
+
+  return { x, y, z };
+}
+
+function buildRealisticHeadModel(mouthOpen, eyeGazeX, eyeGazeY, browExpress){
+  const surfaceDots = [];
+  const meshLines = [];
+  const featurePts = [];
+
+  const rows = 62;
+  const cols = 84;
+  const grid = [];
+
+  for (let r = 0; r <= rows; r++){
+    const v = -1.18 + (r / rows) * 2.20;
+    const isMajorContour = (r % 4 === 0);
+    const row = [];
+
+    for (let c = 0; c < cols; c++){
+      const u = (c / cols) * 2 - 1;
+      const p = evalHumanHeadPoint(u, v, mouthOpen);
+
+      const h1 = hash2D(r, c);
+      const h2 = hash2D(r + 17.3, c + 41.9);
+      const jx = (h1 - 0.5) * 0.006;
+      const jy = (h2 - 0.5) * 0.006;
+      const isWarmNode = h1 > 0.955;
+
+      const node = {
+        x: p.x + (isMajorContour ? 0 : jx),
+        y: p.y + (isMajorContour ? 0 : jy),
+        z: p.z,
+        warm: isWarmNode,
+        contour: isMajorContour
+      };
+      row.push(node);
+      surfaceDots.push(node);
+    }
+    grid.push(row);
+  }
+
+  for (let r = 0; r < grid.length; r++){
+    const isContour = (r % 4 === 0);
+    for (let c = 0; c < cols; c++){
+      const a = grid[r][c];
+      const b = grid[r][(c + 1) % cols];
+      if (isContour || hash2D(r * 5 + 2, c * 3 + 7) > 0.64){
+        meshLines.push([a, b, a.warm || b.warm, isContour ? 0.20 : 0.09]);
+      }
+      if (r < grid.length - 1 && (c % 2 === 0 || isContour)){
+        const d = grid[r + 1][c];
+        if (hash2D(r * 11 + 3, c * 7 + 1) > 0.48){
+          meshLines.push([a, d, a.warm || d.warm, 0.10]);
+        }
+      }
+    }
+  }
+
+  for (const side of [-1, 1]){
+    const ex = side * 0.23;
+    const ey = 0.065;
+    const ez = 0.705;
+
+    const browLift = browExpress * 0.016;
+    for (let i = 0; i <= 20; i++){
+      const t = i / 20;
+      const bx = side * (0.105 + t * 0.225);
+      const by = 0.155 + browLift + Math.sin(t * Math.PI * 0.85) * 0.028 - t * 0.016;
+      const bz = 0.738 - Math.pow(t, 1.5) * 0.04;
+      featurePts.push({ x: bx, y: by - 0.008, z: bz, kind: 'brow', warm: t > 0.84 });
+      featurePts.push({ x: bx, y: by + 0.008, z: bz, kind: 'brow', warm: false });
+    }
+
+    const lidSteps = 28;
+    for (let i = 0; i <= lidSteps; i++){
+      const s = i / lidSteps;
+      const ang = s * Math.PI;
+      const lx = ex - side * Math.cos(ang) * 0.094;
+      const upperArch = Math.pow(Math.sin(ang), 0.92) * (1 + 0.1 * Math.sin(s * Math.PI * 1.3));
+      const lowerArch = Math.sin(ang) * 0.78;
+      const uy = ey + upperArch * 0.042;
+      const ly = ey - lowerArch * 0.032;
+      const lz = ez + Math.sin(ang) * 0.022 - Math.pow(Math.cos(ang), 2) * 0.024;
+
+      featurePts.push({ x: lx, y: uy, z: lz + 0.004, kind: 'upperLid', warm: i === lidSteps });
+      featurePts.push({ x: lx, y: ly, z: lz + 0.002, kind: 'lowerLid', warm: false });
+
+      if (i > 2 && i < lidSteps - 2 && i % 3 === 0){
+        featurePts.push({ x: lx - side * 0.003, y: uy + 0.01, z: lz + 0.006, kind: 'lash', warm: false });
+      }
+    }
+
+    const gx = clamp(eyeGazeX * 0.024, -0.024, 0.024);
+    const gy = clamp(-eyeGazeY * 0.016, -0.016, 0.016);
+    const ix = ex + gx;
+    const iy = ey + gy;
+    const iz = ez + 0.014;
+
+    for (let k = 0; k < 26; k++){
+      const a = (k / 26) * Math.PI * 2;
+      featurePts.push({ x: ix + Math.cos(a) * 0.033, y: iy + Math.sin(a) * 0.033, z: iz + 0.006, kind: 'irisOuter', warm: k % 9 === 0 });
+      featurePts.push({ x: ix + Math.cos(a) * 0.022, y: iy + Math.sin(a) * 0.022, z: iz + 0.008, kind: 'irisInner', warm: false });
+    }
+    featurePts.push({ x: ix, y: iy, z: iz + 0.013, kind: 'pupil', warm: false });
+    featurePts.push({ x: ix - side * 0.011, y: iy + 0.011, z: iz + 0.018, kind: 'glintMain', warm: false });
+    featurePts.push({ x: ix + side * 0.008, y: iy - 0.008, z: iz + 0.017, kind: 'glintWarm', warm: true });
+  }
+
+  for (let i = 0; i <= 18; i++){
+    const t = i / 18;
+    const ny = 0.085 - t * 0.175;
+    const nz = 0.735 + Math.pow(t, 1.15) * 0.12 + Math.sin(t * Math.PI) * 0.016;
+    const hw = 0.018 + t * 0.042;
+    featurePts.push({ x: 0, y: ny, z: nz + 0.011, kind: 'noseCrest', warm: i === 18 });
+    featurePts.push({ x: -hw, y: ny, z: nz, kind: 'noseWall', warm: false });
+    featurePts.push({ x: hw, y: ny, z: nz, kind: 'noseWall', warm: false });
+  }
+  for (const side of [-1, 1]){
+    for (let k = 0; k <= 10; k++){
+      const a = (k / 10) * Math.PI;
+      featurePts.push({
+        x: side * (0.044 + Math.cos(a) * 0.034),
+        y: -0.105 - Math.sin(a) * 0.016,
+        z: 0.795 - Math.cos(a) * 0.022,
+        kind: 'nostril',
+        warm: k === 5
+      });
+    }
+  }
+
+  const lipSteps = 34;
+  const lipPart = 0.006 + mouthOpen * 0.072;
+  const lipWidthScale = 1.0 + mouthOpen * 0.14;
+  for (let i = 0; i <= lipSteps; i++){
+    const f = (i / lipSteps) * 2 - 1;
+    const mx = f * 0.145 * lipWidthScale;
+    const cornerTaper = Math.sqrt(Math.max(0, 1 - f * f));
+    const cupidsBow = 0.012 * Math.exp(-Math.pow(f / 0.22, 2)) - 0.004 * Math.exp(-Math.pow((Math.abs(f) - 0.34) / 0.16, 2));
+    const mz = 0.715 * Math.cos(f * 0.48) - f * f * 0.038;
+
+    const uInnerY = -0.268 + cupidsBow + lipPart * 0.48 * cornerTaper;
+    const lInnerY = -0.278 - lipPart * 0.58 * cornerTaper;
+    const uOuterY = uInnerY + 0.018 * cornerTaper;
+    const lOuterY = lInnerY - 0.022 * cornerTaper;
+
+    featurePts.push({ x: mx, y: uInnerY, z: mz + 0.010, kind: 'lipEdge', warm: i === 17 });
+    featurePts.push({ x: mx, y: lInnerY, z: mz + 0.008, kind: 'lipEdge', warm: mouthOpen > 0.15 && i % 4 === 0 });
+    featurePts.push({ x: mx, y: uOuterY, z: mz + 0.005, kind: 'lipRim', warm: false });
+    featurePts.push({ x: mx, y: lOuterY, z: mz + 0.004, kind: 'lipRim', warm: false });
+
+    if (mouthOpen > 0.06 && cornerTaper > 0.22){
+      const stepsIn = 3;
+      for (let g = 1; g < stepsIn; g++){
+        const fracY = g / stepsIn;
+        const oy = lInnerY + (uInnerY - lInnerY) * fracY;
+        featurePts.push({
+          x: mx * 0.84,
+          y: oy,
+          z: mz - 0.012,
+          kind: g === 2 ? 'teeth' : 'oral',
+          warm: g === 1
+        });
+      }
+    }
+  }
+
+  for (const side of [-1, 1]){
+    const earCenterY = 0.01;
+    const earRadiusY = 0.12;
+    const earDepthZ  = 0.095;
+    const earBaseZ   = 0.01;
+
+    for (let i = 0; i <= 24; i++){
+      const ang = (i / 24) * Math.PI * 2;
+      const lobeFactor = Math.sin(ang) < 0 ? 0.76 : 1.0;
+      const hx = side * (0.625 + Math.cos(ang) * 0.022 * lobeFactor + 0.018 * lobeFactor);
+      const hy = earCenterY + Math.sin(ang) * earRadiusY;
+      const hz = earBaseZ + Math.cos(ang) * earDepthZ;
+      featurePts.push({ x: hx, y: hy, z: hz, kind: 'earHelix', warm: i === 6 || i === 18 });
+    }
+
+    for (let j = 0; j <= 16; j++){
+      const a2 = -1.1 + (j / 16) * 2.2;
+      const ax = side * (0.618 + Math.cos(a2) * 0.012);
+      const ay = earCenterY + Math.sin(a2) * (earRadiusY * 0.72);
+      const az = earBaseZ + Math.cos(a2) * (earDepthZ * 0.65);
+      featurePts.push({ x: ax, y: ay, z: az, kind: 'earAntihelix', warm: false });
+    }
+
+    for (let k = 0; k <= 5; k++){
+      const ty = earCenterY - 0.025 + (k / 5) * 0.045;
+      featurePts.push({ x: side * 0.628, y: ty, z: earBaseZ + earDepthZ * 0.72, kind: 'earTragus', warm: false });
+    }
+  }
+
+  const constNodes = [
+    [-0.48, 0.68, 0.34, true], [0.50, 0.64, 0.35, false], [0.0, 0.88, 0.40, true],
+    [-0.70, 0.32, 0.12, false], [0.70, 0.28, 0.14, true], [-0.56, -0.25, 0.24, true],
+    [0.58, -0.23, 0.24, false], [0.0, -0.46, 0.62, true], [-0.48, -0.82, 0.20, false],
+    [0.50, -0.84, 0.20, true], [0.0, 0.28, 0.70, true], [-0.40, -0.05, 0.55, false],
+    [0.40, -0.05, 0.55, true]
+  ];
+  const constEdges = [
+    [0,2],[1,2],[0,3],[1,4],[0,10],[1,10],[2,10],[3,5],[4,6],
+    [5,11],[6,12],[10,11],[10,12],[11,7],[12,7],[5,8],[6,9],[7,8],[7,9]
+  ];
+
+  return { surfaceDots, meshLines, featurePts, constNodes, constEdges };
+}
+
+function rotate3D(p, yaw, pitch, roll = 0){
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cx = Math.cos(pitch), sx = Math.sin(pitch);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+
+  const x1 = p.x * cy + p.z * sy;
+  const z1 = -p.x * sy + p.z * cy;
+  const y2 = p.y * cx - z1 * sx;
+  const z2 = p.y * sx + z1 * cx;
+
+  const xr = x1 * cr - y2 * sr;
+  const yr = x1 * sr + y2 * cr;
+  return { x: xr, y: yr, z: z2 };
+}
+
+function project3D(p3, w, h, fov = 2.6, scale = 60){
+  const zC = Math.max(-1.6, p3.z);
+  const persp = fov / (fov - zC);
+  return {
+    sx: w * 0.5 + p3.x * scale * persp,
+    sy: h * 0.56 - p3.y * scale * persp,
+    depth: persp,
+    z: p3.z
+  };
+}
+
+let faceYawSm = 0, facePitchSm = 0, faceRollSm = 0, mouthAnimSm = 0, browAnimSm = 0;
+
+function drawRobotFace(now){
+  if (!robotCtx || !robotCv) return;
+  const w = robotCv.width, h = robotCv.height;
+  robotCtx.clearRect(0, 0, w, h);
+
+  robotCtx.save();
+  const bgGrad = robotCtx.createRadialGradient(w * 0.5, h * 0.46, 8, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+  bgGrad.addColorStop(0, '#0a2b4f');
+  bgGrad.addColorStop(0.55, '#041429');
+  bgGrad.addColorStop(1, '#010712');
+  robotCtx.fillStyle = bgGrad;
+  robotCtx.fillRect(0, 0, w, h);
+
+  robotCtx.strokeStyle = 'rgba(94, 242, 255, 0.06)';
+  robotCtx.lineWidth = 1;
+  robotCtx.beginPath();
+  for (let gx = 0; gx <= w; gx += 19){ robotCtx.moveTo(gx + 0.5, 0); robotCtx.lineTo(gx + 0.5, h); }
+  for (let gy = 0; gy <= h; gy += 19){ robotCtx.moveTo(0, gy + 0.5); robotCtx.lineTo(w, gy + 0.5); }
+  robotCtx.stroke();
+
+  const cx = w * 0.5, cy = h * 0.52;
+  robotCtx.strokeStyle = 'rgba(94, 242, 255, 0.12)';
+  robotCtx.lineWidth = 1;
+  for (const rad of [34, 56, 78]){
+    robotCtx.beginPath();
+    robotCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+    robotCtx.stroke();
+  }
+
+  robotCtx.save();
+  robotCtx.translate(cx, cy);
+  robotCtx.rotate(now * (0.00045 + moveEnergy * 0.0012));
+  robotCtx.strokeStyle = 'rgba(130, 245, 255, 0.22)';
+  robotCtx.setLineDash([6, 8]);
+  robotCtx.beginPath();
+  robotCtx.arc(0, 0, 67, 0, Math.PI * 2);
+  robotCtx.stroke();
+  robotCtx.setLineDash([]);
+  robotCtx.restore();
+
+  robotCtx.strokeStyle = 'rgba(94, 242, 255, 0.25)';
+  robotCtx.beginPath();
+  robotCtx.moveTo(14, 24); robotCtx.lineTo(8, 24); robotCtx.lineTo(8, h - 24); robotCtx.lineTo(14, h - 24);
+  robotCtx.moveTo(w - 14, 24); robotCtx.lineTo(w - 8, 24); robotCtx.lineTo(w - 8, h - 24); robotCtx.lineTo(w - 14, h - 24);
+  robotCtx.moveTo(cx - 4, 8); robotCtx.lineTo(cx + 4, 8);
+  robotCtx.moveTo(cx - 4, h - 8); robotCtx.lineTo(cx + 4, h - 8);
+  robotCtx.stroke();
+
+  robotCtx.font = '7.5px "Share Tech Mono", monospace';
+  robotCtx.fillStyle = 'rgba(145, 246, 255, 0.42)';
+  robotCtx.fillText('BIOMETRIC//3D', 14, 16);
+  robotCtx.textAlign = 'right';
+  robotCtx.fillText(isSpeakingNow ? 'SPEAKING' : (moveEnergy > 0.15 ? 'TRACKING' : 'SCAN·LOCK'), w - 14, 16);
+  robotCtx.textAlign = 'left';
+  robotCtx.restore();
+
+  headSmoothX = lerp(headSmoothX, lookTargetX, 0.18);
+  headSmoothY = lerp(headSmoothY, lookTargetY, 0.18);
+  eyeSmoothX  = lerp(eyeSmoothX, lookTargetX, 0.34);
+  eyeSmoothY  = lerp(eyeSmoothY, lookTargetY, 0.34);
+
+  const speechBob = isSpeakingNow ? Math.sin(now * 0.022) * 0.035 : 0;
+  faceYawSm   = lerp(faceYawSm, headSmoothX * 0.52, 0.18);
+  facePitchSm = lerp(facePitchSm, -headSmoothY * 0.24 - speechBob, 0.18);
+  faceRollSm  = lerp(faceRollSm, -headSmoothX * 0.12, 0.16);
+
+  const talkTarget = isSpeakingNow
+    ? clamp(
+        0.42 +
+        0.34 * Math.abs(Math.sin(now * 0.017)) +
+        0.24 * Math.abs(Math.cos(now * 0.037 + 0.7)),
+        0.15,
+        1.0
+      )
+    : 0;
+  mouthAnimSm = lerp(mouthAnimSm, talkTarget, 0.45);
+
+  const browTarget = isSpeakingNow ? (0.5 + 0.5 * mouthAnimSm) : clamp(moveEnergy, 0, 1);
+  browAnimSm = lerp(browAnimSm, browTarget, 0.25);
+
+  const { surfaceDots, meshLines, featurePts, constNodes, constEdges } =
+    buildRealisticHeadModel(mouthAnimSm, eyeSmoothX, eyeSmoothY, browAnimSm);
+  const scale = Math.min(w, h) * 0.44;
+
+  robotCtx.save();
+  robotCtx.globalCompositeOperation = 'lighter';
+
+  robotCtx.lineWidth = 0.72;
+  for (let i = 0; i < meshLines.length; i++){
+    const [a3, b3, isWarm, baseOp] = meshLines[i];
+    const ra = rotate3D(a3, faceYawSm, facePitchSm, faceRollSm);
+    const rb = rotate3D(b3, faceYawSm, facePitchSm, faceRollSm);
+    if (ra.z < -0.55 && rb.z < -0.55) continue;
+    const pa = project3D(ra, w, h, 2.6, scale);
+    const pb = project3D(rb, w, h, 2.6, scale);
+    const dFactor = clamp(((ra.z + rb.z) * 0.5 + 0.92) / 1.85, 0.08, 1);
+    const op = baseOp * dFactor;
+    robotCtx.strokeStyle = isWarm
+      ? `rgba(255, 214, 102, ${(op * 1.35).toFixed(3)})`
+      : `rgba(94, 242, 255, ${op.toFixed(3)})`;
+    robotCtx.beginPath();
+    robotCtx.moveTo(pa.sx, pa.sy);
+    robotCtx.lineTo(pb.sx, pb.sy);
+    robotCtx.stroke();
+  }
+
+  const netProj = constNodes.map(([nx, ny, nz, warm], idx) => {
+    const pulse = 1 + 0.025 * Math.sin(now * 0.005 + idx);
+    const rot = rotate3D({ x: nx * pulse, y: ny * pulse, z: nz * pulse }, faceYawSm, facePitchSm, faceRollSm);
+    return Object.assign(project3D(rot, w, h, 2.6, scale), { warm });
+  });
+
+  robotCtx.strokeStyle = 'rgba(120, 242, 255, 0.30)';
+  robotCtx.lineWidth = 0.9;
+  robotCtx.beginPath();
+  for (const [i0, i1] of constEdges){
+    const p0 = netProj[i0], p1 = netProj[i1];
+    if (p0.z < -0.55 && p1.z < -0.55) continue;
+    robotCtx.moveTo(p0.sx, p0.sy);
+    robotCtx.lineTo(p1.sx, p1.sy);
+  }
+  robotCtx.stroke();
+
+  const allPts = [];
+  for (let i = 0; i < surfaceDots.length; i++){
+    const d = surfaceDots[i];
+    const rot = rotate3D(d, faceYawSm, facePitchSm, faceRollSm);
+    const prj = project3D(rot, w, h, 2.6, scale);
+    allPts.push({ sx: prj.sx, sy: prj.sy, z: prj.z, depth: prj.depth, kind: 'surface', warm: d.warm, contour: d.contour });
+  }
+  for (let i = 0; i < featurePts.length; i++){
+    const f = featurePts[i];
+    const rot = rotate3D(f, faceYawSm, facePitchSm, faceRollSm);
+    const prj = project3D(rot, w, h, 2.6, scale);
+    allPts.push({ sx: prj.sx, sy: prj.sy, z: prj.z, depth: prj.depth, kind: f.kind, warm: f.warm, contour: false });
+  }
+  allPts.sort((a, b) => a.z - b.z);
+
+  for (let i = 0; i < allPts.length; i++){
+    const p = allPts[i];
+    const dNorm = clamp((p.z + 0.92) / 1.85, 0.14, 1);
+
+    let r = (0.68 + dNorm * 0.88) * clamp(p.depth, 0.75, 1.3);
+    let alpha = p.contour ? (0.20 + dNorm * 0.72) : (0.14 + dNorm * 0.68);
+    let fill = `rgba(115, 246, 255, ${alpha.toFixed(3)})`;
+
+    if (p.warm){
+      r *= 1.35;
+      alpha = 0.50 + dNorm * 0.50;
+      fill = `rgba(255, 214, 92, ${alpha.toFixed(3)})`;
+    }
+
+    if (p.kind === 'upperLid' || p.kind === 'lowerLid' || p.kind === 'brow'){
+      r *= 1.18;
+      fill = `rgba(225, 253, 255, ${(0.58 + dNorm * 0.42).toFixed(3)})`;
+    } else if (p.kind === 'lash'){
+      r *= 0.88;
+      fill = `rgba(175, 248, 255, ${(0.48 + dNorm * 0.45).toFixed(3)})`;
+    } else if (p.kind === 'irisOuter' || p.kind === 'irisInner'){
+      r *= 1.22;
+      fill = isSpeakingNow ? 'rgba(255, 222, 95, 0.98)' : 'rgba(94, 242, 255, 0.98)';
+    } else if (p.kind === 'pupil' || p.kind === 'glintMain'){
+      r *= 1.7;
+      fill = 'rgba(255, 255, 255, 1)';
+    } else if (p.kind === 'glintWarm'){
+      r *= 1.4;
+      fill = 'rgba(255, 228, 125, 1)';
+    } else if (p.kind === 'noseCrest' || p.kind === 'nostril'){
+      r *= 1.08;
+      fill = `rgba(215, 251, 255, ${(0.45 + dNorm * 0.55).toFixed(3)})`;
+    } else if (p.kind === 'lipEdge'){
+      r *= 1.18;
+      fill = mouthAnimSm > 0.05
+        ? 'rgba(255, 218, 105, 0.98)'
+        : `rgba(220, 252, 255, ${(0.48 + dNorm * 0.52).toFixed(3)})`;
+    } else if (p.kind === 'lipRim'){
+      r *= 0.95;
+      fill = `rgba(145, 246, 255, ${(0.28 + dNorm * 0.50).toFixed(3)})`;
+    } else if (p.kind === 'teeth'){
+      r *= 1.1;
+      fill = 'rgba(255, 252, 235, 0.92)';
+    } else if (p.kind === 'oral'){
+      r *= 1.15;
+      fill = 'rgba(255, 178, 95, 0.72)';
+    } else if (p.kind === 'earHelix' || p.kind === 'earAntihelix' || p.kind === 'earTragus'){
+      r *= 1.02;
+      fill = `rgba(185, 248, 255, ${(0.26 + dNorm * 0.65).toFixed(3)})`;
+    }
+
+    robotCtx.fillStyle = fill;
+    robotCtx.beginPath();
+    robotCtx.arc(p.sx, p.sy, Math.max(0.55, r), 0, Math.PI * 2);
+    robotCtx.fill();
+  }
+
+  for (const np of netProj){
+    if (np.z < -0.55) continue;
+    robotCtx.fillStyle = np.warm ? 'rgba(255, 214, 92, 0.96)' : 'rgba(215, 253, 255, 0.95)';
+    robotCtx.beginPath();
+    robotCtx.arc(np.sx, np.sy, np.warm ? 2.4 : 1.85, 0, Math.PI * 2);
+    robotCtx.fill();
+  }
+
+  const flareCenter = project3D(
+    rotate3D({ x: 0, y: 0.05, z: 0.78 }, faceYawSm, facePitchSm, faceRollSm),
+    w, h, 2.6, scale
+  );
+  const flareY = clamp(flareCenter.sy, h * 0.25, h * 0.75);
+  const flarePulse = 0.88 + 0.12 * Math.sin(now * 0.004);
+
+  const hGrad = robotCtx.createLinearGradient(0, flareY, w, flareY);
+  hGrad.addColorStop(0, 'rgba(94, 242, 255, 0)');
+  hGrad.addColorStop(0.22, `rgba(94, 242, 255, ${(0.25 * flarePulse).toFixed(3)})`);
+  hGrad.addColorStop(0.5, `rgba(225, 254, 255, ${(0.88 * flarePulse).toFixed(3)})`);
+  hGrad.addColorStop(0.78, `rgba(94, 242, 255, ${(0.25 * flarePulse).toFixed(3)})`);
+  hGrad.addColorStop(1, 'rgba(94, 242, 255, 0)');
+
+  robotCtx.fillStyle = hGrad;
+  robotCtx.fillRect(0, flareY - 1.2, w, 2.4);
+
+  const flareGlow = robotCtx.createRadialGradient(flareCenter.sx, flareY, 1, flareCenter.sx, flareY, 44);
+  flareGlow.addColorStop(0, `rgba(235, 255, 255, ${(0.55 * flarePulse).toFixed(3)})`);
+  flareGlow.addColorStop(0.45, `rgba(94, 242, 255, ${(0.20 * flarePulse).toFixed(3)})`);
+  flareGlow.addColorStop(1, 'rgba(94, 242, 255, 0)');
+  robotCtx.fillStyle = flareGlow;
+  robotCtx.beginPath();
+  robotCtx.arc(flareCenter.sx, flareY, 44, 0, Math.PI * 2);
+  robotCtx.fill();
+
+  robotCtx.restore();
+}
+
+const HAND_CONNS = [
+  [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],[0,17]
+];
+const TIP_IDS = [4,8,12,16,20];
+const TIP_SET = new Set(TIP_IDS);
+const POSE_BODY = [
+  [11,12],[11,23],[12,24],[23,24],
+  [11,13],[13,15],[12,14],[14,16],
+  [23,25],[25,27],[24,26],[26,28]
+];
+
+/* ══════════════════════════════════════════════════════════════
+   GESTURE TUNING — Point+Tap OR Point+3s Dwell Click (High Shake Tolerance)
+   ══════════════════════════════════════════════════════════════ */
+const TAP_DOWN_OFFSET         = 0.032;
+const TAP_UP_OFFSET           = 0.014;
+const TAP_MAX_WINDOW_MS       = 480;
+const TAP_COOLDOWN_MS         = 220;
+const TAP_EXT_MARGIN          = 0.045;
+const POINT_DWELL_MS          = 3000;
+const POINT_SHAKE_DEADZONE_PX = 85;
+const POINT_DWELL_MOVE_PX     = 165;
+const DRAG_THRESHOLD          = 6;
+const PINCH_ZOOM              = 0.68;
+
+/* Heart / Love gesture — Two thumbs touch + two index fingers touch */
+const HEART_TOUCH_RATIO       = 0.42;
+const HEART_HOLD_MS           = 120;
+const HEART_COOLDOWN_MS       = 3600;
+const HEART_BALLOON_LIFE_MS   = 2400;
+
+/* Snap tuning — Index & middle fingers + middle pressed to thumb & flicked sharply */
+const SNAP_LOAD_DIST     = 0.24;
+const SNAP_FLICK_DIST    = 0.56;
+const SNAP_LOAD_VEL      = -0.06;
+const SNAP_FLICK_VEL     = 0.14;
+const SNAP_WINDOW_MS     = 380;
+const SNAP_COOLDOWN_MS   = 5000;
+
+/* Fist + Shake reload tuning */
+const SHAKE_WINDOW_MS     = 650;
+const SHAKE_STEP_THRESH   = 0.045;
+const SHAKE_REVERSALS_REQ = 3;
+const SHAKE_COOLDOWN_MS   = 1400;
+
+/* Pinch & Drag tuning — Hysteresis prevents mid-drag flicker */
+const PINCH_DRAG_START_MS = 0;
+const PINCH_ON_DIST       = 0.56;
+const PINCH_OFF_DIST      = 0.72;
+const DRAG_HIT_INTERVAL_MS = 45;
+
+const DEMO_URL = 'demo://gesture-app';
+let default_url = 'http://localhost:3000/3d-office';
+
+const state = {
+  gesture:'NONE', mode:'STANDBY', hand:false, hands:[],
+  cx:0, cy:0, tx:0, ty:0,
+  pinch:false, pinchProgress:0,
+  pinchRatioCurrent:1, fingerExtCurrent:1,
+  scrollMode:false, gestureSince:0, fired:false,
+  lastGesture:'NONE', dwell:0,
+  zoom:1, zoomSession:null,
+  currentUrl: default_url
+};
+const ripples = [];
+const snapParticles = [];
+const heartBalloons = [];
+
+let fingerExtBaseline = 0.85;
+let baselineInitialized = false;
+
+let heartJoinStartMs = 0;
+let heartCooldownUntil = 0;
+
+let pointTapPhase = 'POINTING';
+let pointTipBaselineY = null;
+let pointDipStartMs = 0;
+let pointTapCooldownUntil = 0;
+let pointHoldStartMs = 0;
+let pointHoldAnchorX = 0, pointHoldAnchorY = 0;
+let lastTapLabel = 'POINT';
+
+let snapState = 'IDLE';
+let snapLoadTime = 0;
+let snapPrevDist = 0.9;
+let snapLoadFrames = 0;
+let snapCooldownUntil = 0;
+let snapStateLabel = 'READY';
+
+let shakePrevX = null, shakePrevY = null, shakeLastVx = 0, shakeLastVy = 0;
+let shakeEvents = [];
+let shakeCooldownUntil = 0;
+let reloadStatusLabel = 'FIST+SHAKE';
+
+let pinchDragStartAt = 0;
+let pinchDragActive = false;
+let pinchPrevActive = false;
+
+/* ── DEMO APP ── */
+const DEMO_APP = [
+'<!DOCTYPE html>','<html lang="en"><head><meta charset="utf-8">',
+'<meta name="viewport" content="width=device-width,initial-scale=1">',
+'<title>Gesture Demo App</title>','<style>',
+':root{--bg:#0b1220;--fg:#e6f2ff;--ac:#5ef2ff;--line:rgba(94,242,255,.25)}',
+'body.light{--bg:#eef6fc;--fg:#0a1622;--ac:#0b7bd6;--line:rgba(11,123,214,.28)}',
+'*{box-sizing:border-box}',
+'body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;',
+'  background:var(--bg);color:var(--fg);transition:background .35s,color .35s;padding:30px 34px 80px}',
+'h1{font-size:22px;margin:0 0 6px;letter-spacing:.02em}',
+'.sub{opacity:.55;font-size:13px;margin-bottom:26px}',
+'nav{display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap}',
+'nav a{color:var(--ac);text-decoration:none;font-size:13px;padding:9px 16px;',
+'  border:1px solid var(--line);border-radius:8px;transition:.2s}',
+'nav a:hover{background:var(--ac);color:var(--bg)}',
+'.row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:26px}',
+'button{font:inherit;font-size:14px;padding:13px 22px;border-radius:9px;cursor:pointer;',
+'  border:1px solid var(--line);background:transparent;color:var(--fg);transition:.18s}',
+'button:hover{background:var(--ac);color:var(--bg);transform:translateY(-1px)}',
+'button.primary{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600}',
+'.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin-bottom:30px}',
+'.tile{padding:20px;border:1px solid var(--line);border-radius:12px;transition:.2s;cursor:pointer}',
+'.tile:hover{transform:translateY(-3px);box-shadow:0 12px 30px -14px var(--ac)}',
+'.tile h3{margin:0 0 8px;font-size:15px}',
+'.tile p{margin:0;font-size:12.5px;opacity:.6;line-height:1.6}',
+'.counter{font-size:52px;font-weight:700;letter-spacing:-.02em;color:var(--ac);margin:8px 0 18px}',
+'.bar{height:9px;border-radius:6px;background:var(--line);overflow:hidden;margin:7px 0 15px}',
+'.bar i{display:block;height:100%;background:var(--ac);border-radius:6px}',
+'.muted{opacity:.55;font-size:12.5px;line-height:1.8}',
+'input{font:inherit;padding:12px 14px;border-radius:9px;border:1px solid var(--line);',
+'  background:transparent;color:var(--fg);width:100%;max-width:340px;outline:none;margin-bottom:16px}',
+'input:focus{border-color:var(--ac)}','<\/style></head><body>',
+'<header><h1>Gesture Demo App</h1>',
+'  <div class="sub">Point & tap OR hold point 3s (high shake tolerance) to click · pinch + move to drag · 2 thumbs + 2 index touch = I Love You · 2 fingers + move to scroll U/D/L/R · fist + shake = reload · 2 fingers + middle-thumb snap = I LOVE YOU 3000.</div>',
+'  <nav><a href="#/">Home</a><a href="#/stats">Statistics</a><a href="#/about">About</a></nav>',
+'</header><main id="app"></main><script>','var n = 0;','function render(){',
+'  var h = location.hash || "#/";','  var app = document.getElementById("app");',
+'  if (h === "#/stats"){','    app.innerHTML =',
+'      "<h2 style=\\"font-size:17px;margin:0 0 20px\\">System Statistics</h2>" +',
+'      "<p class=\\"muted\\">Core load</p><div class=\\"bar\\"><i style=\\"width:74%\\"></i></div>" +',
+'      "<p class=\\"muted\\">Memory</p><div class=\\"bar\\"><i style=\\"width:51%\\"></i></div>" +',
+'      "<p class=\\"muted\\">Network</p><div class=\\"bar\\"><i style=\\"width:88%\\"></i></div>" +',
+'      "<div class=\\"grid\\" style=\\"margin-top:22px;width:1600px\\">" + Array.from({length:16}, function(_,i){',
+'         return "<div class=\\"tile\\"><h3>Metric " + (i+1) + "</h3><p>Sample telemetry block for up/down/left/right scroll testing.</p></div>";',
+'       }).join("") + "</div>";',
+'  } else if (h === "#/about"){','    app.innerHTML =',
+'      "<h2 style=\\"font-size:17px;margin:0 0 18px\\">About</h2>" +',
+'      "<p class=\\"muted\\">Gesture navigator with point+tap or 3s point-dwell click. Point with the index finger," +',
+'      " tap down & up to click right away, or hold for 3 seconds (with high shake tolerance) to click automatically.</p>" +',
+'      "<div class=\\"row\\" style=\\"margin-top:24px\\">" +',
+'      "<button class=\\"primary\\" onclick=\\"location.hash=\'#/\'\\">Back to Home</button>" +',
+'      "<button onclick=\\"location.hash=\'#/stats\'\\">Go to Stats</button></div>";',
+'  } else {','    app.innerHTML =',
+'      "<div class=\\"counter\\" id=\\"cnt\\">" + n + "</div>" +',
+'      "<div class=\\"row\\">" +',
+'      "<button class=\\"primary\\" id=\\"inc\\">Increment</button>" +',
+'      "<button id=\\"reset\\">Reset</button>" +',
+'      "<button id=\\"theme\\">Toggle Theme</button></div>" +',
+'      "<div class=\\"grid\\" style=\\"width:1400px\\">" +',
+'      "<div class=\\"tile\\"><h3>Cards</h3><p>Hover highlights, tap or hold 3s selects.</p></div>" +',
+'      "<div class=\\"tile\\"><h3>Forms</h3><p>Click the field below to focus it.</p></div>" +',
+'      "<div class=\\"tile\\"><h3>Routing</h3><p>Nav links push history entries.</p></div>" +',
+'      "<div class=\\"tile\\"><h3>Wide Scroll</h3><p>Move two fingers left or right to pan horizontally.</p></div></div>" +',
+'      "<input placeholder=\\"Type here after clicking…\\">";',
+'    document.getElementById("inc").onclick = function(){ n++; document.getElementById("cnt").textContent = n; };',
+'    document.getElementById("reset").onclick = function(){ n = 0; document.getElementById("cnt").textContent = n; };',
+'    document.getElementById("theme").onclick = function(){ document.body.classList.toggle("light"); };',
+'  }','}','window.addEventListener("hashchange", render);','render();',
+'<\/script>','</body></html>'
+].join('\n');
+
+function normalizeUrl(raw){
+  let u = String(raw || '').trim();
+  if (!u) return '';
+  if (u === 'demo://' || u === 'demo') return DEMO_URL;
+  if (u.startsWith('demo://')) return u;
+  if (/^(https?:|file:|about:|data:|blob:)/i.test(u)) return u;
+  if (u.startsWith('/') || u.startsWith('./') || u.startsWith('../'))
+    return new URL(u, location.href).href;
+  if (u.startsWith('localhost') || u.startsWith('127.0.0.1') || /^[\w.-]+:\d+/.test(u))
+    return 'http://' + u;
+  return 'https://' + u;
+}
+function isCrossOrigin(url){
+  try {
+    if (url.startsWith('demo://')) return false;
+    const u = new URL(url, location.href);
+    if (u.protocol === 'about:' || u.protocol === 'blob:' || u.protocol === 'data:') return false;
+    return u.origin !== location.origin;
+  } catch(e){ return true; }
+}
+function setXoBanner(show){ xoBanner.classList.toggle('on', show); }
+
+function loadDemo(){
+  frame.removeAttribute('src');
+  frame.srcdoc = DEMO_APP;
+  state.currentUrl = DEMO_URL;
+  urlIn.value = DEMO_URL;
+  launcher.classList.remove('on');
+  setXoBanner(false);
+  refreshRects();
+  toast('DEMO APP LOADED');
+}
+function loadUrl(raw){
+  const url = normalizeUrl(raw);
+  if (!url){ toast('EMPTY URL'); return; }
+  if (url === DEMO_URL){ loadDemo(); return; }
+  urlIn.value = url; launcherIn.value = url;
+  state.currentUrl = url;
+  setXoBanner(isCrossOrigin(url));
+  frame.removeAttribute('srcdoc');
+  frame.src = url;
+  launcher.classList.remove('on');
+  refreshRects();
+  toast('LOADING ' + url);
+  blip(1050, .06, 'sine', .045);
+}
+goBtn.addEventListener('click', () => loadUrl(urlIn.value));
+launcherGo.addEventListener('click', () => loadUrl(launcherIn.value));
+urlIn.addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); loadUrl(urlIn.value); urlIn.blur(); }
+});
+launcherIn.addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); loadUrl(launcherIn.value); launcherIn.blur(); }
+});
+function openCurrentInTab(){
+  const url = state.currentUrl;
+  if (!url || url.startsWith('demo://')){ toast('DEMO APP — CANNOT OPEN IN TAB'); return; }
+  window.open(url, '_blank', 'noopener');
+  toast('OPENED IN NEW TAB');
+}
+$('#btnXoTab').addEventListener('click', openCurrentInTab);
+xoOpenBtn.addEventListener('click', openCurrentInTab);
+frame.addEventListener('load', () => {
+  refreshRects();
+  try {
+    const loc = frame.contentWindow.location.href;
+    if (loc && loc !== 'about:blank' && loc !== 'about:srcdoc'){
+      urlIn.value = loc;
+      state.currentUrl = loc;
+      setXoBanner(isCrossOrigin(loc));
+    }
+  } catch(e){}
+});
+
+const APPS = [
+  { ico:'🏢', name:'DEFAULT APP',    desc: default_url,                   load:() => loadUrl(default_url) },
+  { ico:'🤖', name:'DEMO APP',       desc:'Built-in gesture test bench', load:() => loadDemo() },
+  { ico:'🧪', name:'LOCALHOST',      desc:'http://localhost:3000',       load:() => loadUrl('http://localhost:3000') },
+  { ico:'📊', name:'LOCALHOST 5173', desc:'http://localhost:5173',       load:() => loadUrl('http://localhost:5173') },
+  { ico:'📁', name:'LOCAL FILE',     desc:'Choose an HTML file',         load:() => pickFile() },
+  { ico:'🌐', name:'EXAMPLE.COM',    desc:'External site (may block)',   load:() => loadUrl('https://example.com') },
+];
+function buildLauncher(){
+  gridEl.innerHTML = '';
+  APPS.forEach(a => {
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.innerHTML = `<div class="ico">${a.ico}</div><div class="nm">${a.name}</div><div class="ds">${a.desc}</div>`;
+    d.addEventListener('click', () => a.load());
+    gridEl.appendChild(d);
+  });
+}
+buildLauncher();
+function pickFile(){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.html,.htm';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      frame.removeAttribute('src');
+      frame.srcdoc = String(fr.result);
+      launcher.classList.remove('on');
+      urlIn.value = 'file://' + f.name;
+      state.currentUrl = urlIn.value;
+      setXoBanner(false);
+      refreshRects();
+      toast('LOADED ' + f.name.toUpperCase());
+    };
+    fr.readAsText(f);
+  };
+  inp.click();
+}
+
+function goHome(){ launcher.classList.add('on'); refreshRects(); toast('LAUNCHER'); }
+function goBack(){ try { frame.contentWindow.history.back(); toast('BACK'); } catch(e){ toast('BACK BLOCKED'); } }
+function goForward(){ try { frame.contentWindow.history.forward(); toast('FORWARD'); } catch(e){ toast('FORWARD BLOCKED'); } }
+function reload(){
+  try { frame.contentWindow.location.reload(); } catch(e){ if(state.currentUrl) loadUrl(state.currentUrl); }
+  toast('RELOAD (FIST + SHAKE)');
+  blip(1400, .08, 'triangle', .05);
+}
+function resetZoom(){ state.zoom = 1; applyZoom(); toast('ZOOM 1.00×'); }
+$('#btnBack').onclick = goBack;
+$('#btnFwd').onclick = goForward;
+$('#btnReload').onclick = reload;
+$('#btnHome').onclick = goHome;
+$('#btnZoomReset').onclick = resetZoom;
+function applyZoom(){
+  const z = Number.isFinite(state.zoom) ? clamp(state.zoom, 1, 3) : 1;
+  frame.style.transform = z > 1.005 ? `scale(${z})` : '';
+  refreshRects();
+}
+
+let lastBlockedWarn = 0;
+
+function targetAt(sx, sy){
+  if (!_sr || !_fr) refreshRects();
+  const vx = _sr.left + sx, vy = _sr.top + sy;
+  const top = document.elementFromPoint(vx, vy);
+  if (!top) return null;
+  if (top === frame || top.ownerDocument === frame.contentDocument){
+    const z = state.zoom > 1.005 ? state.zoom : 1;
+    const lx = (vx - _fr.left) / z;
+    const ly = (vy - _fr.top)  / z;
+    let doc, win;
+    try {
+      doc = frame.contentDocument;
+      win = frame.contentWindow;
+      if (!doc || !doc.body) return { type:'blocked' };
+    } catch(e){ return { type:'blocked' }; }
+    const el = doc.elementFromPoint(lx, ly) || doc.body;
+    return { type:'frame', el, doc, win, lx, ly };
+  }
+  return { type:'shell', el: top, lx: vx, ly: vy };
+}
+
+function fireMouse(win, el, type, lx, ly){
+  const down = (type === 'mousedown' || type === 'pointerdown');
+  const base = { bubbles:true, cancelable:true, composed:true, view:win,
+    clientX:lx, clientY:ly, screenX:lx, screenY:ly,
+    button:0, buttons: down ? 1 : 0 };
+  let ev;
+  if (type.startsWith('pointer') && win.PointerEvent){
+    ev = new win.PointerEvent(type, Object.assign({}, base,
+      { pointerId:1, pointerType:'mouse', isPrimary:true }));
+  } else {
+    ev = new win.MouseEvent(type, base);
+  }
+  el.dispatchEvent(ev);
+}
+
+let pressed = null, dragMoved = false, handStartPt = null, lastDragHitAt = 0;
+
+function toFrameCoords(sx, sy){
+  if (!_sr || !_fr) refreshRects();
+  const vx = _sr.left + sx, vy = _sr.top + sy;
+  const z = state.zoom > 1.005 ? state.zoom : 1;
+  return { lx: (vx - _fr.left) / z, ly: (vy - _fr.top) / z };
+}
+
+function pressAt(sx, sy){
+  const t = targetAt(sx, sy);
+  if (!t) return;
+  dragMoved = false;
+  lastDragHitAt = performance.now();
+  handStartPt = { x: state.tx, y: state.ty };
+  if (t.type === 'frame'){
+    pressed = { kind:'frame', win:t.win, el:t.el, doc:t.doc, lx:t.lx, ly:t.ly };
+    try { t.win.focus(); } catch(e){}
+    fireMouse(t.win, t.el, 'pointerdown', t.lx, t.ly);
+    fireMouse(t.win, t.el, 'mousedown',  t.lx, t.ly);
+  } else if (t.type === 'shell'){
+    pressed = { kind:'shell', el:t.el };
+    if (t.el && t.el.classList && t.el.classList.contains('card')) t.el.classList.add('hot');
+  } else if (t.type === 'blocked'){
+    warnBlocked();
+  }
+}
+
+function moveAt(sx, sy){
+  if (!pressed || pressed.kind !== 'frame' || !handStartPt) return;
+  if (!dragMoved){
+    const d = Math.hypot(state.tx - handStartPt.x, state.ty - handStartPt.y);
+    if (d < DRAG_THRESHOLD) return;
+    dragMoved = true;
+  }
+  const { lx, ly } = toFrameCoords(sx, sy);
+  const now = performance.now();
+  if (now - lastDragHitAt >= DRAG_HIT_INTERVAL_MS && pressed.doc && pressed.doc.body){
+    lastDragHitAt = now;
+    try {
+      const hit = pressed.doc.elementFromPoint(lx, ly);
+      if (hit) pressed.el = hit;
+    } catch(e){}
+  }
+  pressed.lx = lx;
+  pressed.ly = ly;
+  fireMouse(pressed.win, pressed.el, 'pointermove', lx, ly);
+  fireMouse(pressed.win, pressed.el, 'mousemove',   lx, ly);
+}
+
+function releaseAt(sx, sy){
+  if (!pressed) return;
+  const p = pressed; pressed = null;
+  handStartPt = null;
+  if (p.kind === 'frame'){
+    const { lx, ly } = toFrameCoords(sx, sy);
+    fireMouse(p.win, p.el, 'pointerup', lx, ly);
+    fireMouse(p.win, p.el, 'mouseup',   lx, ly);
+    if (!dragMoved){
+      try { p.el.click(); } catch(e){}
+      blip(1250, .05, 'sine', .04);
+      ripples.push({ x: sx, y: sy, t: performance.now() });
+    }
+  } else if (p.kind === 'shell'){
+    if (p.el && p.el.classList) p.el.classList.remove('hot');
+    if (!dragMoved && p.el){
+      try { p.el.click(); } catch(e){}
+      blip(1050, .05, 'sine', .04);
+      ripples.push({ x: sx, y: sy, t: performance.now() });
+    }
+  }
+  dragMoved = false;
+}
+
+function triggerClickAt(sx, sy){
+  const t = targetAt(sx, sy);
+  if (!t) return;
+  if (t.type === 'frame'){
+    try { t.win.focus(); } catch(e){}
+    fireMouse(t.win, t.el, 'pointerdown', t.lx, t.ly);
+    fireMouse(t.win, t.el, 'mousedown',   t.lx, t.ly);
+    fireMouse(t.win, t.el, 'pointerup',   t.lx, t.ly);
+    fireMouse(t.win, t.el, 'mouseup',     t.lx, t.ly);
+    try { t.el.click(); } catch(e){}
+    blip(1250, .05, 'sine', .04);
+    ripples.push({ x: sx, y: sy, t: performance.now() });
+  } else if (t.type === 'shell'){
+    if (t.el && t.el.classList && t.el.classList.contains('card')){
+      t.el.classList.add('hot');
+      setTimeout(() => t.el.classList.remove('hot'), 180);
+    }
+    if (t.el){
+      try { t.el.click(); } catch(e){}
+      blip(1050, .05, 'sine', .04);
+      ripples.push({ x: sx, y: sy, t: performance.now() });
+    }
+  } else if (t.type === 'blocked'){
+    warnBlocked();
+  }
+}
+
+function wheelAt(sx, sy, deltaY, deltaX = 0){
+  const t = targetAt(sx, sy);
+  if (!t) return;
+  if (t.type === 'frame'){
+    const ev = new t.win.WheelEvent('wheel', {
+      bubbles:true, cancelable:true, composed:true, view:t.win,
+      clientX:t.lx, clientY:t.ly, deltaX, deltaY, deltaMode:0
+    });
+    t.el.dispatchEvent(ev);
+    try {
+      const d = t.doc.scrollingElement || t.doc.documentElement;
+      d.scrollTop += deltaY;
+      d.scrollLeft += deltaX;
+    } catch(e){}
+  } else if (t.type === 'shell'){
+    const box = t.el.closest('#launcher') || stage;
+    box.scrollTop += deltaY;
+    box.scrollLeft += deltaX;
+  }
+}
+
+function warnBlocked(){
+  const now = performance.now();
+  if (now - lastBlockedWarn < 4000) return;
+  lastBlockedWarn = now;
+  toast('CROSS-ORIGIN — GESTURE CLICKS BLOCKED');
+  blip(240, .16, 'sawtooth', .05);
+}
+
+let actx = null;
+function initAudio(){ if (!actx){ try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } }
+function blip(freq = 800, dur = .07, type = 'sine', vol = .05){
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, actx.currentTime);
+  g.gain.linearRampToValueAtTime(vol, actx.currentTime + .012);
+  g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + dur);
+  o.connect(g).connect(actx.destination);
+  o.start(); o.stop(actx.currentTime + dur + .02);
+}
+let toastTimer = null;
+function toast(msg){
+  statusTxt.textContent = msg;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    statusTxt.textContent = state.gesture.replace('_',' ') + ' · ' + state.mode;
+    toastTimer = null;
+  }, 2000);
+}
+
+function ptToStage(p, sr){
+  const nx = 1 - (Number.isFinite(p.x) ? p.x : 0.5);
+  const ny = (Number.isFinite(p.y) ? p.y : 0.5);
+  return {
+    x: clamp((nx - 0.12) / 0.76, -0.15, 1.15) * sr.width,
+    y: clamp((ny - 0.12) / 0.76, -0.15, 1.15) * sr.height
+  };
+}
+function lmToStage(lm, sr){
+  const out = new Array(lm.length);
+  for (let i = 0; i < lm.length; i++) out[i] = ptToStage(lm[i], sr);
+  return out;
+}
+
+function classify(lm){
+  const vw=video.videoWidth||16, vh=video.videoHeight||9, ar=vw/vh;
+  const d=(a,b)=>Math.hypot((lm[a].x-lm[b].x)*ar,lm[a].y-lm[b].y);
+  const scale=Math.max(d(0,9),1e-4);
+
+  const ratio=(tip,pip,mcp)=>d(tip,mcp)/Math.max(d(pip,mcp),1e-4);
+  const idxR=ratio(8,6,5), midR=ratio(12,10,9), rngR=ratio(16,14,13), pnkR=ratio(20,18,17);
+  const idx=idxR>1.18, mid=midR>1.16, rng=rngR>1.15, pnk=pnkR>1.14;
+  const idxLoose=idxR>1.14;
+
+  const count=(+idx)+(+mid)+(+rng)+(+pnk);
+  const pinchRatio=d(4,8)/scale;
+  const fingerExt=d(5,8)/Math.max(d(0,9),1e-4);
+
+  const isFist = count === 0;
+
+  let g='IDLE';
+  if(isFist) g='FIST';
+  else if(idx && mid && !rng && !pnk) g='PEACE';
+  else if(idx && !mid && !rng && !pnk) g='POINT';
+  return {g,pinchRatio,scale,fingerExt,idx,idxLoose,mid,rng,pnk,count,ratios:{idxR,midR,rngR,pnkR}};
+}
+
+/* ══════════════════════════════════════════════════════════════
+   HEART / LOVE GESTURE — Two thumbs touch + two index fingers touch
+   ══════════════════════════════════════════════════════════════ */
+function isTwoHandHeart(lms, infos, now){
+  if (now < heartCooldownUntil) return false;
+  if (!lms || lms.length < 2) return false;
+  const h0 = lms[0], h1 = lms[1];
+  const ar = (video.videoWidth || 16) / (video.videoHeight || 9);
+  const avgScale = Math.max(((infos[0].scale + infos[1].scale) * 0.5), 1e-4);
+  const thumbDist = Math.hypot((h0[4].x - h1[4].x) * ar, h0[4].y - h1[4].y) / avgScale;
+  const indexDist = Math.hypot((h0[8].x - h1[8].x) * ar, h0[8].y - h1[8].y) / avgScale;
+  return thumbDist < HEART_TOUCH_RATIO && indexDist < HEART_TOUCH_RATIO;
+}
+
+function updateHeartGesture(lms, infos, now){
+  if (now < heartCooldownUntil){
+    heartJoinStartMs = 0;
+    return false;
+  }
+  if (!isTwoHandHeart(lms, infos, now)){
+    heartJoinStartMs = 0;
+    return false;
+  }
+  if (!heartJoinStartMs){
+    heartJoinStartMs = now;
+    return false;
+  }
+  if (now - heartJoinStartMs >= HEART_HOLD_MS){
+    heartJoinStartMs = 0;
+    heartCooldownUntil = now + HEART_COOLDOWN_MS;
+    triggerHeartLove(lms, now);
+    return true;
+  }
+  return false;
+}
+
+function triggerHeartLove(lms, now){
+  loveOverlay.classList.remove('active');
+  void loveOverlay.offsetWidth;
+  loveOverlay.classList.add('active');
+
+  const sr = _sr || stage.getBoundingClientRect();
+  const p0 = lms && lms[0] ? ptToStage(lms[0][8], sr) : { x: FW * 0.45, y: FH * 0.55 };
+  const p1 = lms && lms[1] ? ptToStage(lms[1][8], sr) : { x: FW * 0.55, y: FH * 0.55 };
+  const origin = { x: (p0.x + p1.x) * 0.5, y: (p0.y + p1.y) * 0.5 };
+  const pinkPalette = ['#ff6ec7', '#ff85d0', '#ff4da6', '#ff99dc', '#ff2e93', '#ffb3e6'];
+
+  for (let i = 0; i < 36; i++){
+    const spreadX = (Math.random() - 0.5) * Math.min(FW * 0.85, 560);
+    heartBalloons.push({
+      x: clamp(origin.x + spreadX, 40, Math.max(80, FW - 40)),
+      y: clamp(origin.y + (Math.random() - 0.3) * 140, 60, Math.max(120, FH + 30)),
+      vx: (Math.random() - 0.5) * 1.4,
+      vy: -(1.8 + Math.random() * 2.6),
+      size: 13 + Math.random() * 15,
+      phase: Math.random() * Math.PI * 2,
+      swayAmp: 0.6 + Math.random() * 1.3,
+      swaySpeed: 0.025 + Math.random() * 0.03,
+      bornAt: now,
+      maxAgeMs: HEART_BALLOON_LIFE_MS + Math.random() * 450,
+      alpha: 0.95,
+      color: pinkPalette[i % pinkPalette.length]
+    });
+  }
+
+  blip(660, .10, 'sine', .05);
+  setTimeout(() => blip(880, .14, 'sine', .05), 110);
+  setTimeout(() => { speakAndShow('I love you.'); }, 220);
+  toast('💗  I LOVE YOU');
+  setTimeout(() => loveOverlay.classList.remove('active'), 2700);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   POINT + TAP OR POINT + 3S DWELL CLICK (HIGH SHAKE TOLERANCE)
+   ══════════════════════════════════════════════════════════════ */
+function resetPointClickTimers(now){
+  pointTapPhase = 'POINTING';
+  pointTipBaselineY = null;
+  pointHoldStartMs = now || 0;
+  pointHoldAnchorX = state.tx;
+  pointHoldAnchorY = state.ty;
+  state.dwell = 0;
+}
+
+function isPointingForDwell(info){
+  if (info.g === 'FIST' || info.g === 'PEACE') return false;
+  return Boolean(info.idx || info.idxLoose);
+}
+
+function updatePointClick(lm, info, now, pinchNow){
+  if (now < pointTapCooldownUntil){
+    state.dwell = 0;
+    lastTapLabel = 'COOLDOWN';
+    return false;
+  }
+  const canPoint = !pinchNow && !pinchDragActive && isPointingForDwell(info);
+  if (!canPoint){
+    resetPointClickTimers(now);
+    lastTapLabel = 'IDLE';
+    return false;
+  }
+
+  const tipY = lm[8].y;
+  if (pointTipBaselineY === null){
+    pointTipBaselineY = tipY;
+  } else if (pointTapPhase === 'POINTING'){
+    pointTipBaselineY = pointTipBaselineY * 0.88 + tipY * 0.12;
+  }
+
+  const downThresh = pointTipBaselineY + TAP_DOWN_OFFSET;
+  const upThresh   = pointTipBaselineY + TAP_UP_OFFSET;
+
+  if (pointTapPhase === 'POINTING'){
+    if (tipY > downThresh){
+      pointTapPhase = 'DIPPED';
+      pointDipStartMs = now;
+      state.dwell = 0;
+      lastTapLabel = 'TAP DOWN';
+      return false;
+    }
+  } else if (pointTapPhase === 'DIPPED'){
+    if (now - pointDipStartMs > TAP_MAX_WINDOW_MS){
+      pointTapPhase = 'POINTING';
+      pointTipBaselineY = tipY;
+      pointHoldStartMs = now;
+      pointHoldAnchorX = state.tx;
+      pointHoldAnchorY = state.ty;
+    } else if (tipY <= upThresh){
+      pointTapPhase = 'POINTING';
+      pointTipBaselineY = tipY;
+      pointHoldStartMs = now;
+      pointHoldAnchorX = state.tx;
+      pointHoldAnchorY = state.ty;
+      pointTapCooldownUntil = now + TAP_COOLDOWN_MS;
+      state.dwell = 0;
+      state.cx = state.tx;
+      state.cy = state.ty;
+      triggerClickAt(state.cx, state.cy);
+      lastTapLabel = 'TAPPED!';
+      return true;
+    } else {
+      state.dwell = 0;
+      lastTapLabel = 'TAP UP';
+      return false;
+    }
+  }
+
+  if (!pointHoldStartMs){
+    pointHoldStartMs = now;
+    pointHoldAnchorX = state.tx;
+    pointHoldAnchorY = state.ty;
+  }
+  const driftFromAnchor = Math.hypot(state.tx - pointHoldAnchorX, state.ty - pointHoldAnchorY);
+  if (driftFromAnchor > POINT_DWELL_MOVE_PX){
+    pointHoldStartMs = now;
+    pointHoldAnchorX = state.tx;
+    pointHoldAnchorY = state.ty;
+  } else if (driftFromAnchor > POINT_SHAKE_DEADZONE_PX){
+    pointHoldAnchorX = lerp(pointHoldAnchorX, state.tx, 0.35);
+    pointHoldAnchorY = lerp(pointHoldAnchorY, state.ty, 0.35);
+  }
+
+  const elapsed = now - pointHoldStartMs;
+  const prog = clamp(elapsed / POINT_DWELL_MS, 0, 1);
+  state.dwell = prog;
+  lastTapLabel = `3S (${(elapsed / 1000).toFixed(1)}s)`;
+
+  if (elapsed >= POINT_DWELL_MS){
+    pointHoldStartMs = now;
+    pointHoldAnchorX = state.tx;
+    pointHoldAnchorY = state.ty;
+    pointTapCooldownUntil = now + TAP_COOLDOWN_MS;
+    state.dwell = 0;
+    state.cx = state.tx;
+    state.cy = state.ty;
+    triggerClickAt(state.cx, state.cy);
+    lastTapLabel = '3S CLICK!';
+    return true;
+  }
+
+  return false;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   FIST + SHAKE RELOAD — Rapid back-and-forth movement while in FIST
+   ══════════════════════════════════════════════════════════════ */
+function updateFistShakeReload(lm, info, now){
+  const wx = lm[0].x, wy = lm[0].y;
+  if (shakePrevX === null || shakePrevY === null){
+    shakePrevX = wx; shakePrevY = wy;
+    return false;
+  }
+  const vx = wx - shakePrevX;
+  const vy = wy - shakePrevY;
+  shakePrevX = wx; shakePrevY = wy;
+
+  if (now < shakeCooldownUntil){
+    reloadStatusLabel = 'COOLDOWN';
+    shakeLastVx = vx; shakeLastVy = vy;
+    return false;
+  }
+
+  shakeEvents = shakeEvents.filter(t => now - t <= SHAKE_WINDOW_MS);
+
+  if (info.g === 'FIST'){
+    const revX = Math.abs(vx) > SHAKE_STEP_THRESH && Math.abs(shakeLastVx) > SHAKE_STEP_THRESH && (vx * shakeLastVx < 0);
+    const revY = Math.abs(vy) > SHAKE_STEP_THRESH && Math.abs(shakeLastVy) > SHAKE_STEP_THRESH && (vy * shakeLastVy < 0);
+    if (revX || revY){
+      shakeEvents.push(now);
+    }
+    if (Math.abs(vx) > SHAKE_STEP_THRESH * 0.6) shakeLastVx = vx;
+    if (Math.abs(vy) > SHAKE_STEP_THRESH * 0.6) shakeLastVy = vy;
+
+    if (shakeEvents.length >= SHAKE_REVERSALS_REQ){
+      shakeEvents = [];
+      shakeCooldownUntil = now + SHAKE_COOLDOWN_MS;
+      reloadStatusLabel = 'RELOADED!';
+      return true;
+    }
+    reloadStatusLabel = `SHAKE (${shakeEvents.length}/${SHAKE_REVERSALS_REQ})`;
+  } else {
+    shakeLastVx = vx; shakeLastVy = vy;
+    reloadStatusLabel = Math.hypot(vx, vy) > SHAKE_STEP_THRESH * 1.4 ? 'MAKE FIST' : 'FIST+SHAKE';
+  }
+  return false;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SNAP DETECTION — Index & middle fingers + middle pressed to thumb & flicked sharply
+   ══════════════════════════════════════════════════════════════ */
+function updateSnapDetection(lm, info, now){
+  const ar=(video.videoWidth||16)/(video.videoHeight||9);
+  const dist=(a,b)=>Math.hypot((lm[a].x-lm[b].x)*ar,lm[a].y-lm[b].y)/Math.max(info.scale,1e-4);
+  const tm=dist(4,12), vel=tm-snapPrevDist;
+  snapPrevDist=tm;
+  if(now<snapCooldownUntil){snapStateLabel='COOLDOWN';return false;}
+
+  const twoFingersPresent = (info.idx || info.ratios.idxR > 1.12) && (info.mid || info.ratios.midR > 1.10);
+  if(!twoFingersPresent || pinchDragActive || pointTapPhase!=='POINTING'){
+    snapState='IDLE'; snapLoadFrames=0; snapStateLabel='NEED 2 FINGERS'; return false;
+  }
+
+  if(snapState==='IDLE'){
+    if(tm < SNAP_LOAD_DIST || (tm < SNAP_LOAD_DIST * 1.25 && vel < SNAP_LOAD_VEL)){
+      snapState='LOADED'; snapLoadTime=now; snapLoadFrames=1; snapStateLabel='LOADED';
+    } else {
+      snapStateLabel='READY';
+    }
+    return false;
+  }
+
+  if(snapState==='LOADED'){
+    const elapsed = now - snapLoadTime;
+    if(elapsed > SNAP_WINDOW_MS){
+      snapState='IDLE'; snapLoadFrames=0; snapStateLabel='RESET'; return false;
+    }
+    if(tm < SNAP_LOAD_DIST * 1.2) snapLoadFrames++;
+    if(tm > SNAP_FLICK_DIST && vel > SNAP_FLICK_VEL && snapLoadFrames >= 1){
+      snapState='IDLE'; snapLoadFrames=0; snapCooldownUntil=now+SNAP_COOLDOWN_MS;
+      snapStateLabel='SNAPPED'; return true;
+    }
+    snapStateLabel='FLICK TO SNAP';
+  }
+  return false;
+}
+
+function triggerSnap(){
+  snapOverlay.classList.remove('active');
+  void snapOverlay.offsetWidth;
+  snapOverlay.classList.add('active');
+
+  const cx = FW / 2, cy = FH / 2;
+  for (let i = 0; i < 80; i++){
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 1.5 + Math.random() * 11;
+    snapParticles.push({
+      x: cx + (Math.random() - 0.5) * 220,
+      y: cy + (Math.random() - 0.5) * 220,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1.2,
+      life: 1,
+      decay: 0.006 + Math.random() * 0.014,
+      size: 1.2 + Math.random() * 3.0,
+      hue: 28 + Math.random() * 28
+    });
+  }
+
+  blip(55,  .35, 'sine',     .14);
+  blip(180, .18, 'triangle', .09);
+  blip(1400,.05, 'square',   .05);
+  blip(2800,.04, 'sine',     .035);
+  blip(528, .5,  'sine',     .04);
+
+  setTimeout(() => { speakAndShow('I love you three thousand.'); }, 250);
+
+  if (pressed){ dragMoved = true; releaseAt(state.cx, state.cy); dragMoved = false; }
+  resetPointClickTimers(performance.now());
+  toast('💛  I LOVE YOU 3000');
+  setTimeout(() => snapOverlay.classList.remove('active'), 3900);
+}
+
+let panelDragTarget = null;
+let panelDragOffsetX = 0, panelDragOffsetY = 0;
+const movableHudPanels = ['#debugPanel', '#voicePanel', '#scanGesturePanel'].map(sel => $(sel)).filter(Boolean);
+function beginHudPanelDrag(stageX, stageY){
+  if (!_sr) refreshRects();
+  const clientX = _sr.left + stageX, clientY = _sr.top + stageY;
+  for (const el of movableHudPanels){
+    const b = el.getBoundingClientRect();
+    if (clientX >= b.left && clientX <= b.right && clientY >= b.top && clientY <= b.bottom){
+      panelDragTarget = el;
+      panelDragOffsetX = clientX - b.left;
+      panelDragOffsetY = clientY - b.top;
+      el.style.left = b.left + 'px'; el.style.top = b.top + 'px';
+      el.style.right = 'auto'; el.style.bottom = 'auto';
+      el.style.cursor = 'grabbing';
+      el.style.outline = '1px solid rgba(94,242,255,.75)';
+      return true;
+    }
+  }
+  return false;
+}
+function moveHudPanel(stageX, stageY){
+  if (!panelDragTarget) return false;
+  if (!_sr) refreshRects();
+  const x = clamp(_sr.left + stageX - panelDragOffsetX, 0, window.innerWidth - panelDragTarget.offsetWidth);
+  const y = clamp(_sr.top + stageY - panelDragOffsetY, 0, window.innerHeight - panelDragTarget.offsetHeight);
+  panelDragTarget.style.left = x + 'px'; panelDragTarget.style.top = y + 'px';
+  return true;
+}
+function endHudPanelDrag(){
+  if (!panelDragTarget) return;
+  panelDragTarget.style.cursor = '';
+  panelDragTarget.style.outline = '';
+  panelDragTarget = null;
+}
+
+let lastSeen = 0, lastScrollX = null, lastScrollY = null;
+let gestureCandidate='IDLE', gestureCandidateAt=0, stableGesture='IDLE';
+
+function handleHands(res, now){
+  const lms = res.landmarks || [];
+  state.hands = lms;
+  const sr = _sr || stage.getBoundingClientRect();
+
+  if (!lms.length){
+    if (now - lastSeen > 900){
+      state.hand = false;
+      state.gesture = 'NONE';
+      state.mode = 'STANDBY';
+      state.pinch = false;
+      state.pinchProgress = 0;
+      state.fingerExtCurrent = 1;
+      state.pinchRatioCurrent = 1;
+      heartJoinStartMs = 0;
+      resetPointClickTimers(now);
+      endHudPanelDrag(); pinchDragActive = false; pinchPrevActive = false;
+      state.zoomSession = null;
+      snapState = 'IDLE';
+      snapPrevDist = 0.9; snapLoadFrames = 0;
+      shakePrevX = null; shakePrevY = null; shakeEvents = [];
+      lastScrollX = null; lastScrollY = null;
+      if (pressed) releaseAt(state.cx, state.cy);
+    }
+    return;
+  }
+  lastSeen = now;
+  state.hand = true;
+
+  const infos = lms.map(classify);
+  const heartFired = updateHeartGesture(lms, infos, now);
+  if (heartFired){
+    if (pressed){ dragMoved = true; releaseAt(state.cx, state.cy); }
+    pinchDragActive = false; pinchPrevActive = false; endHudPanelDrag(); resetPointClickTimers(now);
+    state.gesture = 'HEART';
+    state.mode = 'I LOVE YOU';
+    return;
+  }
+
+  if (lms.length >= 2){
+    const pa = ptToStage(lms[0][9], sr);
+    const pb = ptToStage(lms[1][9], sr);
+    const dist = Math.hypot(pa.x - pb.x, pa.y - pb.y);
+    const bothPinch = infos[0].pinchRatio < PINCH_ZOOM && infos[1].pinchRatio < PINCH_ZOOM;
+    if (bothPinch && dist > 30){
+      if (!state.zoomSession){
+        state.zoomSession = { startDist: Math.max(dist, 60), startZoom: state.zoom };
+        if (pressed) releaseAt(state.cx, state.cy);
+        resetPointClickTimers(now);
+        state.pinch = false;
+        blip(1500, .08, 'sine', .05);
+        toast('ZOOM ENGAGED');
+      } else {
+        const ratio = dist / state.zoomSession.startDist;
+        const z = clamp(state.zoomSession.startZoom * ratio, 1, 3);
+        if (Number.isFinite(z) && Math.abs(z - state.zoom) > 0.004){ state.zoom = z; applyZoom(); }
+      }
+      state.gesture = 'ZOOM';
+      state.mode = 'ZOOM ' + state.zoom.toFixed(2) + '×';
+      state.pinchProgress = 1;
+      return;
+    }
+    if (state.zoomSession){
+      state.zoomSession = null;
+      blip(520, .08, 'sine', .04);
+      toast('ZOOM ' + state.zoom.toFixed(2) + '×');
+    }
+  } else {
+    state.zoomSession = null;
+  }
+
+  const lm = lms[0];
+  const info = infos[0];
+  const fingerExt = info.fingerExt;
+
+  state.pinchRatioCurrent = Number.isFinite(info.pinchRatio) ? info.pinchRatio : 1;
+  state.fingerExtCurrent = Number.isFinite(fingerExt) ? fingerExt : 1;
+
+  const snapFired = updateSnapDetection(lm, info, now);
+  if (snapFired){
+    if (pressed){ dragMoved = true; releaseAt(state.cx, state.cy); }
+    pinchDragActive = false; pinchPrevActive = false; endHudPanelDrag(); resetPointClickTimers(now);
+    triggerSnap();
+  }
+
+  if (!baselineInitialized && Number.isFinite(fingerExt) && fingerExt > 0.55){
+    fingerExtBaseline = fingerExt;
+    baselineInitialized = true;
+  }
+  if (Number.isFinite(fingerExt) && fingerExt > (fingerExtBaseline - TAP_EXT_MARGIN)){
+    fingerExtBaseline = fingerExtBaseline * 0.93 + fingerExt * 0.07;
+  }
+  fingerExtBaseline = clamp(fingerExtBaseline, 0.72, 0.95);
+
+  const rawProg = (fingerExtBaseline - fingerExt) / 0.14;
+  state.pinchProgress = clamp(Number.isFinite(rawProg) ? rawProg : 0, 0, 1);
+  const p = ptToStage(lm[8], sr);
+  state.tx = clamp(p.x, 2, sr.width - 2);
+  state.ty = clamp(p.y, 2, sr.height - 2);
+
+  const pinchEnter = info.pinchRatio < PINCH_ON_DIST && info.g !== 'PEACE';
+  const pinchExit  = info.pinchRatio > PINCH_OFF_DIST || info.g === 'PEACE';
+  const pinchNow = pinchPrevActive ? !pinchExit : pinchEnter;
+
+  const clicked = updatePointClick(lm, info, now, pinchNow);
+  state.pinch = clicked || (now < pointTapCooldownUntil);
+
+  if (pinchNow && !pinchPrevActive){
+    pinchDragStartAt = now; pinchDragActive = false;
+  }
+  if (pinchNow && !pinchDragActive && (now - pinchDragStartAt >= PINCH_DRAG_START_MS)){
+    pinchDragActive = true;
+    if (pressed) releaseAt(state.cx, state.cy);
+    resetPointClickTimers(now);
+    state.cx = state.tx; state.cy = state.ty;
+    if (!beginHudPanelDrag(state.tx, state.ty)) pressAt(state.cx, state.cy);
+    lastTapLabel = panelDragTarget ? 'PANEL MOVE' : 'DRAG';
+    blip(760, .04, 'triangle', .03);
+  }
+  if (pinchDragActive && pinchNow){
+    state.cx = state.tx; state.cy = state.ty;
+    if (panelDragTarget) moveHudPanel(state.tx, state.ty);
+    else moveAt(state.tx, state.ty);
+  }
+  if (!pinchNow && pinchPrevActive){
+    if (pinchDragActive){
+      if (panelDragTarget) endHudPanelDrag();
+      else releaseAt(state.tx, state.ty);
+      lastTapLabel = 'DROP';
+    }
+    pinchDragActive = false;
+  }
+  pinchPrevActive = pinchNow;
+
+  let g = info.g;
+  if(g!==gestureCandidate){gestureCandidate=g;gestureCandidateAt=now;}
+  if(now-gestureCandidateAt>=40) stableGesture=gestureCandidate;
+  if(['FIST','PEACE'].includes(g) && stableGesture!==g) g=stableGesture;
+  if (clicked) g = 'CLICK';
+  if (g !== state.lastGesture){
+    state.lastGesture = g;
+    state.gesture = g;
+    state.gestureSince = now;
+    state.fired = false;
+  }
+
+  const shakeReloadFired = updateFistShakeReload(lm, info, now);
+  if (shakeReloadFired){
+    reload();
+  }
+
+  if (g === 'PEACE' && !pinchDragActive){
+    if (lastScrollY === null) lastScrollY = state.ty;
+    if (lastScrollX === null) lastScrollX = state.tx;
+    const dy = state.ty - lastScrollY;
+    const dx = state.tx - lastScrollX;
+    if (Math.abs(dy) > 3 || Math.abs(dx) > 3){
+      wheelAt(state.cx, state.cy, Math.abs(dy) > 3 ? dy * 3.4 : 0, Math.abs(dx) > 3 ? dx * 3.4 : 0);
+      if (Math.abs(dy) > 3) lastScrollY = state.ty;
+      if (Math.abs(dx) > 3) lastScrollX = state.tx;
+    }
+  } else {
+    lastScrollY = null;
+    lastScrollX = null;
+  }
+
+  state.mode =
+      pinchDragActive ? 'DRAG'
+    : clicked ? 'CLICKED'
+    : g === 'PEACE' ? 'SCROLL U/D/L/R'
+    : (isPointingForDwell(info) || g === 'POINT') ? (state.dwell > 0.02 ? '3S HOLD' : 'POINT+TAP/3S')
+    : g === 'FIST' ? 'FIST (SHAKE=RELOAD)'
+    : 'STANDBY';
+}
+
+let FW = 0, FH = 0, DPR = 1;
+function resizeAll(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  refreshRects();
+  FW = _sr.width; FH = _sr.height;
+  fx.width  = Math.round(FW * DPR);
+  fx.height = Math.round(FH * DPR);
+  fx.style.width  = FW + 'px';
+  fx.style.height = FH + 'px';
+  fxc.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const pvd = Math.min(DPR, 1.5);
+  pvCv.width  = Math.round(_pr.width * pvd);
+  pvCv.height = Math.round(_pr.height * pvd);
+  pvCtx.setTransform(pvd, 0, 0, pvd, 0, 0);
+  buildGridCache();
+}
+window.addEventListener('resize', resizeAll);
+
+let gridCache = null, gridCacheW = 0, gridCacheH = 0;
+function buildGridCache(){
+  if (!_pr) return;
+  const w = Math.ceil(_pr.width), h = Math.ceil(_pr.height);
+  if (w < 2 || h < 2) return;
+  if (gridCache && gridCacheW === w && gridCacheH === h) return;
+  gridCache = document.createElement('canvas');
+  gridCache.width = w; gridCache.height = h;
+  const g = gridCache.getContext('2d');
+  g.strokeStyle = 'rgba(94,242,255,.06)';
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let gx = 0; gx < w; gx += 22){ g.moveTo(gx + 0.5, 0); g.lineTo(gx + 0.5, h); }
+  for (let gy = 0; gy < h; gy += 22){ g.moveTo(0, gy + 0.5); g.lineTo(w, gy + 0.5); }
+  g.stroke();
+  gridCacheW = w; gridCacheH = h;
+}
+
+function drawSkeletons(){
+  if (!state.hands.length) return;
+  const sr = _sr;
+  fxc.save();
+  fxc.globalCompositeOperation = 'lighter';
+  fxc.lineCap = 'round';
+
+  for (const lm of state.hands){
+    const pts = lmToStage(lm, sr);
+
+    fxc.beginPath();
+    for (let k = 0; k < HAND_CONNS.length; k++){
+      const c = HAND_CONNS[k];
+      fxc.moveTo(pts[c[0]].x, pts[c[0]].y);
+      fxc.lineTo(pts[c[1]].x, pts[c[1]].y);
+    }
+    fxc.strokeStyle = 'rgba(94,242,255,.16)';
+    fxc.lineWidth = 7;
+    fxc.stroke();
+
+    fxc.strokeStyle = 'rgba(94,242,255,.90)';
+    fxc.lineWidth = 2.2;
+    fxc.stroke();
+
+    fxc.beginPath();
+    for (let i = 0; i < pts.length; i++){
+      if (TIP_SET.has(i)) continue;
+      fxc.moveTo(pts[i].x + 2.8, pts[i].y);
+      fxc.arc(pts[i].x, pts[i].y, 2.8, 0, Math.PI * 2);
+    }
+    fxc.fillStyle = 'rgba(160,250,255,.95)';
+    fxc.fill();
+
+    fxc.beginPath();
+    for (let t = 0; t < TIP_IDS.length; t++){
+      const i = TIP_IDS[t];
+      fxc.moveTo(pts[i].x + 4.8, pts[i].y);
+      fxc.arc(pts[i].x, pts[i].y, 4.8, 0, Math.PI * 2);
+    }
+    fxc.fillStyle = '#ffffff';
+    fxc.fill();
+
+    if (state.pinchProgress > 0.01){
+      const tipPt = pts[8];
+      const ringR = Math.max(1, 14 * (1 - state.pinchProgress) + 5);
+      fxc.beginPath();
+      fxc.arc(tipPt.x, tipPt.y, ringR, 0, 7);
+      fxc.strokeStyle = 'rgba(255,255,255,' + (0.3 + state.pinchProgress * 0.7) + ')';
+      fxc.lineWidth = 2.2;
+      fxc.stroke();
+    }
+  }
+  fxc.restore();
+}
+
+function drawZoomLink(now){
+  if (!state.zoomSession || state.hands.length < 2) return;
+  const a = ptToStage(state.hands[0][9], _sr);
+  const b = ptToStage(state.hands[1][9], _sr);
+  fxc.save();
+  fxc.strokeStyle = 'rgba(255,255,255,.85)';
+  fxc.lineWidth = 2;
+  fxc.setLineDash([7,7]);
+  fxc.lineDashOffset = -now * 0.03;
+  fxc.beginPath(); fxc.moveTo(a.x, a.y); fxc.lineTo(b.x, b.y); fxc.stroke();
+  fxc.setLineDash([]);
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  fxc.font = 'bold 15px "Share Tech Mono", monospace';
+  fxc.textAlign = 'center';
+  fxc.fillStyle = '#fff';
+  fxc.fillText('ZOOM ' + state.zoom.toFixed(2) + '×', mx, my - 14);
+  fxc.textAlign = 'left';
+  fxc.restore();
+}
+
+function drawRipples(now){
+  for (let i = ripples.length - 1; i >= 0; i--){
+    const r = ripples[i];
+    const age = (now - r.t) / 450;
+    if (!Number.isFinite(age) || age >= 1){ if (age >= 1 || !Number.isFinite(age)) ripples.splice(i,1); continue; }
+    fxc.save();
+    fxc.strokeStyle = 'rgba(255,255,255,' + (1 - age) + ')';
+    fxc.lineWidth = 2.6 * (1 - age) + 0.4;
+    fxc.beginPath(); fxc.arc(r.x, r.y, Math.max(1, 8 + age * 48), 0, 7); fxc.stroke();
+    fxc.restore();
+  }
+}
+
+function drawSnapParticles(){
+  if (!snapParticles.length) return;
+  fxc.save();
+  fxc.globalCompositeOperation = 'lighter';
+  for (let i = snapParticles.length - 1; i >= 0; i--){
+    const p = snapParticles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.985; p.vy *= 0.985; p.vy += 0.09;
+    p.life -= p.decay;
+    if (p.life <= 0){ snapParticles.splice(i, 1); continue; }
+    fxc.fillStyle = `hsla(${p.hue}, 100%, 68%, ${p.life})`;
+    fxc.beginPath();
+    fxc.arc(p.x, p.y, Math.max(0.5, p.size * p.life), 0, 7);
+    fxc.fill();
+  }
+  fxc.restore();
+}
+
+function drawHeartShape(ctx, cx, cy, size){
+  const s = size * 0.55;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + s * 0.85);
+  ctx.bezierCurveTo(cx - s * 1.5, cy - s * 0.1, cx - s * 0.95, cy - s * 1.15, cx, cy - s * 0.45);
+  ctx.bezierCurveTo(cx + s * 0.95, cy - s * 1.15, cx + s * 1.5, cy - s * 0.1, cx, cy + s * 0.85);
+  ctx.closePath();
+}
+
+function drawHeartBalloons(now){
+  if (!heartBalloons.length) return;
+  fxc.save();
+  for (let i = heartBalloons.length - 1; i >= 0; i--){
+    const b = heartBalloons[i];
+    const ageMs = now - b.bornAt;
+    const lifeRatio = clamp(ageMs / b.maxAgeMs, 0, 1);
+    b.phase += b.swaySpeed;
+    b.x += b.vx + Math.cos(b.phase) * b.swayAmp;
+    b.y += b.vy;
+    b.vy *= 0.995;
+
+    const fadeFactor = lifeRatio > 0.55 ? 1 - ((lifeRatio - 0.55) / 0.45) : 1;
+    const alpha = clamp(b.alpha * fadeFactor, 0, 1);
+
+    if (ageMs >= b.maxAgeMs || b.y < -b.size * 3 || alpha <= 0.01){
+      heartBalloons.splice(i, 1);
+      continue;
+    }
+
+    fxc.save();
+    fxc.globalAlpha = alpha;
+
+    fxc.strokeStyle = 'rgba(255,180,225,.75)';
+    fxc.lineWidth = 1.2;
+    fxc.beginPath();
+    fxc.moveTo(b.x, b.y + b.size * 0.45);
+    fxc.quadraticCurveTo(b.x + Math.sin(b.phase) * 8, b.y + b.size * 1.15, b.x, b.y + b.size * 1.75);
+    fxc.stroke();
+
+    drawHeartShape(fxc, b.x, b.y, b.size);
+    fxc.fillStyle = b.color;
+    fxc.fill();
+    fxc.lineWidth = 1.5;
+    fxc.strokeStyle = '#ffd1ec';
+    fxc.stroke();
+
+    fxc.fillStyle = 'rgba(255,255,255,.45)';
+    fxc.beginPath();
+    fxc.ellipse(b.x - b.size * 0.22, b.y - b.size * 0.22, b.size * 0.11, b.size * 0.18, -0.5, 0, Math.PI * 2);
+    fxc.fill();
+
+    fxc.restore();
+  }
+  fxc.restore();
+}
+
+function drawCursor(){
+  if (!state.hand && !state.pinch && !pinchDragActive) return;
+  const x = state.cx, y = state.cy, active = state.pinch || pinchDragActive || pointTapPhase === 'DIPPED';
+
+  fxc.save();
+  fxc.globalCompositeOperation = 'lighter';
+  const g = fxc.createRadialGradient(x, y, 0, x, y, 52);
+  g.addColorStop(0, active ? 'rgba(255,220,80,.95)' : 'rgba(94,242,255,.55)');
+  g.addColorStop(1, 'rgba(94,242,255,0)');
+  fxc.fillStyle = g;
+  fxc.beginPath(); fxc.arc(x, y, 52, 0, 7); fxc.fill();
+
+  const s = active ? 16 : 21;
+  fxc.strokeStyle = active ? '#ffdc50' : 'rgba(94,242,255,.95)';
+  fxc.lineWidth = active ? 2.2 : 1.8;
+
+  fxc.beginPath(); fxc.arc(x, y, s, 0, 7); fxc.stroke();
+  fxc.beginPath();
+  fxc.moveTo(x - s*2.1, y); fxc.lineTo(x - s*1.18, y);
+  fxc.moveTo(x + s*1.18, y); fxc.lineTo(x + s*2.1, y);
+  fxc.moveTo(x, y - s*2.1); fxc.lineTo(x, y - s*1.18);
+  fxc.moveTo(x, y + s*1.18); fxc.lineTo(x, y + s*2.1);
+  fxc.stroke();
+  fxc.beginPath(); fxc.arc(x, y, 2.6, 0, 7); fxc.fillStyle = '#fff'; fxc.fill();
+
+  if (state.dwell > 0.01 && !active){
+    fxc.strokeStyle = 'rgba(255,220,80,.92)';
+    fxc.lineWidth = 3.2;
+    fxc.beginPath();
+    fxc.arc(x, y, s + 9, -Math.PI/2, -Math.PI/2 + state.dwell * Math.PI * 2);
+    fxc.stroke();
+  }
+  if (active){
+    const ringR = s + 10 + Math.sin(performance.now() * 0.02) * 3;
+    fxc.strokeStyle = 'rgba(255,220,80,.95)';
+    fxc.lineWidth = 3.2;
+    fxc.beginPath(); fxc.arc(x, y, ringR, 0, 7); fxc.stroke();
+  }
+  fxc.restore();
+
+  fxc.save();
+  fxc.font = 'bold 11px "Share Tech Mono", monospace';
+  fxc.fillStyle = active ? '#ffdc50' : 'rgba(94,242,255,.9)';
+  const label = state.pinch ? 'CLICK!' : (pinchDragActive ? 'DRAG' : (state.gesture === 'PEACE' ? 'SCROLL U/D/L/R' : (state.gesture === 'FIST' ? 'SHAKE TO RELOAD' : (state.dwell > 0.02 ? `CLICK ${(state.dwell*100).toFixed(0)}%` : 'POINT+TAP/3S'))));
+  fxc.fillText(label, x + s + 13, y - 9);
+  fxc.restore();
+}
+
+function drawFX(now){
+  fxc.clearRect(0, 0, FW, FH);
+  if (pinchDragActive){
+    state.cx = state.tx;
+    state.cy = state.ty;
+  } else {
+    state.cx = lerp(state.cx, state.tx, 0.85);
+    state.cy = lerp(state.cy, state.ty, 0.85);
+  }
+  drawSkeletons();
+  drawZoomLink(now);
+  drawRipples(now);
+  drawCursor();
+  drawHeartBalloons(now);
+  drawSnapParticles();
+}
+
+let pvFrameCount = 0;
+let pvLastFrameUpdate = 0;
+let pvSigSmoothed = 0;
+
+function drawPreviewSweep(pr, now){
+  const t = now * 0.001;
+  const period = 2.6;
+  const sweepY = ((t % period) / period) * (pr.height + 24) - 12;
+  pvCtx.save();
+  pvCtx.fillStyle = 'rgba(180,250,255,.10)';
+  pvCtx.fillRect(0, sweepY - 8, pr.width, 10);
+  pvCtx.strokeStyle = 'rgba(200,250,255,.85)';
+  pvCtx.lineWidth = 1;
+  pvCtx.beginPath(); pvCtx.moveTo(0, sweepY); pvCtx.lineTo(pr.width, sweepY); pvCtx.stroke();
+  pvCtx.restore();
+}
+
+function drawBodySilhouette(pts, now){
+  pvCtx.save();
+  pvCtx.globalCompositeOperation = 'lighter';
+  pvCtx.lineCap = 'round';
+
+  pvCtx.beginPath();
+  for (let k = 0; k < POSE_BODY.length; k++){
+    const c = POSE_BODY[k];
+    if (pts[c[0]].v < 0.5 || pts[c[1]].v < 0.5) continue;
+    pvCtx.moveTo(pts[c[0]].x, pts[c[0]].y);
+    pvCtx.lineTo(pts[c[1]].x, pts[c[1]].y);
+  }
+  pvCtx.strokeStyle = 'rgba(94,242,255,.85)';
+  pvCtx.lineWidth = 2.2;
+  pvCtx.stroke();
+
+  if (pts[11].v > 0.5 && pts[12].v > 0.5){
+    const nX = (pts[11].x + pts[12].x) / 2;
+    const nY = (pts[11].y + pts[12].y) / 2;
+    let fX = 0, fY = 0, fc = 0;
+    for (let i = 0; i <= 10; i++){
+      if (pts[i].v > 0.5){ fX += pts[i].x; fY += pts[i].y; fc++; }
+    }
+    if (fc >= 3){
+      fX /= fc; fY /= fc;
+      pvCtx.strokeStyle = 'rgba(94,242,255,.65)';
+      pvCtx.lineWidth = 1.8;
+      pvCtx.beginPath(); pvCtx.moveTo(nX, nY); pvCtx.lineTo(fX, fY); pvCtx.stroke();
+    }
+  }
+
+  if (pts[11].v > 0.5 && pts[12].v > 0.5 && pts[23].v > 0.5 && pts[24].v > 0.5){
+    pvCtx.fillStyle = 'rgba(94,242,255,.08)';
+    pvCtx.beginPath();
+    pvCtx.moveTo(pts[11].x, pts[11].y);
+    pvCtx.lineTo(pts[12].x, pts[12].y);
+    pvCtx.lineTo(pts[24].x, pts[24].y);
+    pvCtx.lineTo(pts[23].x, pts[23].y);
+    pvCtx.closePath(); pvCtx.fill();
+
+    const cx = (pts[11].x + pts[12].x + pts[23].x + pts[24].x) / 4;
+    const cy = (pts[11].y + pts[12].y + pts[23].y + pts[24].y) / 4;
+    const rot = now * 0.002;
+    pvCtx.strokeStyle = 'rgba(94,242,255,.75)';
+    pvCtx.lineWidth = 1.1;
+    pvCtx.setLineDash([2, 4]);
+    pvCtx.beginPath(); pvCtx.arc(cx, cy, 14, rot, rot + Math.PI * 1.6); pvCtx.stroke();
+    pvCtx.setLineDash([]);
+  }
+
+  pvCtx.beginPath();
+  for (const i of [11,12,13,14,23,24,25,26]){
+    if (pts[i].v < 0.5) continue;
+    pvCtx.moveTo(pts[i].x + 2.6, pts[i].y);
+    pvCtx.arc(pts[i].x, pts[i].y, 2.6, 0, Math.PI * 2);
+  }
+  pvCtx.fillStyle = 'rgba(180,250,255,.95)';
+  pvCtx.fill();
+  pvCtx.restore();
+}
+
+function drawHeadHUD(pts, now){
+  let cx = 0, cy = 0, count = 0;
+  for (let i = 0; i <= 10; i++){
+    if (pts[i].v > 0.5){ cx += pts[i].x; cy += pts[i].y; count++; }
+  }
+  if (count < 4) return;
+  cx /= count; cy /= count;
+  let maxR = 0;
+  for (let i = 0; i <= 10; i++){
+    if (pts[i].v < 0.5) continue;
+    const d = Math.hypot(pts[i].x - cx, pts[i].y - cy);
+    if (d > maxR) maxR = d;
+  }
+  const pulse = 1 + 0.05 * Math.sin(now * 0.005);
+  const R = Math.max(12, maxR * 1.9 * pulse);
+
+  pvCtx.save();
+  pvCtx.globalCompositeOperation = 'lighter';
+  pvCtx.strokeStyle = 'rgba(180,250,255,.95)';
+  pvCtx.lineWidth = 1.5;
+  pvCtx.beginPath(); pvCtx.arc(cx, cy, R, 0, Math.PI * 2); pvCtx.stroke();
+
+  pvCtx.strokeStyle = 'rgba(94,242,255,.65)';
+  pvCtx.lineWidth = 1;
+  pvCtx.setLineDash([3, 6]);
+  pvCtx.lineDashOffset = -now * 0.02;
+  pvCtx.beginPath(); pvCtx.arc(cx, cy, R * 1.18, 0, Math.PI * 2); pvCtx.stroke();
+  pvCtx.setLineDash([]);
+
+  const rot = now * 0.002;
+  pvCtx.strokeStyle = 'rgba(255,220,120,.85)';
+  pvCtx.lineWidth = 1.4;
+  pvCtx.beginPath();
+  for (let k = 0; k < 3; k++){
+    const a0 = rot + k * (Math.PI * 2 / 3);
+    pvCtx.moveTo(cx + Math.cos(a0) * (R + 4), cy + Math.sin(a0) * (R + 4));
+    pvCtx.arc(cx, cy, R + 4, a0, a0 + 0.7);
+  }
+  pvCtx.stroke();
+
+  const pad = R + 6;
+  const minX = cx - pad, maxX = cx + pad;
+  const minY = cy - pad, maxY = cy + pad;
+  const len = 7;
+  pvCtx.strokeStyle = 'rgba(180,250,255,.9)';
+  pvCtx.lineWidth = 1.3;
+  pvCtx.beginPath();
+  pvCtx.moveTo(minX, minY + len); pvCtx.lineTo(minX, minY); pvCtx.lineTo(minX + len, minY);
+  pvCtx.moveTo(maxX - len, minY); pvCtx.lineTo(maxX, minY); pvCtx.lineTo(maxX, minY + len);
+  pvCtx.moveTo(minX, maxY - len); pvCtx.lineTo(minX, maxY); pvCtx.lineTo(minX + len, maxY);
+  pvCtx.moveTo(maxX, maxY - len); pvCtx.lineTo(maxX, maxY); pvCtx.lineTo(maxX - len, maxY);
+  pvCtx.stroke();
+
+  pvCtx.font = '7px "Share Tech Mono", monospace';
+  pvCtx.fillStyle = 'rgba(255,255,255,.9)';
+  pvCtx.fillText('FACE ID', minX, minY - 3);
+  pvCtx.restore();
+}
+
+function drawPoseHUD(poseRes, pr, now){
+  const poses = poseRes && poseRes.landmarks;
+  if (!poses || !poses.length) return;
+  for (let pi = 0; pi < poses.length; pi++){
+    const pose = poses[pi];
+    const pts = new Array(pose.length);
+    for (let i = 0; i < pose.length; i++){
+      const p = pose[i];
+      pts[i] = {
+        x: (1 - p.x) * pr.width, y: p.y * pr.height,
+        v: (typeof p.visibility === 'number') ? p.visibility : 1
+      };
+    }
+    drawBodySilhouette(pts, now);
+    drawHeadHUD(pts, now);
+  }
+}
+
+function drawPreviewSkeleton(pts){
+  pvCtx.save();
+  pvCtx.globalCompositeOperation = 'lighter';
+  pvCtx.lineCap = 'round';
+
+  pvCtx.beginPath();
+  for (let k = 0; k < HAND_CONNS.length; k++){
+    const c = HAND_CONNS[k];
+    pvCtx.moveTo(pts[c[0]].x, pts[c[0]].y);
+    pvCtx.lineTo(pts[c[1]].x, pts[c[1]].y);
+  }
+  pvCtx.strokeStyle = 'rgba(94,242,255,.90)';
+  pvCtx.lineWidth = 1.9;
+  pvCtx.stroke();
+
+  pvCtx.beginPath();
+  for (let i = 0; i < pts.length; i++){
+    if (TIP_SET.has(i)) continue;
+    pvCtx.moveTo(pts[i].x + 1.9, pts[i].y);
+    pvCtx.arc(pts[i].x, pts[i].y, 1.9, 0, Math.PI * 2);
+  }
+  pvCtx.fillStyle = 'rgba(160,250,255,.95)';
+  pvCtx.fill();
+
+  pvCtx.beginPath();
+  for (let t = 0; t < TIP_IDS.length; t++){
+    const i = TIP_IDS[t];
+    pvCtx.moveTo(pts[i].x + 3.4, pts[i].y);
+    pvCtx.arc(pts[i].x, pts[i].y, 3.4, 0, Math.PI * 2);
+  }
+  pvCtx.fillStyle = '#ffffff';
+  pvCtx.fill();
+
+  pvCtx.strokeStyle = 'rgba(255,220,80,.95)';
+  pvCtx.lineWidth = 1.6;
+  pvCtx.beginPath();
+  pvCtx.moveTo(pts[4].x, pts[4].y);
+  pvCtx.lineTo(pts[12].x, pts[12].y);
+  pvCtx.stroke();
+
+  pvCtx.restore();
+}
+
+function drawPreviewPalmRing(pts, now){
+  let px = 0, py = 0;
+  for (const i of [0,5,9,13,17]){ px += pts[i].x; py += pts[i].y; }
+  px /= 5; py /= 5;
+  const rot = now * 0.0018;
+  const R = 24;
+  pvCtx.save();
+  pvCtx.globalCompositeOperation = 'lighter';
+  pvCtx.save();
+  pvCtx.translate(px, py); pvCtx.rotate(rot);
+  pvCtx.strokeStyle = 'rgba(94,242,255,.85)';
+  pvCtx.lineWidth = 1.1;
+  pvCtx.setLineDash([3, 5]);
+  pvCtx.beginPath(); pvCtx.arc(0, 0, R, 0, Math.PI * 2); pvCtx.stroke();
+  pvCtx.restore();
+  pvCtx.restore();
+}
+
+function drawPreviewBBox(pts){
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const pt of pts){
+    if (pt.x < minX) minX = pt.x;
+    if (pt.y < minY) minY = pt.y;
+    if (pt.x > maxX) maxX = pt.x;
+    if (pt.y > maxY) maxY = pt.y;
+  }
+  const pad = 8;
+  minX -= pad; minY -= pad; maxX += pad; maxY += pad;
+  const len = 9;
+  pvCtx.save();
+  pvCtx.strokeStyle = 'rgba(180,250,255,.95)';
+  pvCtx.lineWidth = 1.5;
+  pvCtx.beginPath();
+  pvCtx.moveTo(minX, minY + len); pvCtx.lineTo(minX, minY); pvCtx.lineTo(minX + len, minY);
+  pvCtx.moveTo(maxX - len, minY); pvCtx.lineTo(maxX, minY); pvCtx.lineTo(maxX, minY + len);
+  pvCtx.moveTo(minX, maxY - len); pvCtx.lineTo(minX, maxY); pvCtx.lineTo(minX + len, maxY);
+  pvCtx.moveTo(maxX, maxY - len); pvCtx.lineTo(maxX, maxY); pvCtx.lineTo(maxX - len, maxY);
+  pvCtx.stroke();
+  pvCtx.restore();
+}
+
+function computeSignal(pts){
+  let inFrame = 0;
+  for (const p of pts){
+    if (p.x > 0.03 && p.x < 0.97 && p.y > 0.03 && p.y < 0.97) inFrame++;
+  }
+  return Math.round((inFrame / pts.length) * 100);
+}
+
+function drawPreview(handRes, poseRes, now){
+  const pr = _pr;
+  if (!pr || pr.width < 2 || pr.height < 2) return;
+  pvCtx.clearRect(0, 0, pr.width, pr.height);
+  if (gridCache) pvCtx.drawImage(gridCache, 0, 0, pr.width, pr.height);
+
+  if (poseRes && poseRes.landmarks && poseRes.landmarks.length){
+    drawPoseHUD(poseRes, pr, now);
+  }
+
+  const lms = handRes && handRes.landmarks;
+  if (lms && lms.length){
+    for (let h = 0; h < lms.length; h++){
+      const lm = lms[h];
+      const pts = new Array(lm.length);
+      for (let i = 0; i < lm.length; i++){
+        pts[i] = { x: (1 - lm[i].x) * pr.width, y: lm[i].y * pr.height };
+      }
+      drawPreviewSkeleton(pts);
+      drawPreviewPalmRing(pts, now);
+      drawPreviewBBox(pts);
+    }
+    const rawSig = computeSignal(lms[0]);
+    pvSigSmoothed = pvSigSmoothed * 0.85 + rawSig * 0.15;
+    if (now - pvLastFrameUpdate > 150){
+      pvLastFrameUpdate = now;
+      pvSigEl.textContent = Math.round(pvSigSmoothed) + '%';
+    }
+  } else if (now - pvLastFrameUpdate > 250){
+    pvLastFrameUpdate = now;
+    pvSigEl.textContent = '--';
+  }
+
+  drawPreviewSweep(pr, now);
+  pvFrameCount++;
+  if (now - pvLastFrameUpdate > 150){
+    pvFrameEl.textContent = String(pvFrameCount % 10000).padStart(4, '0');
+  }
+}
+
+let lastStatusText = '', lastDebugUpdate = 0;
+function updateStatusText(){
+  if (toastTimer) return;
+  const txt = state.gesture.replace('_',' ') + ' · ' + state.mode;
+  if (txt !== lastStatusText){ statusTxt.textContent = txt; lastStatusText = txt; }
+}
+
+let fpsFrameCount = 0, fpsLastSample = 0, fpsValue = 0;
+function updateDebug(now){
+  if (now - lastDebugUpdate < 140) return;
+  lastDebugUpdate = now;
+  if (!debugFinger) return;
+  debugFinger.textContent = state.fingerExtCurrent.toFixed(3);
+  debugBaseline.textContent = fingerExtBaseline.toFixed(3);
+  const tapDownAbs = fingerExtBaseline - TAP_DOWN_OFFSET;
+  debugTapZone.textContent = '<' + tapDownAbs.toFixed(3);
+  debugTap.textContent = lastTapLabel;
+  debugTap.className = pointTapPhase === 'DIPPED' ? 'tap-armed'
+                     : (lastTapLabel === 'TAPPED!' || lastTapLabel === '3S CLICK!' || state.dwell > 0.05) ? 'snap-armed'
+                     : lastTapLabel === 'COOLDOWN' ? 'cool' : '';
+  debugSnap.textContent = snapStateLabel;
+  debugSnap.className = snapStateLabel === 'NEED 2 FINGERS' ? 'blocked'
+                      : (snapStateLabel === 'LOADED' || snapStateLabel === 'FLICK TO SNAP' || snapStateLabel === 'COOLDOWN') ? 'snap-armed' : '';
+  debugReload.textContent = reloadStatusLabel;
+  debugReload.className = reloadStatusLabel.startsWith('SHAKE') || reloadStatusLabel === 'RELOADED!' ? 'snap-armed' : '';
+  debugBarFill.style.width = ((state.dwell > 0 ? state.dwell : state.pinchProgress) * 100).toFixed(1) + '%';
+  debugFps.textContent = fpsValue + ' FPS';
+  if (!state.hand){
+    debugTargetTxt.textContent = 'no hand';
+  } else {
+    const t = targetAt(state.cx, state.cy);
+    if (!t) debugTargetTxt.textContent = '—';
+    else if (t.type === 'frame'){
+      const cn = t.el.className ? '.' + String(t.el.className).split(' ')[0] : '';
+      debugTargetTxt.textContent = t.el.tagName.toLowerCase() + cn;
+    } else if (t.type === 'blocked'){
+      debugTargetTxt.textContent = 'BLOCKED';
+    } else {
+      debugTargetTxt.textContent = t.type + ':' + (t.el.tagName || '?').toLowerCase();
+    }
+  }
+}
+
+let landmarker = null, poseLandmarker = null;
+let lastVideoTime = -1, lastResult = null, lastPoseResult = null;
+let poseFrameCounter = 0;
+const POSE_EVERY_N = 3;
+
+function loop(now){
+  requestAnimationFrame(loop);
+
+  if (video.readyState >= 2 && video.currentTime !== lastVideoTime){
+    lastVideoTime = video.currentTime;
+    if (landmarker){
+      try {
+        lastResult = landmarker.detectForVideo(video, now);
+        handleHands(lastResult, now);
+      } catch(e){ }
+    }
+    if (poseLandmarker && (++poseFrameCounter % POSE_EVERY_N === 0)){
+      try { lastPoseResult = poseLandmarker.detectForVideo(video, now + 0.01); } catch(e){ }
+    }
+    updateRobotLookFromCamera(lastPoseResult, lastResult);
+  } else {
+    updateRobotLookFromCamera(lastPoseResult, lastResult);
+  }
+
+  try {
+    drawFX(now);
+    drawPreview(lastResult, lastPoseResult, now);
+    drawRobotFace(now);
+    updateDebug(now);
+    updateStatusText();
+  } catch(e){ console.warn('draw skipped:', e); }
+
+  fpsFrameCount++;
+  if (now - fpsLastSample > 500){
+    fpsValue = Math.round((fpsFrameCount * 1000) / (now - fpsLastSample));
+    fpsFrameCount = 0;
+    fpsLastSample = now;
+  }
+}
+
+window.addEventListener('error', e => console.error('GLOBAL ERROR:', e.error || e.message));
+window.addEventListener('unhandledrejection', e => console.error('UNHANDLED REJECTION:', e.reason));
+
+function appendBoot(t){
+  const d = document.createElement('div');
+  d.textContent = t;
+  $('#bootLog').appendChild(d);
+}
+function showError(msg){
+  const el = $('#err');
+  el.style.display = 'block';
+  el.textContent = msg;
+}
+
+async function init(){
+  const vision = await FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+  );
+  landmarker = await HandLandmarker.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath:
+        'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+      delegate: 'GPU'
+    },
+    runningMode: 'VIDEO', numHands: 2,
+    minHandDetectionConfidence: 0.45,
+    minTrackingConfidence: 0.40
+  });
+  try {
+    poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath:
+          'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+        delegate: 'GPU'
+      },
+      runningMode: 'VIDEO', numPoses: 1,
+      minPoseDetectionConfidence: 0.5,
+      minPosePresenceConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    });
+  } catch(e){ poseLandmarker = null; }
+
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' },
+    audio: false
+  });
+  video.srcObject = stream;
+  await video.play();
+  resizeAll();
+  loadUrl(default_url);
+  fpsLastSample = performance.now();
+  requestAnimationFrame(loop);
+}
+
+$('#startBtn').addEventListener('click', async () => {
+  const btn = $('#startBtn');
+  btn.disabled = true;
+  btn.style.display = 'none';
+  initAudio();
+  const lines = [
+    '> CHESTER INDUSTRIES · GESTURE NAVIGATOR v5.3 · CT II',
+    '> hand-tracking core (dedicated mode) ........ OK',
+    '> merged skeletal scan + gesture map ........ OK',
+    '> CHESTERAI.JSON + CLAUDE AI VOICE ENGINE .... ACTIVE',
+    '> MULTI-VOICE SELECTOR & SPEECH SYNTHESIS .... ACTIVE',
+    '> DEFAULT URL LOADER ......................... ' + default_url,
+    '> HIGH-SHAKE-TOLERANCE 3S DWELL + POINT+TAP . ACTIVE',
+    '> DRAGGABLE & MINIMIZABLE HUD BARS ........... ACTIVE',
+    '> 2-FINGER SCROLL (U/D/L/R) .................. ACTIVE',
+    '> FIST + SHAKE RELOAD ........................ ACTIVE',
+    '> 2-THUMB + 2-INDEX HEART BALLOONS ......... ACTIVE',
+    '> MIDDLE-TO-THUMB FLICK SNAP (3000) .......... ACTIVE'
+  ];
+  for (const l of lines){ appendBoot(l); await wait(140); }
+  const p = init().catch(err => {
+    console.error(err);
+    showError(
+      'Unable to initialise: ' + (err && err.message ? err.message : err) + '\n\n' +
+      '• Grant camera permission in the browser.\n' +
+      '• The page must be served over HTTPS or http://localhost.\n' +
+      '• MediaPipe model files must be reachable (network required on first load).'
+    );
+  });
+  await wait(300);
+  $('#boot').classList.add('gone');
+  await p;
+});
+</script>
+</body>
+</html>

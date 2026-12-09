@@ -1,0 +1,38 @@
+{
+  "entries": [
+    {
+      "questions": ["hello", "hi", "hey chester", "hi chester"],
+      "reply": "At your service, sir. Chester AI and gesture controls are online."
+    },
+    {
+      "questions": ["who are you", "what are you", "who made you"],
+      "reply": "I am J.A.R.V.I.S., powered by Chester AI for your gesture and voice workspace."
+    },
+    {
+      "questions": ["reload", "refresh page", "reload screen"],
+      "reply": "Reloading the active view now, sir.",
+      "action": "reload"
+    },
+    {
+      "questions": ["reset zoom", "zoom reset", "normal zoom"],
+      "reply": "Resetting zoom to one hundred percent.",
+      "action": "resetZoom"
+    },
+    {
+      "questions": ["open launcher", "show apps", "home menu"],
+      "reply": "Opening the application launcher.",
+      "action": "goHome"
+    },
+    {
+      "questions": ["love you 3000", "three thousand"],
+      "reply": "Love you three thousand, sir.",
+      "action": "snap"
+    },
+    {
+      "questions": ["i love you", "love you"],
+      "reply": "I love you too, sir.",
+      "action": "heart"
+    }
+  ],
+  "fallback": "I didn't find a matching answer in Chester AI for that, sir."
+}
