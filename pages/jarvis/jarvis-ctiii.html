@@ -109,15 +109,24 @@
     border-radius:2px;cursor:pointer;transition:.15s}
   .min-btn:hover{background:rgba(94,242,255,.35);color:#fff;border-color:var(--c)}
 
-  /* AI Voice Assistant Panel */
-  #voicePanel{position:fixed;top:70px;right:18px;width:326px;z-index:35;
+  /* Bottom-right resize handle for resizable panels */
+  .resize-handle{position:absolute;right:2px;bottom:2px;width:14px;height:14px;
+    display:grid;place-items:center;font-size:10px;line-height:1;
+    color:rgba(191,245,255,.85);background:rgba(0,48,68,.75);
+    border:1px solid var(--cA);border-radius:2px;cursor:nwse-resize;z-index:20}
+  .resize-handle:hover{color:#fff;background:rgba(94,242,255,.35);border-color:var(--c)}
+
+  /* AI Voice / Biometric Panel */
+  #voicePanel{position:fixed;top:70px;right:18px;width:326px;min-width:270px;max-width:640px;
+    min-height:220px;max-height:85vh;z-index:35;
     display:flex;flex-direction:column;border:1px solid var(--cA);
     background:rgba(0,12,24,.92);backdrop-filter:blur(8px);overflow:hidden;
     box-shadow:0 0 24px -8px var(--c);
     clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
   #voicePanel.minimized #voiceBody{display:none}
-  #voiceBody{padding:9px 11px 11px;display:flex;flex-direction:column;gap:7px;-webkit-user-select:text;user-select:text}
-  .robot-stage{position:relative;height:184px;border:1px solid rgba(94,242,255,.55);border-radius:2px;
+  #voicePanel.minimized{min-height:0 !important;height:auto !important}
+  #voiceBody{flex:1;min-height:0;overflow:auto;padding:9px 11px 14px;display:flex;flex-direction:column;gap:7px;-webkit-user-select:text;user-select:text}
+  .robot-stage{position:relative;flex:1;min-height:140px;border:1px solid rgba(94,242,255,.55);border-radius:2px;
     background:radial-gradient(ellipse at 50% 44%,rgba(12,68,124,.58) 0%,rgba(4,24,52,.92) 58%,rgba(1,8,20,.99) 100%);
     box-shadow:inset 0 0 30px rgba(94,242,255,.22);
     overflow:hidden;display:grid;place-items:center}
@@ -156,15 +165,17 @@
   #vSayInput:focus{border-color:var(--c)}
 
   /* Merged Skeletal Scan + Gesture Map Panel at Right Bottom */
-  #scanGesturePanel{position:fixed;right:18px;bottom:18px;width:304px;z-index:30;
+  #scanGesturePanel{position:fixed;right:18px;bottom:18px;width:304px;min-width:260px;max-width:640px;
+    min-height:210px;max-height:85vh;z-index:30;
     display:flex;flex-direction:column;background:rgba(0,14,24,.90);backdrop-filter:blur(8px);
     overflow:hidden;border:1px solid rgba(94,242,255,.55);
     box-shadow:0 0 26px -6px #5ef2ff,inset 0 0 22px -8px #5ef2ff,0 0 0 1px rgba(0,0,0,.6);
     clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));
     isolation:isolate}
   #scanGesturePanel.minimized #scanGestureBody{display:none}
-  #scanGestureBody{display:flex;flex-direction:column;width:100%}
-  #previewBody{position:relative;width:100%;height:178px;background:#000;overflow:hidden;
+  #scanGesturePanel.minimized{min-height:0 !important;height:auto !important}
+  #scanGestureBody{flex:1;min-height:0;display:flex;flex-direction:column;width:100%}
+  #previewBody{position:relative;flex:1;min-height:130px;width:100%;background:#000;overflow:hidden;
     border-bottom:1px solid var(--cA)}
   #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
     transform:scaleX(-1);z-index:0;
@@ -201,7 +212,7 @@
       rgba(0,15,25,.55) 88%,rgba(0,0,0,.9) 100%);
     box-shadow:inset 0 0 24px rgba(94,242,255,.28)}
 
-  #gestureMapSection{padding:8px 12px 10px;font-size:9.8px;letter-spacing:.08em;line-height:1.72;
+  #gestureMapSection{padding:8px 12px 14px;font-size:9.8px;letter-spacing:.08em;line-height:1.72;
     background:rgba(0,16,28,.85)}
   #gestureMapSection .gm-hdr{font-family:'Orbitron',sans-serif;font-size:8px;font-weight:700;
     letter-spacing:.2em;color:#9ef7ff;opacity:.8;margin-bottom:4px;display:flex;justify-content:space-between}
@@ -392,9 +403,9 @@
 
 <canvas id="fx"></canvas>
 
-<div id="voicePanel">
+<div id="voicePanel" data-drag-widget="#voicePanel">
   <div class="panel-bar" data-drag-panel="#voicePanel">
-    <span class="bar-title">C.H.E.S.T.E.R. · AI</span>
+    <span class="bar-title">BIOMETRIC AI · C.H.E.S.T.E.R.</span>
     <button type="button" class="min-btn" id="btnMinVoice" title="Minimize voice panel">−</button>
   </div>
   <div id="voiceBody">
@@ -437,9 +448,10 @@
       <button type="button" class="vbtn" id="btnSendVoice">ASK</button>
     </div>
   </div>
+  <div class="resize-handle" data-resize-panel="#voicePanel" title="Resize Biometric AI panel">⤡</div>
 </div>
 
-<div id="debugPanel" style="visibility: collapse;">
+<div id="debugPanel" data-drag-widget="#debugPanel" style="visibility: collapse;">
   <div class="row"><span>FPS</span><b id="debugFps" class="fps">--</b></div>
   <div class="row"><span>FINGER</span><b id="debugFinger">--</b></div>
   <div class="row"><span>BASELINE</span><b id="debugBaseline">--</b></div>
@@ -453,7 +465,7 @@
 </div>
 
 <!-- Merged Skeletal Scan + Gesture Map Panel at Right Bottom -->
-<div id="scanGesturePanel">
+<div id="scanGesturePanel" data-drag-widget="#scanGesturePanel">
   <div class="panel-bar" data-drag-panel="#scanGesturePanel">
     <span class="bar-title">SKELETAL SCAN · CT II</span>
     <button type="button" class="min-btn" id="btnMinScanGesture" title="Minimize panel">−</button>
@@ -488,13 +500,14 @@
       </div>
     </div>
   </div>
+  <div class="resize-handle" data-resize-panel="#scanGesturePanel" title="Resize Skeletal Scan panel">⤡</div>
 </div>
 
 <!-- Gesture Select Dropdown Popover -->
 <div id="selectPopover" role="listbox" aria-label="Select Options"></div>
 
 <!-- On-Screen Keyboard for Textbox Gesture Clicks -->
-<div id="oskKeyboard" role="region" aria-label="On-Screen Keyboard">
+<div id="oskKeyboard" data-drag-widget="#oskKeyboard" role="region" aria-label="On-Screen Keyboard">
   <div class="osk-top">
     <span class="osk-target" id="oskTargetLabel">SCREEN KEYBOARD · READY</span>
     <div class="osk-actions">
@@ -735,11 +748,25 @@ function drawScanInterferenceOverlay(pr, now){
   pvCtx.restore();
 }
 
-/* Top bar drag + minimize setup for Voice AI & Merged Skeletal Scan + Gesture Map Panel */
+function syncResizableCanvases(){
+  if (robotCv){
+    const rr = robotCv.getBoundingClientRect();
+    if (rr.width > 10 && rr.height > 10){
+      const rw = Math.round(rr.width), rh = Math.round(rr.height);
+      if (robotCv.width !== rw || robotCv.height !== rh){
+        robotCv.width = rw;
+        robotCv.height = rh;
+      }
+    }
+  }
+  resizeAll();
+}
+
+/* Top bar drag + minimize + widget drag + Biometric AI & Skeletal Scan resize */
 function setupPanelControls(){
   const toggles = [
-    { btn: '#btnMinVoice', panel: '#voicePanel', expandTitle: 'Expand voice panel', minTitle: 'Minimize voice panel', onExpand: null },
-    { btn: '#btnMinScanGesture', panel: '#scanGesturePanel', expandTitle: 'Expand panel', minTitle: 'Minimize panel', onExpand: () => requestAnimationFrame(resizeAll) }
+    { btn: '#btnMinVoice', panel: '#voicePanel', expandTitle: 'Expand voice panel', minTitle: 'Minimize voice panel', onExpand: syncResizableCanvases },
+    { btn: '#btnMinScanGesture', panel: '#scanGesturePanel', expandTitle: 'Expand panel', minTitle: 'Minimize panel', onExpand: () => requestAnimationFrame(syncResizableCanvases) }
   ];
 
   toggles.forEach(({ btn, panel, expandTitle, minTitle, onExpand }) => {
@@ -754,34 +781,84 @@ function setupPanelControls(){
     });
   });
 
-  let mouseDragEl = null, mouseOffX = 0, mouseOffY = 0;
+  let dragEl = null, offX = 0, offY = 0;
+  let resizeEl = null, startX = 0, startY = 0, startW = 0, startH = 0;
+
+  function startWidgetDrag(target, clientX, clientY){
+    if (!target) return;
+    const b = target.getBoundingClientRect();
+    dragEl = target;
+    offX = clientX - b.left;
+    offY = clientY - b.top;
+    target.style.left = b.left + 'px';
+    target.style.top = b.top + 'px';
+    target.style.right = 'auto';
+    target.style.bottom = 'auto';
+    if (target.id === 'oskKeyboard') target.style.transform = 'none';
+  }
+
   document.querySelectorAll('.panel-bar[data-drag-panel]').forEach(bar => {
     bar.addEventListener('mousedown', e => {
       if (e.target && e.target.closest('.min-btn')) return;
       const target = $(bar.getAttribute('data-drag-panel'));
+      startWidgetDrag(target, e.clientX, e.clientY);
+      e.preventDefault();
+    });
+  });
+
+  document.querySelectorAll('[data-drag-widget]').forEach(widget => {
+    widget.addEventListener('mousedown', e => {
+      if (dragEl || resizeEl) return;
+      if (e.target && e.target.closest('.panel-bar, .min-btn, .resize-handle, button, input, select, textarea, .v-box')) return;
+      startWidgetDrag(widget, e.clientX, e.clientY);
+    });
+  });
+
+  document.querySelectorAll('.resize-handle[data-resize-panel]').forEach(handle => {
+    handle.addEventListener('mousedown', e => {
+      const target = $(handle.getAttribute('data-resize-panel'));
       if (!target) return;
+      target.classList.remove('minimized');
+      const minBtn = target.querySelector('.min-btn');
+      if (minBtn) minBtn.textContent = '−';
       const b = target.getBoundingClientRect();
-      mouseDragEl = target;
-      mouseOffX = e.clientX - b.left;
-      mouseOffY = e.clientY - b.top;
+      resizeEl = target;
+      startX = e.clientX;
+      startY = e.clientY;
+      startW = b.width;
+      startH = b.height;
       target.style.left = b.left + 'px';
       target.style.top = b.top + 'px';
       target.style.right = 'auto';
       target.style.bottom = 'auto';
       e.preventDefault();
+      e.stopPropagation();
     });
   });
 
   window.addEventListener('mousemove', e => {
-    if (!mouseDragEl) return;
-    const x = clamp(e.clientX - mouseOffX, 0, Math.max(0, window.innerWidth - mouseDragEl.offsetWidth));
-    const y = clamp(e.clientY - mouseOffY, 0, Math.max(0, window.innerHeight - mouseDragEl.offsetHeight));
-    mouseDragEl.style.left = x + 'px';
-    mouseDragEl.style.top = y + 'px';
+    if (resizeEl){
+      const minW = parseFloat(getComputedStyle(resizeEl).minWidth) || 250;
+      const maxW = Math.min(parseFloat(getComputedStyle(resizeEl).maxWidth) || 700, window.innerWidth - resizeEl.offsetLeft - 8);
+      const minH = parseFloat(getComputedStyle(resizeEl).minHeight) || 180;
+      const maxH = Math.min(window.innerHeight * 0.88, window.innerHeight - resizeEl.offsetTop - 8);
+      const nextW = clamp(startW + (e.clientX - startX), minW, Math.max(minW, maxW));
+      const nextH = clamp(startH + (e.clientY - startY), minH, Math.max(minH, maxH));
+      resizeEl.style.width = nextW + 'px';
+      resizeEl.style.height = nextH + 'px';
+      syncResizableCanvases();
+      return;
+    }
+    if (!dragEl) return;
+    const x = clamp(e.clientX - offX, 0, Math.max(0, window.innerWidth - dragEl.offsetWidth));
+    const y = clamp(e.clientY - offY, 0, Math.max(0, window.innerHeight - dragEl.offsetHeight));
+    dragEl.style.left = x + 'px';
+    dragEl.style.top = y + 'px';
   });
 
   window.addEventListener('mouseup', () => {
-    mouseDragEl = null;
+    dragEl = null;
+    resizeEl = null;
   });
 }
 setupPanelControls();
@@ -1868,10 +1945,10 @@ function evalBaseHeadPoint(u, v){
       const socket = Math.exp(-(eyeLX * eyeLX + eyeY * eyeY) * 2.4) + Math.exp(-(eyeRX * eyeRX + eyeY * eyeY) * 2.4);
       const bridgeW = 0.045 + 0.02 * clamp((0.08 - v) * 4, 0, 1);
       const bridge = Math.exp(-Math.pow(x / bridgeW, 2))
-        * ((v <= 0.09 && v >= -0.12) ? Math.sin(clamp((0.09 - v) / 0.21, 0, 1) * Math.PI) : 0);
+- ((v <= 0.09 && v >= -0.12) ? Math.sin(clamp((0.09 - v) / 0.21, 0, 1) * Math.PI) : 0);
       const tip = Math.exp(-Math.pow(x / 0.052, 2)) * Math.exp(-Math.pow((v + 0.085) / 0.045, 2));
       const ala = (Math.exp(-Math.pow((x - 0.074) / 0.034, 2)) + Math.exp(-Math.pow((x + 0.074) / 0.034, 2)))
-        * Math.exp(-Math.pow((v + 0.105) / 0.03, 2));
+- Math.exp(-Math.pow((v + 0.105) / 0.03, 2));
 
       z += (
         glabella * 0.05 + browRidge * 0.055 + zygomatic * 0.08 + chinPad * 0.065 +
@@ -2361,7 +2438,7 @@ const DEMO_APP = [
 '<div class="drawer-demo" id="drawerBox">3-Line Menu Drawer is OPEN · Quick links: Overview | Devices | Logs</div>',
 '<div class="sub">Test voice/text: "open 3 line menu", "click settings icon", "set slider to 75%", "check Auto-Save", "select Turbo radio", "select Chester Tan from the Walk as dropdown", "click Connect".</div>',
 '<div class="grid2">',
-'  <div class="box">',
+'  <div class="box" data-drag-widget>',
 '    <h2>1. Slider Percentage &amp; Dropdown</h2>',
 '    <div class="field"><label class="lbl" for="pctSlider">Slider Percentage: <span id="pctOut">50%</span></label>',
 '      <input id="pctSlider" type="range" min="0" max="100" value="50" />',
@@ -2370,7 +2447,7 @@ const DEMO_APP = [
 '      <select id="walkAsSelect"><option value="">Choose person...</option><option value="Chester Tan">Chester Tan</option><option value="Alex Lee">Alex Lee</option><option value="Maya Lin">Maya Lin</option></select>',
 '    </div>',
 '  </div>',
-'  <div class="box">',
+'  <div class="box" data-drag-widget>',
 '    <h2>2. Checkbox, Radiobox &amp; Buttons</h2>',
 '    <div class="check-row">',
 '      <label><input id="chkAutoSave" type="checkbox" /> Auto-Save</label>',
@@ -2383,12 +2460,12 @@ const DEMO_APP = [
 '      <button type="button" class="icon-btn" id="btnLoadAssets">Load Assets</button>',
 '    </div>',
 '  </div>',
-'  <div class="box">',
+'  <div class="box" data-drag-widget>',
 '    <h2>3. Textbox &amp; Multiline</h2>',
 '    <div class="field"><input id="tbSingle" type="text" placeholder="Gesture click to type..." /></div>',
 '    <div class="field"><textarea id="tbMulti" placeholder="Gesture click for multi-line notes..."></textarea></div>',
 '  </div>',
-'  <div class="box">',
+'  <div class="box" data-drag-widget>',
 '    <h2>4. File &amp; Image Button</h2>',
 '    <div class="field"><label class="file-btn" for="localFileInput">📁 Choose Local File</label><input id="localFileInput" type="file" style="display:none" /></div>',
 '    <button type="button" class="img-btn" id="imgBtn"><img alt="Action" src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22%3E%3Crect width=%2240%22 height=%2240%22 rx=%228%22 fill=%22%230b7bd6%22/%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%229%22 fill=%22%23ffffff%22/%3E%3C/svg%3E" /><span>Image Btn</span></button>',
@@ -2544,7 +2621,7 @@ function toggleGestureLine(){
   const btn = $('#btnToggleGestureLine');
   if (btn){
     btn.classList.toggle('off', !state.showGestureLine);
-    btn.textContent = state.showGestureLine ? '⟴' : '⏸';
+    btn.textContent = state.showGestureLine ? '⟴' : '⎋';
   }
   toast(state.showGestureLine ? 'GESTURE LINE & CROSSHAIR SHOWN' : 'GESTURE LINE & CROSSHAIR HIDDEN');
   blip(state.showGestureLine ? 980 : 620, .04, 'sine', .035);
@@ -2554,7 +2631,7 @@ function toggleGesturesEnabled(){
   const btn = $('#btnToggleGesture');
   if (btn){
     btn.classList.toggle('off', !state.gesturesEnabled);
-    btn.textContent = state.gesturesEnabled ? '⟱' : '⏸';
+    btn.textContent = state.gesturesEnabled ? '⟱' : '⎋';
   }
   if (!state.gesturesEnabled){
     const now = performance.now();
@@ -3267,37 +3344,98 @@ function triggerSnap(){
 }
 
 let panelDragTarget = null;
+let panelDragIsFrame = false;
 let panelDragOffsetX = 0, panelDragOffsetY = 0;
-const movableHudPanels = ['#debugPanel', '#voicePanel', '#scanGesturePanel', '#oskKeyboard'].map(sel => $(sel)).filter(Boolean);
+const movableHudPanels = ['#debugPanel', '#voicePanel', '#scanGesturePanel', '#oskKeyboard', '#selectPopover'].map(sel => $(sel)).filter(Boolean);
+
+function findFramePanelAt(clientX, clientY){
+  if (!_fr) refreshRects();
+  if (!_fr || clientX < _fr.left || clientX > _fr.right || clientY < _fr.top || clientY > _fr.bottom) return null;
+  let doc = null;
+  try {
+    doc = frame.contentDocument;
+    if (!doc || !doc.body) return null;
+  } catch(e){ return null; }
+
+  const z = state.zoom > 1.005 ? state.zoom : 1;
+  const lx = (clientX - _fr.left) / z;
+  const ly = (clientY - _fr.top)  / z;
+  const hit = doc.elementFromPoint(lx, ly);
+  if (!hit) return null;
+
+  const explicit = hit.closest?.('[data-drag-widget], [data-drag-panel], .widget-panel, .hud-panel, .panel, .widget, .drawer, [role="dialog"]');
+  if (explicit && explicit !== doc.body && explicit !== doc.documentElement) return explicit;
+
+  const boxCard = hit.closest?.('.box, .card');
+  if (boxCard && boxCard !== doc.body && boxCard !== doc.documentElement) return boxCard;
+
+  return null;
+}
+
 function beginHudPanelDrag(clientX, clientY){
   for (const el of movableHudPanels){
-    if (el.id === 'oskKeyboard' && !el.classList.contains('on')) continue;
+    if ((el.id === 'oskKeyboard' || el.id === 'selectPopover') && !el.classList.contains('on')) continue;
     const b = el.getBoundingClientRect();
     if (clientX >= b.left && clientX <= b.right && clientY >= b.top && clientY <= b.bottom){
       panelDragTarget = el;
+      panelDragIsFrame = false;
       panelDragOffsetX = clientX - b.left;
       panelDragOffsetY = clientY - b.top;
       el.style.left = b.left + 'px'; el.style.top = b.top + 'px';
       el.style.right = 'auto'; el.style.bottom = 'auto';
+      if (el.id === 'oskKeyboard') el.style.transform = 'none';
       el.style.cursor = 'grabbing';
       el.style.outline = '1px solid rgba(94,242,255,.75)';
       return true;
     }
   }
+
+  const framePanel = findFramePanelAt(clientX, clientY);
+  if (framePanel){
+    const b = framePanel.getBoundingClientRect();
+    panelDragTarget = framePanel;
+    panelDragIsFrame = true;
+    panelDragOffsetX = clientX - b.left;
+    panelDragOffsetY = clientY - b.top;
+    framePanel.style.position = 'fixed';
+    framePanel.style.left = b.left + 'px';
+    framePanel.style.top = b.top + 'px';
+    framePanel.style.right = 'auto';
+    framePanel.style.bottom = 'auto';
+    framePanel.style.margin = '0';
+    framePanel.style.zIndex = '999';
+    framePanel.style.cursor = 'grabbing';
+    framePanel.style.outline = '1px solid rgba(94,242,255,.85)';
+    return true;
+  }
+
   return false;
 }
+
 function moveHudPanel(clientX, clientY){
   if (!panelDragTarget) return false;
+  if (panelDragIsFrame && _fr){
+    const z = state.zoom > 1.005 ? state.zoom : 1;
+    const w = panelDragTarget.offsetWidth || 120;
+    const h = panelDragTarget.offsetHeight || 80;
+    const vx = clamp(clientX - panelDragOffsetX, _fr.left, Math.max(_fr.left, _fr.right - w * z));
+    const vy = clamp(clientY - panelDragOffsetY, _fr.top,  Math.max(_fr.top,  _fr.bottom - h * z));
+    panelDragTarget.style.left = ((vx - _fr.left) / z) + 'px';
+    panelDragTarget.style.top  = ((vy - _fr.top)  / z) + 'px';
+    return true;
+  }
   const x = clamp(clientX - panelDragOffsetX, 0, window.innerWidth - panelDragTarget.offsetWidth);
   const y = clamp(clientY - panelDragOffsetY, 0, window.innerHeight - panelDragTarget.offsetHeight);
   panelDragTarget.style.left = x + 'px'; panelDragTarget.style.top = y + 'px';
   return true;
 }
+
 function endHudPanelDrag(){
   if (!panelDragTarget) return;
   panelDragTarget.style.cursor = '';
   panelDragTarget.style.outline = '';
   panelDragTarget = null;
+  panelDragIsFrame = false;
 }
 
 let lastSeen = 0, lastScrollX = null, lastScrollY = null;
