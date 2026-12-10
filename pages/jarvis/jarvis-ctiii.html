@@ -363,7 +363,8 @@
     <button class="tbtn" id="btnReload" title="Reload (Fist + Shake)">⟳</button>
     <button class="tbtn" id="btnHome" title="Home">⌂</button>
     <button class="tbtn" id="btnZoomReset" title="Reset zoom">⤢</button>
-    <button class="tbtn" id="btnToggleGestureLine" title="Show / Hide Gesture Line & Crosshair">⟱</button>
+    <button class="tbtn" id="btnToggleGestureLine" title="Show / Hide Gesture Line & Crosshair">⟴</button>
+    <button class="tbtn" id="btnToggleGesture" title="Enable / Disable Hand Gesture">⟱</button>
     <div id="urlWrap">
       <input id="url" spellcheck="false" placeholder="Type a URL and press Enter → http://localhost:3000 · /app.html · demo://" />
       <button id="goBtn" title="Load URL (Enter)">GO ▶</button>
@@ -2283,6 +2284,7 @@ const state = {
   lastGesture:'NONE', dwell:0,
   zoom:1, zoomSession:null,
   showGestureLine:true,
+  gesturesEnabled:true,
   currentUrl: default_url
 };
 const ripples = [];
@@ -2542,10 +2544,46 @@ function toggleGestureLine(){
   const btn = $('#btnToggleGestureLine');
   if (btn){
     btn.classList.toggle('off', !state.showGestureLine);
-    btn.textContent = state.showGestureLine ? '✋' : '🚫';
+    btn.textContent = state.showGestureLine ? '⟴' : '⏸';
   }
   toast(state.showGestureLine ? 'GESTURE LINE & CROSSHAIR SHOWN' : 'GESTURE LINE & CROSSHAIR HIDDEN');
   blip(state.showGestureLine ? 980 : 620, .04, 'sine', .035);
+}
+function toggleGesturesEnabled(){
+  state.gesturesEnabled = !state.gesturesEnabled;
+  const btn = $('#btnToggleGesture');
+  if (btn){
+    btn.classList.toggle('off', !state.gesturesEnabled);
+    btn.textContent = state.gesturesEnabled ? '⟱' : '⏸';
+  }
+  if (!state.gesturesEnabled){
+    const now = performance.now();
+    state.hand = false;
+    state.hands = [];
+    state.gesture = 'NONE';
+    state.mode = 'DISABLED';
+    state.pinch = false;
+    state.pinchProgress = 0;
+    state.dwell = 0;
+    state.zoomSession = null;
+    smoothTx = null; smoothTy = null;
+    heartJoinStartMs = 0;
+    resetPointClickTimers(now);
+    endHudPanelDrag();
+    pinchDragActive = false;
+    pinchPrevActive = false;
+    snapState = 'IDLE';
+    snapLoadFrames = 0;
+    shakePrevX = null; shakePrevY = null; shakeEvents = [];
+    lastScrollX = null; lastScrollY = null;
+    if (pressed) releaseAt(state.cx, state.cy);
+    toast('HAND GESTURES DISABLED');
+    blip(540, .05, 'sine', .035);
+  } else {
+    state.mode = 'STANDBY';
+    toast('HAND GESTURES ENABLED');
+    blip(1040, .05, 'sine', .04);
+  }
 }
 $('#btnBack').onclick = goBack;
 $('#btnFwd').onclick = goForward;
@@ -2553,6 +2591,7 @@ $('#btnReload').onclick = reload;
 $('#btnHome').onclick = goHome;
 $('#btnZoomReset').onclick = resetZoom;
 $('#btnToggleGestureLine').onclick = toggleGestureLine;
+$('#btnToggleGesture').onclick = toggleGesturesEnabled;
 function applyZoom(){
   const z = Number.isFinite(state.zoom) ? clamp(state.zoom, 1, 3) : 1;
   frame.style.transform = z > 1.005 ? `scale(${z})` : '';
@@ -2608,10 +2647,18 @@ function openSelectDropdown(selectEl){
 
 function resolveClickableControl(el){
   if (!el) return null;
-  if (el.dataset && el.dataset.oskKey) return el;
-  const tag = (el.tagName || '').toLowerCase();
 
-  if (tag === 'input' || tag === 'select' || tag === 'textarea' || tag === 'button' || tag === 'label' || el.isContentEditable){
+  const oskKeyEl = el.closest?.('[data-osk-key]');
+  if (oskKeyEl) return oskKeyEl;
+
+  const popOptEl = el.closest?.('.sel-pop-opt');
+  if (popOptEl) return popOptEl;
+
+  const selectEl = el.closest?.('select');
+  if (selectEl) return selectEl;
+
+  const tag = (el.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'button' || tag === 'label' || el.isContentEditable){
     return el;
   }
 
@@ -3258,6 +3305,14 @@ let gestureCandidate='IDLE', gestureCandidateAt=0, stableGesture='IDLE';
 let smoothTx = null, smoothTy = null;
 
 function handleHands(res, now){
+  if (!state.gesturesEnabled){
+    state.hand = false;
+    state.hands = [];
+    state.gesture = 'NONE';
+    state.mode = 'DISABLED';
+    return;
+  }
+
   const lms = res.landmarks || [];
   state.hands = lms;
 
@@ -3480,7 +3535,7 @@ function buildGridCache(){
 }
 
 function drawSkeletons(){
-  if (!state.showGestureLine) return;
+  if (!state.gesturesEnabled || !state.showGestureLine) return;
   if (!state.hands.length) return;
   fxc.save();
   fxc.globalCompositeOperation = 'lighter';
@@ -3535,7 +3590,7 @@ function drawSkeletons(){
 }
 
 function drawZoomLink(now){
-  if (!state.zoomSession || state.hands.length < 2) return;
+  if (!state.gesturesEnabled || !state.zoomSession || state.hands.length < 2) return;
   const a = ptToStage(state.hands[0][9]);
   const b = ptToStage(state.hands[1][9]);
   fxc.save();
@@ -3642,7 +3697,7 @@ function drawHeartBalloons(now){
 }
 
 function drawCursor(){
-  if (!state.showGestureLine) return;
+  if (!state.gesturesEnabled || !state.showGestureLine) return;
   if (!state.hand && !state.pinch && !pinchDragActive) return;
   const x = state.cx, y = state.cy, active = state.pinch || pinchDragActive || pointTapPhase === 'DIPPED';
 
@@ -3692,17 +3747,19 @@ function drawCursor(){
 
 function drawFX(now){
   fxc.clearRect(0, 0, FW, FH);
-  if (pinchDragActive){
-    state.cx = state.tx;
-    state.cy = state.ty;
-  } else {
-    state.cx = lerp(state.cx, state.tx, 0.78);
-    state.cy = lerp(state.cy, state.ty, 0.78);
+  if (state.gesturesEnabled){
+    if (pinchDragActive){
+      state.cx = state.tx;
+      state.cy = state.ty;
+    } else {
+      state.cx = lerp(state.cx, state.tx, 0.78);
+      state.cy = lerp(state.cy, state.ty, 0.78);
+    }
+    drawSkeletons();
+    drawZoomLink(now);
+    drawCursor();
   }
-  drawSkeletons();
-  drawZoomLink(now);
   drawRipples(now);
-  drawCursor();
   drawHeartBalloons(now);
   drawSnapParticles();
 }
@@ -3965,7 +4022,7 @@ function drawPreview(handRes, poseRes, now){
     drawPoseHUD(poseRes, pr, now);
   }
 
-  const lms = handRes && handRes.landmarks;
+  const lms = state.gesturesEnabled && handRes && handRes.landmarks;
   if (lms && lms.length){
     for (let h = 0; h < lms.length; h++){
       const lm = lms[h];
@@ -3999,7 +4056,9 @@ function drawPreview(handRes, poseRes, now){
 let lastStatusText = '', lastDebugUpdate = 0;
 function updateStatusText(){
   if (toastTimer) return;
-  const txt = state.gesture.replace('_',' ') + ' · ' + state.mode;
+  const txt = state.gesturesEnabled
+    ? (state.gesture.replace('_',' ') + ' · ' + state.mode)
+    : 'GESTURES OFF · DISABLED';
   if (txt !== lastStatusText){ statusTxt.textContent = txt; lastStatusText = txt; }
 }
 
@@ -4023,7 +4082,9 @@ function updateDebug(now){
   debugReload.className = reloadStatusLabel.startsWith('SHAKE') || reloadStatusLabel === 'RELOADED!' ? 'snap-armed' : '';
   debugBarFill.style.width = ((state.dwell > 0 ? state.dwell : state.pinchProgress) * 100).toFixed(1) + '%';
   debugFps.textContent = fpsValue + ' FPS';
-  if (!state.hand){
+  if (!state.gesturesEnabled){
+    debugTargetTxt.textContent = 'gestures off';
+  } else if (!state.hand){
     debugTargetTxt.textContent = 'no hand';
   } else {
     const t = targetAt(state.cx, state.cy);
@@ -4049,11 +4110,13 @@ function loop(now){
 
   if (video.readyState >= 2 && video.currentTime !== lastVideoTime){
     lastVideoTime = video.currentTime;
-    if (landmarker){
+    if (landmarker && state.gesturesEnabled){
       try {
         lastResult = landmarker.detectForVideo(video, now);
         handleHands(lastResult, now);
       } catch(e){ }
+    } else if (!state.gesturesEnabled){
+      lastResult = null;
     }
     if (poseLandmarker && (++poseFrameCounter % POSE_EVERY_N === 0)){
       try { lastPoseResult = poseLandmarker.detectForVideo(video, now + 0.01); } catch(e){ }
