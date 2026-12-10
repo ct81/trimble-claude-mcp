@@ -1,0 +1,1637 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Business Card</title>
+
+<!-- QR Code Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+:root {
+    --bg:#071426;
+    --card:rgba(255,255,255,.09);
+    --border:rgba(255,255,255,.17);
+    --gold:#d6b46a;
+    --white:#f5f7fb;
+    --muted:#a9b6c9;
+}
+
+* {box-sizing:border-box}
+
+body {
+    margin:0;
+    min-height:100vh;
+    padding:30px 15px;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    font-family:Arial,sans-serif;
+    color:var(--white);
+    background:
+        radial-gradient(circle at 15% 15%,#173b65,transparent 40%),
+        radial-gradient(circle at 90% 85%,#18365a,transparent 40%),
+        var(--bg);
+}
+
+.container {
+    width:100%;
+    max-width:480px;
+}
+
+.card {
+    padding:28px 23px;
+    border:1px solid var(--border);
+    border-radius:25px;
+    background:var(--card);
+    backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+    box-shadow:0 25px 70px rgba(0,0,0,.4);
+}
+
+.profile {text-align:center}
+
+.avatar {
+    width:105px;
+    height:105px;
+    margin:0 auto 18px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    border:2px solid var(--gold);
+    border-radius:50%;
+    background:linear-gradient(135deg,#234c72,#101e34);
+    color:var(--gold);
+    font-size:35px;
+    font-weight:bold;
+}
+
+h1 {margin:0;font-size:27px}
+
+.job-title {
+    margin-top:9px;
+    color:var(--gold);
+    font-size:13px;
+    letter-spacing:1px;
+}
+
+.tagline {
+    margin:18px 0 25px;
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.7;
+}
+
+.divider {
+    height:1px;
+    margin:23px 0;
+    background:var(--border);
+}
+
+.section-title {
+    margin-bottom:15px;
+    color:var(--gold);
+    font-size:13px;
+    font-weight:bold;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+}
+
+.info {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin:14px 0;
+    color:var(--muted);
+    font-size:14px;
+    overflow-wrap:anywhere;
+}
+
+.info .symbol {
+    width:30px;
+    color:var(--gold);
+    font-size:17px;
+    text-align:center;
+}
+
+.skills {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+}
+
+.skill {
+    padding:8px 11px;
+    border:1px solid rgba(214,180,106,.3);
+    border-radius:20px;
+    color:#e6d3a7;
+    background:rgba(214,180,106,.08);
+    font-size:12px;
+}
+
+.socials {
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:10px;
+}
+
+.social-link {
+    width:42px;
+    height:42px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    border:1px solid var(--border);
+    border-radius:50%;
+    color:white;
+    background:rgba(255,255,255,.07);
+    text-decoration:none;
+    font-size:12px;
+    font-weight:bold;
+    transition:.25s;
+}
+
+.social-link:hover {
+    border-color:var(--gold);
+    color:var(--gold);
+    transform:translateY(-3px);
+}
+
+button {
+    padding:12px 15px;
+    border:none;
+    border-radius:11px;
+    cursor:pointer;
+    font-size:13px;
+    font-weight:bold;
+    transition:.2s;
+}
+
+button:hover {transform:translateY(-2px)}
+button:disabled {opacity:.5;cursor:not-allowed}
+
+.primary-btn {
+    color:#172033;
+    background:linear-gradient(135deg,#e8ca83,#bd9145);
+}
+
+.secondary-btn {
+    border:1px solid var(--border);
+    color:white;
+    background:rgba(255,255,255,.08);
+}
+
+.button-group {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-top:20px;
+}
+
+.full-btn {width:100%}
+
+/* QR CODE */
+
+.qr-section {text-align:center}
+
+.qr-box {
+    display:inline-block;
+    padding:15px;
+    border-radius:15px;
+    background:white;
+}
+
+#qrcode {
+    width:180px;
+    height:180px;
+}
+
+.qr-caption {
+    margin:13px 0;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.6;
+}
+
+/* PORTFOLIO */
+
+.portfolio-grid {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+}
+
+.project {
+    overflow:hidden;
+    border:1px solid var(--border);
+    border-radius:15px;
+    background:rgba(255,255,255,.05);
+}
+
+.project-image {
+    height:105px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#193c60,#102038);
+    color:var(--gold);
+    font-size:35px;
+}
+
+.project-content {padding:12px}
+
+.project h3 {
+    margin:0 0 7px;
+    font-size:13px;
+}
+
+.project p {
+    margin:0;
+    color:var(--muted);
+    font-size:11px;
+    line-height:1.5;
+}
+
+.project a {
+    display:inline-block;
+    margin-top:10px;
+    color:var(--gold);
+    font-size:11px;
+    text-decoration:none;
+}
+
+/* EXPERIENCE TIMELINE */
+
+.timeline {
+    position:relative;
+    margin-left:8px;
+    padding-left:23px;
+    border-left:2px solid rgba(214,180,106,.4);
+}
+
+.timeline-item {
+    position:relative;
+    padding:0 0 25px;
+}
+
+.timeline-item:last-child {padding-bottom:0}
+
+.timeline-item::before {
+    content:"";
+    position:absolute;
+    width:11px;
+    height:11px;
+    left:-30px;
+    top:3px;
+    border:2px solid var(--gold);
+    border-radius:50%;
+    background:#10223a;
+}
+
+.timeline-date {
+    color:var(--gold);
+    font-size:11px;
+    font-weight:bold;
+}
+
+.timeline-item h3 {
+    margin:7px 0;
+    font-size:14px;
+}
+
+.timeline-item p {
+    margin:0;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.6;
+}
+
+/* SOCIAL POST */
+
+.social-post {margin-top:5px}
+
+textarea {
+    width:100%;
+    min-height:145px;
+    padding:14px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    outline:none;
+    resize:vertical;
+    color:white;
+    background:rgba(0,0,0,.2);
+    font-family:Arial,sans-serif;
+    font-size:13px;
+    line-height:1.6;
+}
+
+textarea:focus {border-color:var(--gold)}
+
+.typing-controls {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin:10px 0 15px;
+}
+
+.typing-controls button {
+    color:var(--gold);
+    border:1px solid rgba(214,180,106,.4);
+    background:rgba(214,180,106,.08);
+    font-size:12px;
+}
+
+#typingStatus {
+    color:var(--muted);
+    font-size:11px;
+}
+
+.publish-buttons {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:9px;
+}
+
+.publish-buttons button {
+    color:white;
+    background:rgba(255,255,255,.1);
+    border:1px solid var(--border);
+    font-size:12px;
+}
+
+/* AI ASSISTANT */
+
+.ai-box {
+    border:1px solid rgba(214,180,106,.3);
+    border-radius:16px;
+    overflow:hidden;
+    background:rgba(0,0,0,.15);
+}
+
+.ai-header {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:14px;
+    border-bottom:1px solid var(--border);
+    background:rgba(214,180,106,.07);
+}
+
+.ai-icon {
+    width:38px;
+    height:38px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    border-radius:50%;
+    color:#172033;
+    background:var(--gold);
+    font-size:20px;
+}
+
+.ai-header strong {font-size:13px}
+
+.ai-header small {
+    display:block;
+    margin-top:4px;
+    color:var(--muted);
+    font-size:10px;
+}
+
+.chat-messages {
+    height:260px;
+    overflow-y:auto;
+    padding:13px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+
+.chat-message {
+    max-width:88%;
+    padding:11px 12px;
+    border-radius:12px;
+    font-size:12px;
+    line-height:1.6;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+}
+
+.bot-message {
+    align-self:flex-start;
+    color:#e8edf5;
+    background:rgba(255,255,255,.1);
+    border:1px solid var(--border);
+}
+
+.user-message {
+    align-self:flex-end;
+    color:#172033;
+    background:linear-gradient(135deg,#e8ca83,#bd9145);
+}
+
+.ai-input-area {
+    display:flex;
+    gap:8px;
+    padding:12px;
+    border-top:1px solid var(--border);
+}
+
+.ai-input-area input {
+    min-width:0;
+    flex:1;
+    padding:12px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    outline:none;
+    color:white;
+    background:rgba(255,255,255,.06);
+}
+
+.ai-input-area button {
+    width:48px;
+    color:#172033;
+    background:var(--gold);
+}
+
+.quick-questions {
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px;
+    padding:0 12px 12px;
+}
+
+.quick-questions button {
+    padding:7px 10px;
+    color:var(--gold);
+    border:1px solid rgba(214,180,106,.35);
+    background:transparent;
+    font-size:10px;
+}
+
+.note {
+    margin-top:12px;
+    color:var(--muted);
+    font-size:11px;
+    line-height:1.6;
+}
+
+.toast {
+    position:fixed;
+    bottom:25px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    padding:12px 18px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    color:white;
+    background:#18314d;
+    opacity:0;
+    pointer-events:none;
+    transition:.3s;
+    z-index:10;
+    font-size:13px;
+    max-width:90%;
+    text-align:center;
+}
+
+.toast.show {
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+}
+
+.footer {
+    margin-top:22px;
+    color:var(--muted);
+    font-size:11px;
+    text-align:center;
+}
+
+@media(max-width:380px) {
+    .card {padding:23px 17px}
+    h1 {font-size:23px}
+    .portfolio-grid {grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<div class="card">
+
+    <!-- PROFILE -->
+    <div class="profile">
+        <div class="avatar" id="avatar">YN</div>
+        <h1 id="fullName">Your Name</h1>
+
+        <div class="job-title" id="jobTitle">
+            DIGITAL CONSTRUCTION TECHNOLOGY
+        </div>
+
+        <p class="tagline" id="tagline">
+            Think. Connect. Automate. Execute.
+            Building smarter construction workflows through BIM,
+            AI and connected technologies.
+        </p>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- CONTACT -->
+    <div class="section-title">Contact Information</div>
+
+    <div class="info">
+        <span class="symbol">✉</span>
+        <span id="email"></span>
+    </div>
+
+    <div class="info">
+        <span class="symbol">☎</span>
+        <span id="phone"></span>
+    </div>
+
+    <div class="info">
+        <span class="symbol">⌖</span>
+        <span id="location"></span>
+    </div>
+
+    <div class="info">
+        <span class="symbol">⌘</span>
+        <span id="website"></span>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- SKILLS -->
+    <div class="section-title">Expertise</div>
+    <div class="skills" id="skills"></div>
+
+    <div class="divider"></div>
+
+    <!-- QR CODE -->
+    <div class="section-title">My Personal QR Code</div>
+
+    <div class="qr-section">
+        <div class="qr-box">
+            <div id="qrcode"></div>
+        </div>
+
+        <p class="qr-caption">
+            Scan to open my digital business card
+        </p>
+
+        <button class="primary-btn" id="downloadQR">
+            ↓ Download QR Code
+        </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- PROJECT PORTFOLIO -->
+    <div class="section-title">Project Portfolio</div>
+
+    <div class="portfolio-grid" id="portfolio"></div>
+
+    <div class="divider"></div>
+
+    <!-- EXPERIENCE TIMELINE -->
+    <div class="section-title">Experience & Milestones</div>
+
+    <div class="timeline" id="timeline"></div>
+
+    <div class="divider"></div>
+
+    <!-- AI ASSISTANT -->
+    <div class="section-title">AI Personal Assistant</div>
+
+    <div class="ai-box">
+
+        <div class="ai-header">
+            <div class="ai-icon">✦</div>
+            <div>
+                <strong>Ask About My Profile</strong>
+                <small>Personal AI Assistant · Online</small>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="chat-message bot-message">
+                Hello! I'm the AI assistant for this profile.
+
+                Ask me about professional skills, projects, BIM technologies or experience.
+            </div>
+        </div>
+
+        <div class="quick-questions">
+            <button data-question="What are your skills?">
+                My Skills
+            </button>
+
+            <button data-question="Tell me about your projects.">
+                My Projects
+            </button>
+
+            <button data-question="What is your experience?">
+                Experience
+            </button>
+
+            <button data-question="What technologies do you use?">
+                Technologies
+            </button>
+        </div>
+
+        <div class="ai-input-area">
+            <input id="aiInput"
+                   type="text"
+                   placeholder="Ask me anything..."
+                   autocomplete="off">
+
+            <button id="sendAI" aria-label="Send">➤</button>
+        </div>
+
+    </div>
+
+    <p class="note">
+        This demo assistant uses predefined profile information.
+        Connect a backend AI service to enable intelligent conversations.
+    </p>
+
+    <div class="divider"></div>
+
+    <!-- SOCIAL LINKS -->
+    <div class="section-title">Connect With Me</div>
+
+    <div class="socials">
+        <a class="social-link" id="linkedinLink"
+           href="#" target="_blank" rel="noopener">in</a>
+
+        <a class="social-link" id="facebookLink"
+           href="#" target="_blank" rel="noopener">f</a>
+
+        <a class="social-link" id="instagramLink"
+           href="#" target="_blank" rel="noopener">IG</a>
+
+        <a class="social-link" id="xLink"
+           href="#" target="_blank" rel="noopener">X</a>
+
+        <a class="social-link" id="youtubeLink"
+           href="#" target="_blank" rel="noopener">▶</a>
+    </div>
+
+    <div class="button-group">
+        <button class="primary-btn" id="saveContact">
+            ↓ Save Contact
+        </button>
+
+        <button class="secondary-btn" id="shareProfile">
+            ↗ Share Profile
+        </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- SOCIAL MEDIA POST -->
+    <div class="section-title">Share My Introduction</div>
+
+    <div class="social-post">
+
+        <textarea id="socialPost"
+                  placeholder="Your social media post..."
+                  rows="6"></textarea>
+
+        <div class="typing-controls">
+            <button type="button" id="replayTyping">
+                ↻ Replay Typing
+            </button>
+
+            <span id="typingStatus">Preparing...</span>
+        </div>
+
+        <div class="publish-buttons">
+            <button data-platform="facebook">Facebook</button>
+            <button data-platform="instagram">Instagram</button>
+            <button data-platform="linkedin">LinkedIn</button>
+            <button data-platform="x">X / Twitter</button>
+            <button data-platform="youtube">YouTube</button>
+        </div>
+
+        <p class="note">
+            Direct publishing requires a configured backend and
+            connected social accounts. YouTube publishing requires
+            video content and YouTube API integration.
+        </p>
+
+    </div>
+
+    <div class="footer">
+        Digital Business Card · Your Professional Identity
+    </div>
+
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+
+/* ==========================================
+   1. PROFILE CONFIGURATION
+========================================== */
+
+const PROFILE = {
+
+    name:"Your Name",
+    initials:"YN",
+
+    title:"DIGITAL CONSTRUCTION TECHNOLOGY",
+
+    tagline:
+    "Think. Connect. Automate. Execute. Building smarter construction workflows through BIM, AI and connected technologies.",
+
+    email:"your.email@example.com",
+    phone:"+65 9000 0000",
+    location:"Singapore",
+    website:"www.yourwebsite.com",
+
+    linkedin:"https://www.linkedin.com/",
+    facebook:"https://www.facebook.com/",
+    instagram:"https://www.instagram.com/",
+    x:"https://x.com/",
+    youtube:"https://www.youtube.com/",
+
+    skills:[
+        "Tekla Structures",
+        "Trimble Connect",
+        "SketchUp",
+        "MCP Integration",
+        "AI Agents",
+        "Workflow Automation",
+        "BIM",
+        "API Development"
+    ]
+
+};
+
+
+/* ==========================================
+   2. API CONFIGURATION
+========================================== */
+
+const API = {
+
+    baseUrl:"",
+
+    statusEndpoint:"/api/social/status",
+    publishEndpoint:"/api/social/publish",
+
+    // Optional AI endpoint.
+    aiEndpoint:"/api/assistant/chat"
+
+};
+
+
+/* ==========================================
+   3. PROJECT PORTFOLIO DATA
+========================================== */
+
+const PROJECTS = [
+
+    {
+        icon:"🏗️",
+        title:"Tekla Structures Automation",
+        description:
+        "Automating structural modelling, component creation, model information and BIM workflows.",
+        link:"",
+        linkText:"View Project"
+    },
+
+    {
+        icon:"🌐",
+        title:"Trimble Connect Integration",
+        description:
+        "Connecting project data, status tracking, model information and collaboration workflows.",
+        link:"",
+        linkText:"View Project"
+    },
+
+    {
+        icon:"📐",
+        title:"SketchUp MCP Integration",
+        description:
+        "Connecting SketchUp with AI agents and MCP tools for model interaction and automation.",
+        link:"",
+        linkText:"View Project"
+    },
+
+    {
+        icon:"🤖",
+        title:"AI Workflow Automation",
+        description:
+        "Developing AI agents, custom workflow logic, API integrations and automated execution.",
+        link:"",
+        linkText:"View Project"
+    }
+
+];
+
+
+/* ==========================================
+   4. EXPERIENCE TIMELINE DATA
+========================================== */
+
+const EXPERIENCE = [
+
+    {
+        date:"Current",
+        title:"AI & Workflow Automation",
+        description:
+        "Developing AI agents, MCP integrations and connected automation solutions for construction workflows."
+    },
+
+    {
+        date:"Professional Development",
+        title:"BIM & Digital Construction",
+        description:
+        "Working with Tekla Structures, Trimble Connect, SketchUp and BIM-related integrations."
+    },
+
+    {
+        date:"Technology Development",
+        title:"API & Software Integration",
+        description:
+        "Building applications and connecting software platforms through APIs, JavaScript and C#."
+    },
+
+    {
+        date:"Foundation",
+        title:"Construction Technology",
+        description:
+        "Building knowledge and solutions around digital construction, modelling and project collaboration."
+    }
+
+];
+
+
+/* ==========================================
+   5. LOAD PROFILE
+========================================== */
+
+function loadProfile(){
+
+    document.getElementById("avatar").textContent=PROFILE.initials;
+    document.getElementById("fullName").textContent=PROFILE.name;
+    document.getElementById("jobTitle").textContent=PROFILE.title;
+    document.getElementById("tagline").textContent=PROFILE.tagline;
+
+    document.getElementById("email").textContent=PROFILE.email;
+    document.getElementById("phone").textContent=PROFILE.phone;
+    document.getElementById("location").textContent=PROFILE.location;
+    document.getElementById("website").textContent=PROFILE.website;
+
+    document.getElementById("linkedinLink").href=PROFILE.linkedin;
+    document.getElementById("facebookLink").href=PROFILE.facebook;
+    document.getElementById("instagramLink").href=PROFILE.instagram;
+    document.getElementById("xLink").href=PROFILE.x;
+    document.getElementById("youtubeLink").href=PROFILE.youtube;
+
+    const skills=document.getElementById("skills");
+
+    skills.innerHTML="";
+
+    PROFILE.skills.forEach(skill=>{
+
+        const el=document.createElement("span");
+
+        el.className="skill";
+        el.textContent=skill;
+
+        skills.appendChild(el);
+
+    });
+
+}
+
+
+/* ==========================================
+   6. TOAST MESSAGE
+========================================== */
+
+let toastTimer;
+
+function showToast(message){
+
+    const toast=document.getElementById("toast");
+
+    toast.textContent=message;
+    toast.classList.add("show");
+
+    clearTimeout(toastTimer);
+
+    toastTimer=setTimeout(()=>{
+        toast.classList.remove("show");
+    },3000);
+
+}
+
+
+/* ==========================================
+   7. PERSONAL QR CODE
+========================================== */
+
+let qrInstance;
+
+function generateQR(){
+
+    const qrContainer=document.getElementById("qrcode");
+
+    qrContainer.innerHTML="";
+
+    // Use the deployed page URL.
+    const profileUrl=window.location.href;
+
+    if(typeof QRCode==="undefined"){
+        qrContainer.textContent="QR library unavailable";
+        return;
+    }
+
+    qrInstance=new QRCode(qrContainer,{
+        text:profileUrl,
+        width:180,
+        height:180,
+        colorDark:"#071426",
+        colorLight:"#ffffff",
+        correctLevel:QRCode.CorrectLevel.H
+    });
+
+}
+
+document.getElementById("downloadQR")
+.addEventListener("click",()=>{
+
+    const canvas=document.querySelector("#qrcode canvas");
+
+    if(!canvas){
+        showToast("QR code is not ready.");
+        return;
+    }
+
+    const link=document.createElement("a");
+
+    link.download="my-digital-business-card-QR.png";
+    link.href=canvas.toDataURL("image/png");
+
+    link.click();
+
+    showToast("QR code downloaded!");
+
+});
+
+
+/* ==========================================
+   8. PROJECT PORTFOLIO
+========================================== */
+
+function loadProjects(){
+
+    const container=document.getElementById("portfolio");
+
+    container.innerHTML="";
+
+    PROJECTS.forEach(project=>{
+
+        const card=document.createElement("div");
+
+        card.className="project";
+
+        const image=document.createElement("div");
+        image.className="project-image";
+        image.textContent=project.icon;
+
+        const content=document.createElement("div");
+        content.className="project-content";
+
+        const title=document.createElement("h3");
+        title.textContent=project.title;
+
+        const description=document.createElement("p");
+        description.textContent=project.description;
+
+        content.appendChild(title);
+        content.appendChild(description);
+
+        if(project.link){
+
+            const link=document.createElement("a");
+
+            link.href=project.link;
+            link.target="_blank";
+            link.rel="noopener";
+            link.textContent=project.linkText;
+
+            content.appendChild(link);
+
+        }
+
+        card.appendChild(image);
+        card.appendChild(content);
+
+        container.appendChild(card);
+
+    });
+
+}
+
+
+/* ==========================================
+   9. EXPERIENCE TIMELINE
+========================================== */
+
+function loadTimeline(){
+
+    const container=document.getElementById("timeline");
+
+    container.innerHTML="";
+
+    EXPERIENCE.forEach(item=>{
+
+        const element=document.createElement("div");
+
+        element.className="timeline-item";
+
+        const date=document.createElement("div");
+        date.className="timeline-date";
+        date.textContent=item.date;
+
+        const title=document.createElement("h3");
+        title.textContent=item.title;
+
+        const description=document.createElement("p");
+        description.textContent=item.description;
+
+        element.appendChild(date);
+        element.appendChild(title);
+        element.appendChild(description);
+
+        container.appendChild(element);
+
+    });
+
+}
+
+
+/* ==========================================
+   10. AI PERSONAL ASSISTANT
+========================================== */
+
+const chatMessages=document.getElementById("chatMessages");
+const aiInput=document.getElementById("aiInput");
+const sendAI=document.getElementById("sendAI");
+
+
+function addChatMessage(message,type){
+
+    const element=document.createElement("div");
+
+    element.className="chat-message "+
+        (type==="user"?"user-message":"bot-message");
+
+    element.textContent=message;
+
+    chatMessages.appendChild(element);
+
+    chatMessages.scrollTop=chatMessages.scrollHeight;
+
+}
+
+
+function getLocalAIResponse(question){
+
+    const q=question.toLowerCase();
+
+    if(
+        q.includes("skill") ||
+        q.includes("expertise")
+    ){
+
+        return "My areas of expertise include:\n\n"+
+        PROFILE.skills.map(s=>"• "+s).join("\n");
+
+    }
+
+    if(
+        q.includes("project") ||
+        q.includes("portfolio") ||
+        q.includes("work")
+    ){
+
+        return "Here are some projects in my portfolio:\n\n"+
+        PROJECTS.map(p=>"• "+p.title+"\n"+p.description).join("\n\n");
+
+    }
+
+    if(
+        q.includes("experience") ||
+        q.includes("career") ||
+        q.includes("background")
+    ){
+
+        return "Here are the professional milestones shown in my profile:\n\n"+
+        EXPERIENCE.map(e=>"• "+e.title+" ("+e.date+")\n"+e.description).join("\n\n");
+
+    }
+
+    if(
+        q.includes("technology") ||
+        q.includes("software") ||
+        q.includes("tool")
+    ){
+
+        return "Technologies featured in my profile include Tekla Structures, Trimble Connect, SketchUp, BIM, MCP, AI agents, JavaScript, C# and API integrations.";
+
+    }
+
+    if(
+        q.includes("contact") ||
+        q.includes("email") ||
+        q.includes("phone")
+    ){
+
+        return "You can contact me through:\n\n"+
+        "Email: "+PROFILE.email+"\n"+
+        "Phone: "+PROFILE.phone+"\n"+
+        "Location: "+PROFILE.location;
+
+    }
+
+    if(
+        q.includes("name") ||
+        q.includes("who are you")
+    ){
+
+        return "I'm "+PROFILE.name+". "+PROFILE.tagline;
+
+    }
+
+    if(
+        q.includes("tekla") ||
+        q.includes("trimble") ||
+        q.includes("sketchup") ||
+        q.includes("mcp") ||
+        q.includes("bim")
+    ){
+
+        return "My profile focuses on digital construction technologies, including Tekla Structures, Trimble Connect, SketchUp, BIM integration, MCP tools and AI-powered automation.";
+
+    }
+
+    return "Thanks for your question! I can provide information about my skills, projects, professional experience, technologies and contact details. Try asking one of those questions.";
+
+}
+
+
+// Optional real AI backend.
+// Expected request: { message: "..." }
+// Expected response: { reply: "..." }
+
+async function getAIResponse(question){
+
+    if(API.baseUrl && API.aiEndpoint){
+
+        try{
+
+            const response=await fetch(
+                API.baseUrl+API.aiEndpoint,
+                {
+                    method:"POST",
+                    headers:{
+                        "Content-Type":"application/json"
+                    },
+                    credentials:"include",
+                    body:JSON.stringify({
+                        message:question
+                    })
+                }
+            );
+
+            if(!response.ok){
+                throw new Error("AI service unavailable");
+            }
+
+            const result=await response.json();
+
+            if(result.reply){
+                return result.reply;
+            }
+
+            throw new Error("Invalid AI response");
+
+        }catch(error){
+
+            console.error(error);
+
+            return "The AI service is currently unavailable. Please try again later.";
+
+        }
+
+    }
+
+    // Local demonstration assistant.
+    return getLocalAIResponse(question);
+
+}
+
+
+let aiBusy=false;
+
+async function askAI(question){
+
+    question=question.trim();
+
+    if(!question || aiBusy) return;
+
+    aiBusy=true;
+    sendAI.disabled=true;
+
+    addChatMessage(question,"user");
+
+    aiInput.value="";
+
+    const loading=document.createElement("div");
+
+    loading.className="chat-message bot-message";
+    loading.textContent="Thinking...";
+
+    chatMessages.appendChild(loading);
+
+    chatMessages.scrollTop=chatMessages.scrollHeight;
+
+    const reply=await getAIResponse(question);
+
+    loading.remove();
+
+    addChatMessage(reply,"bot");
+
+    aiBusy=false;
+    sendAI.disabled=false;
+
+    aiInput.focus();
+
+}
+
+
+sendAI.addEventListener("click",()=>{
+
+    askAI(aiInput.value);
+
+});
+
+
+aiInput.addEventListener("keydown",event=>{
+
+    if(event.key==="Enter"){
+        askAI(aiInput.value);
+    }
+
+});
+
+
+document.querySelectorAll("[data-question]")
+.forEach(button=>{
+
+    button.addEventListener("click",()=>{
+
+        askAI(button.dataset.question);
+
+    });
+
+});
+
+
+/* ==========================================
+   11. SAVE CONTACT
+========================================== */
+
+document.getElementById("saveContact")
+.addEventListener("click",async()=>{
+
+    const escapeVCard=value=>String(value||"")
+        .replace(/\\/g,"\\\\")
+        .replace(/\n/g,"\\n")
+        .replace(/,/g,"\\,")
+        .replace(/;/g,"\\;");
+
+    const vcard=[
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        "FN:"+escapeVCard(PROFILE.name),
+        "EMAIL:"+escapeVCard(PROFILE.email),
+        "TEL:"+escapeVCard(PROFILE.phone),
+        "ADR:;;"+escapeVCard(PROFILE.location)+";;;;",
+        "URL:"+escapeVCard(PROFILE.website),
+        "END:VCARD"
+    ].join("\r\n");
+
+    const file=new File(
+        [vcard],
+        "contact.vcf",
+        {type:"text/vcard;charset=utf-8"}
+    );
+
+    try{
+
+        if(
+            navigator.share &&
+            navigator.canShare &&
+            navigator.canShare({files:[file]})
+        ){
+
+            await navigator.share({
+                files:[file],
+                title:PROFILE.name
+            });
+
+        }else{
+
+            const url=URL.createObjectURL(file);
+
+            const link=document.createElement("a");
+
+            link.href=url;
+            link.download="contact.vcf";
+
+            link.click();
+
+            setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+            showToast("Contact downloaded. Open to import.");
+
+        }
+
+    }catch(error){
+
+        if(error.name!=="AbortError"){
+            console.error(error);
+            showToast("Unable to share contact.");
+        }
+
+    }
+
+});
+
+
+/* ==========================================
+   12. SHARE PROFILE
+========================================== */
+
+document.getElementById("shareProfile")
+.addEventListener("click",async()=>{
+
+    const profileUrl=window.location.href;
+
+    try{
+
+        if(navigator.share){
+
+            await navigator.share({
+                title:PROFILE.name,
+                text:PROFILE.tagline,
+                url:profileUrl
+            });
+
+        }else if(navigator.clipboard){
+
+            await navigator.clipboard.writeText(profileUrl);
+
+            showToast("Profile link copied!");
+
+        }else{
+
+            showToast("Sharing is unavailable in this browser.");
+
+        }
+
+    }catch(error){
+
+        if(error.name!=="AbortError"){
+            showToast("Unable to share profile.");
+        }
+
+    }
+
+});
+
+
+/* ==========================================
+   13. TYPEWRITER EFFECT
+========================================== */
+
+const socialPost=document.getElementById("socialPost");
+const replayTyping=document.getElementById("replayTyping");
+const typingStatus=document.getElementById("typingStatus");
+
+const postMessage=
+`Excited to share my professional journey!
+
+Connecting BIM, Tekla Structures, Trimble Connect, SketchUp and AI-powered workflow automation to build smarter construction solutions.
+
+Think. Connect. Automate. Execute.`;
+
+const typingSpeed=45;
+const deletingSpeed=20;
+const pauseAtEnd=1500;
+
+let runToken=0;
+
+function wait(ms){
+    return new Promise(resolve=>setTimeout(resolve,ms));
+}
+
+async function typewriterEffect(){
+
+    const currentRun=++runToken;
+
+    socialPost.value="";
+    socialPost.readOnly=true;
+
+    replayTyping.disabled=true;
+
+    typingStatus.textContent="Typing...";
+
+    for(let cycle=1;cycle<=2;cycle++){
+
+        for(let i=0;i<=postMessage.length;i++){
+
+            if(currentRun!==runToken)return;
+
+            socialPost.value=postMessage.substring(0,i);
+
+            await wait(typingSpeed);
+
+        }
+
+        typingStatus.textContent=
+            cycle===1?"First cycle completed":"Second cycle completed";
+
+        await wait(pauseAtEnd);
+
+        if(currentRun!==runToken)return;
+
+        if(cycle===1){
+
+            typingStatus.textContent="Repeating...";
+
+            for(let i=postMessage.length;i>=0;i--){
+
+                if(currentRun!==runToken)return;
+
+                socialPost.value=postMessage.substring(0,i);
+
+                await wait(deletingSpeed);
+
+            }
+
+        }
+
+    }
+
+    socialPost.value=postMessage;
+    socialPost.readOnly=false;
+
+    replayTyping.disabled=false;
+
+    typingStatus.textContent="Completed";
+
+}
+
+typewriterEffect();
+
+replayTyping.addEventListener("click",typewriterEffect);
+
+
+/* ==========================================
+   14. SOCIAL MEDIA PUBLISHING
+========================================== */
+
+async function publishTo(platform){
+
+    const message=socialPost.value.trim();
+
+    if(!message){
+        showToast("Please enter a post.");
+        return;
+    }
+
+    if(!API.baseUrl){
+        showToast("Configure your backend API URL first.");
+        return;
+    }
+
+    try{
+
+        const response=await fetch(
+            API.baseUrl+API.publishEndpoint,
+            {
+                method:"POST",
+                credentials:"include",
+                headers:{
+                    "Content-Type":"application/json"
+                },
+                body:JSON.stringify({
+                    platform:platform,
+                    message:message
+                })
+            }
+        );
+
+        const result=await response.json();
+
+        if(response.status===401){
+
+            if(result.authUrl){
+                window.location.href=result.authUrl;
+                return;
+            }
+
+            showToast("Please connect your social account.");
+            return;
+
+        }
+
+        if(!response.ok){
+            throw new Error(result.message||"Publishing failed.");
+        }
+
+        showToast("Post published successfully!");
+
+    }catch(error){
+
+        console.error(error);
+
+        showToast(error.message||"Unable to publish post.");
+
+    }
+
+}
+
+
+document.querySelectorAll("[data-platform]")
+.forEach(button=>{
+
+    button.addEventListener("click",()=>{
+
+        publishTo(button.dataset.platform);
+
+    });
+
+});
+
+
+/* ==========================================
+   15. CHECK SOCIAL CONNECTIONS
+========================================== */
+
+async function checkSocialConnections(){
+
+    if(!API.baseUrl)return;
+
+    try{
+
+        const response=await fetch(
+            API.baseUrl+API.statusEndpoint,
+            {credentials:"include"}
+        );
+
+        if(!response.ok)return;
+
+        const result=await response.json();
+
+        console.log("Connected accounts:",result.accounts);
+
+    }catch(error){
+
+        console.warn("Social account status unavailable.",error);
+
+    }
+
+}
+
+
+/* ==========================================
+   16. INITIALIZE
+========================================== */
+
+loadProfile();
+loadProjects();
+loadTimeline();
+generateQR();
+checkSocialConnections();
+
+</script>
+
+</body>
+</html>
