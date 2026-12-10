@@ -86,7 +86,10 @@
   .card .nm{font-family:'Orbitron',sans-serif;font-size:11.5px;font-weight:600;
     letter-spacing:.14em;color:#fff;margin-bottom:5px}
   .card .ds{font-size:10px;opacity:.55;letter-spacing:.06em;line-height:1.6}
-  #fx{position:absolute;inset:0;z-index:20;pointer-events:none;will-change:transform}
+
+  /* Always-on-top gesture skeleton & cursor canvas */
+  #fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:95;pointer-events:none;will-change:transform}
+
   #hudFrame{position:absolute;inset:14px;z-index:10;pointer-events:none}
   #hudFrame i{position:absolute;width:38px;height:38px;border:0 solid var(--cA)}
   #hudFrame i:nth-child(1){top:0;left:0;border-top-width:2px;border-left-width:2px}
@@ -383,9 +386,10 @@
       <div id="grid"></div>
     </div>
     <div id="hudFrame"><i></i><i></i><i></i><i></i></div>
-    <canvas id="fx"></canvas>
   </main>
 </div>
+
+<canvas id="fx"></canvas>
 
 <div id="voicePanel">
   <div class="panel-bar" data-drag-panel="#voicePanel">
@@ -1804,9 +1808,9 @@ function updateRobotLookFromCamera(poseRes, handRes){
       found = true;
     }
   }
-  if (!found && state.hand && _sr && _sr.width > 10 && _sr.height > 10){
-    nx = clamp((state.cx / _sr.width) * 2 - 1, -1, 1);
-    ny = clamp((state.cy / _sr.height) * 2 - 1, -1, 1);
+  if (!found && state.hand && FW > 10 && FH > 10){
+    nx = clamp((state.cx / FW) * 2 - 1, -1, 1);
+    ny = clamp((state.cy / FH) * 2 - 1, -1, 1);
     found = true;
   }
 
@@ -2689,9 +2693,10 @@ function activateControlElement(el, win){
   try { ctrl.click?.(); } catch(e){}
 }
 
+/* sx, sy are viewport coordinates (since #fx is fixed full-viewport) */
 function targetAt(sx, sy){
   if (!_sr || !_fr) refreshRects();
-  const vx = _sr.left + sx, vy = _sr.top + sy;
+  const vx = sx, vy = sy;
   const top = document.elementFromPoint(vx, vy);
   if (!top) return null;
   if (top === frame || top.ownerDocument === frame.contentDocument){
@@ -2729,9 +2734,8 @@ let pressed = null, dragMoved = false, handStartPt = null, lastDragHitAt = 0;
 
 function toFrameCoords(sx, sy){
   if (!_sr || !_fr) refreshRects();
-  const vx = _sr.left + sx, vy = _sr.top + sy;
   const z = state.zoom > 1.005 ? state.zoom : 1;
-  return { lx: (vx - _fr.left) / z, ly: (vy - _fr.top) / z };
+  return { lx: (sx - _fr.left) / z, ly: (sy - _fr.top) / z };
 }
 
 function pressAt(sx, sy){
@@ -2877,17 +2881,18 @@ function toast(msg){
   }, 2000);
 }
 
-function ptToStage(p, sr){
+/* Map hand landmark to full-viewport coordinates so #fx draws on top of everything */
+function ptToStage(p){
   const nx = 1 - (Number.isFinite(p.x) ? p.x : 0.5);
   const ny = (Number.isFinite(p.y) ? p.y : 0.5);
   return {
-    x: clamp((nx - 0.12) / 0.76, -0.15, 1.15) * sr.width,
-    y: clamp((ny - 0.12) / 0.76, -0.15, 1.15) * sr.height
+    x: clamp((nx - 0.12) / 0.76, -0.15, 1.15) * (FW || window.innerWidth),
+    y: clamp((ny - 0.12) / 0.76, -0.15, 1.15) * (FH || window.innerHeight)
   };
 }
-function lmToStage(lm, sr){
+function lmToStage(lm){
   const out = new Array(lm.length);
-  for (let i = 0; i < lm.length; i++) out[i] = ptToStage(lm[i], sr);
+  for (let i = 0; i < lm.length; i++) out[i] = ptToStage(lm[i]);
   return out;
 }
 
@@ -2955,9 +2960,8 @@ function triggerHeartLove(lms, now){
   void loveOverlay.offsetWidth;
   loveOverlay.classList.add('active');
 
-  const sr = _sr || stage.getBoundingClientRect();
-  const p0 = lms && lms[0] ? ptToStage(lms[0][8], sr) : { x: FW * 0.45, y: FH * 0.55 };
-  const p1 = lms && lms[1] ? ptToStage(lms[1][8], sr) : { x: FW * 0.55, y: FH * 0.55 };
+  const p0 = lms && lms[0] ? ptToStage(lms[0][8]) : { x: FW * 0.45, y: FH * 0.55 };
+  const p1 = lms && lms[1] ? ptToStage(lms[1][8]) : { x: FW * 0.55, y: FH * 0.55 };
   const origin = { x: (p0.x + p1.x) * 0.5, y: (p0.y + p1.y) * 0.5 };
   const pinkPalette = ['#ff6ec7', '#ff85d0', '#ff4da6', '#ff99dc', '#ff2e93', '#ffb3e6'];
 
@@ -3218,9 +3222,7 @@ function triggerSnap(){
 let panelDragTarget = null;
 let panelDragOffsetX = 0, panelDragOffsetY = 0;
 const movableHudPanels = ['#debugPanel', '#voicePanel', '#scanGesturePanel', '#oskKeyboard'].map(sel => $(sel)).filter(Boolean);
-function beginHudPanelDrag(stageX, stageY){
-  if (!_sr) refreshRects();
-  const clientX = _sr.left + stageX, clientY = _sr.top + stageY;
+function beginHudPanelDrag(clientX, clientY){
   for (const el of movableHudPanels){
     if (el.id === 'oskKeyboard' && !el.classList.contains('on')) continue;
     const b = el.getBoundingClientRect();
@@ -3237,11 +3239,10 @@ function beginHudPanelDrag(stageX, stageY){
   }
   return false;
 }
-function moveHudPanel(stageX, stageY){
+function moveHudPanel(clientX, clientY){
   if (!panelDragTarget) return false;
-  if (!_sr) refreshRects();
-  const x = clamp(_sr.left + stageX - panelDragOffsetX, 0, window.innerWidth - panelDragTarget.offsetWidth);
-  const y = clamp(_sr.top + stageY - panelDragOffsetY, 0, window.innerHeight - panelDragTarget.offsetHeight);
+  const x = clamp(clientX - panelDragOffsetX, 0, window.innerWidth - panelDragTarget.offsetWidth);
+  const y = clamp(clientY - panelDragOffsetY, 0, window.innerHeight - panelDragTarget.offsetHeight);
   panelDragTarget.style.left = x + 'px'; panelDragTarget.style.top = y + 'px';
   return true;
 }
@@ -3259,7 +3260,6 @@ let smoothTx = null, smoothTy = null;
 function handleHands(res, now){
   const lms = res.landmarks || [];
   state.hands = lms;
-  const sr = _sr || stage.getBoundingClientRect();
 
   if (!lms.length){
     if (now - lastSeen > 900){
@@ -3297,8 +3297,8 @@ function handleHands(res, now){
   }
 
   if (lms.length >= 2){
-    const pa = ptToStage(lms[0][9], sr);
-    const pb = ptToStage(lms[1][9], sr);
+    const pa = ptToStage(lms[0][9]);
+    const pb = ptToStage(lms[1][9]);
     const dist = Math.hypot(pa.x - pb.x, pa.y - pb.y);
     const bothPinch = infos[0].pinchRatio < PINCH_ZOOM && infos[1].pinchRatio < PINCH_ZOOM;
     if (bothPinch && dist > 30){
@@ -3353,9 +3353,9 @@ function handleHands(res, now){
 
   const rawProg = (fingerExtBaseline - fingerExt) / 0.14;
   state.pinchProgress = clamp(Number.isFinite(rawProg) ? rawProg : 0, 0, 1);
-  const p = ptToStage(lm[8], sr);
-  const rawX = clamp(p.x, 2, sr.width - 2);
-  const rawY = clamp(p.y, 2, sr.height - 2);
+  const p = ptToStage(lm[8]);
+  const rawX = clamp(p.x, 2, FW - 2);
+  const rawY = clamp(p.y, 2, FH - 2);
 
   if (smoothTx === null || smoothTy === null){
     smoothTx = rawX; smoothTy = rawY;
@@ -3447,7 +3447,7 @@ let FW = 0, FH = 0, DPR = 1;
 function resizeAll(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   refreshRects();
-  FW = _sr.width; FH = _sr.height;
+  FW = window.innerWidth; FH = window.innerHeight;
   fx.width  = Math.round(FW * DPR);
   fx.height = Math.round(FH * DPR);
   fx.style.width  = FW + 'px';
@@ -3482,13 +3482,12 @@ function buildGridCache(){
 function drawSkeletons(){
   if (!state.showGestureLine) return;
   if (!state.hands.length) return;
-  const sr = _sr;
   fxc.save();
   fxc.globalCompositeOperation = 'lighter';
   fxc.lineCap = 'round';
 
   for (const lm of state.hands){
-    const pts = lmToStage(lm, sr);
+    const pts = lmToStage(lm);
 
     fxc.beginPath();
     for (let k = 0; k < HAND_CONNS.length; k++){
@@ -3537,8 +3536,8 @@ function drawSkeletons(){
 
 function drawZoomLink(now){
   if (!state.zoomSession || state.hands.length < 2) return;
-  const a = ptToStage(state.hands[0][9], _sr);
-  const b = ptToStage(state.hands[1][9], _sr);
+  const a = ptToStage(state.hands[0][9]);
+  const b = ptToStage(state.hands[1][9]);
   fxc.save();
   fxc.strokeStyle = 'rgba(255,255,255,.85)';
   fxc.lineWidth = 2;
