@@ -258,8 +258,7 @@
             font-size: 0.65rem;
         }
 
-        #leaflet-map-dialog,
-        #siteview-dialog {
+        #leaflet-map-dialog {
             margin: auto;
             width: min(900px, calc(100vw - 24px));
             border: 1px solid var(--border-color);
@@ -268,22 +267,47 @@
             color: var(--text-main);
         }
 
-        #leaflet-map-dialog::backdrop,
-        #siteview-dialog::backdrop {
+        #leaflet-map-dialog::backdrop {
             background: rgba(5, 7, 10, 0.6);
         }
 
         #siteview-frame {
             display: block;
             width: 100%;
-            height: min(65dvh, 560px);
+            flex: 1;
+            min-height: 120px;
             border: 0;
         }
 
-        #siteview-dialog p {
-            padding: 0 12px 8px;
+        #siteview-panel {
+            position: fixed;
+            top: 12vh;
+            left: 5vw;
+            width: min(900px, 90vw);
+            height: 76dvh;
+            z-index: 400;
+            transition: none;
+        }
+
+        #siteview-panel p {
+            padding: 8px 12px;
             font-size: 0.85rem;
         }
+
+        #siteview-details {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 4px 12px;
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            overflow: auto;
+            flex-shrink: 0;
+            max-height: 35%;
+        }
+
+        #siteview-details dt { color: var(--text-muted); }
+        #siteview-details dd { margin: 0; overflow-wrap: anywhere; }
+        #siteview-panel.dragging iframe { pointer-events: none; }
 
         .leaflet-map-heading {
             display: flex;
@@ -2005,17 +2029,27 @@
             </div>
         </template>
     </dialog>
-    <dialog id="siteview-dialog" aria-labelledby="siteview-title">
-        <div class="leaflet-map-heading">
-            <h4 id="siteview-title">Siteview - Street View</h4>
-            <form method="dialog"><button class="toolbar-btn" type="submit" autofocus>Close Siteview</button></form>
+    <div id="siteview-panel" class="floating-controls" role="dialog" aria-modal="false" aria-labelledby="siteview-title" style="display: none;">
+        <div class="panel-header">
+            <span id="siteview-title">Siteview - Street View</span>
+            <div class="window-controls">
+                <button type="button" class="win-btn min-btn" aria-label="Minimize Siteview" title="Minimize">_</button>
+                <button type="button" class="win-btn max-btn" aria-label="Maximize or restore Siteview" title="Maximize / Restore">&#9633;</button>
+                <button type="button" class="win-btn close" aria-label="Close Siteview" title="Close">&times;</button>
+            </div>
         </div>
-        <p id="siteview-coordinates"></p>
+        <dl id="siteview-details">
+            <dt>IFC Global ID</dt><dd id="siteview-global-id"></dd>
+            <dt>Model X, Y, Z (m)</dt><dd id="siteview-model-coordinates"></dd>
+            <dt>Latitude, Longitude</dt><dd id="siteview-coordinates"></dd>
+            <dt>Alt (model-relative Y, m)</dt><dd id="siteview-alt"></dd>
+        </dl>
         <iframe id="siteview-frame" title="Siteview Street View panorama" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
         <p>Street View requires Google imagery coverage and an internet connection.
             If the panorama is unavailable, <a id="siteview-link" target="_blank" rel="noopener noreferrer">open Google Maps and use Pegman on a nearby blue road</a>.
         </p>
-    </dialog>
+        <div class="resize-handle" data-resize="siteview-panel"></div>
+    </div>
     <div id="toast-container"></div>
     <div id="area-select-box"></div>
 
@@ -2520,9 +2554,9 @@
                     <button class="action-btn" id="btn-export-excel"
                         title="Export selected elements' attributes to Excel (one tab per Pset)">⤓ Excel</button>
                     <button class="action-btn" id="btn-zoom" title="Zoom to Element(s)">🔍 Zoom</button>
+                    <button class="action-btn" id="btn-isolate" title="Isolate Element(s)">👁️ Isolate</button>
                     <button class="action-btn" id="btn-siteview" type="button" aria-haspopup="dialog"
                         title="Open Street View at this element's mapped location" hidden>Siteview</button>
-                    <button class="action-btn" id="btn-isolate" title="Isolate Element(s)">👁️ Isolate</button>
                 </div>
             </span>
             <div class="window-controls">
@@ -3276,12 +3310,19 @@
         const inspectorPanel = document.getElementById('inspector-panel'); const tabNav = document.getElementById('tab-nav'); const tabContentContainer = document.getElementById('tab-content-container');
         const searchInput = document.getElementById('prop-search');
         const siteviewButton = document.getElementById('btn-siteview');
-        const siteviewDialog = document.getElementById('siteview-dialog');
+        const siteviewPanel = document.getElementById('siteview-panel');
         const siteviewFrame = document.getElementById('siteview-frame');
         let inspectedExpressID;
 
         function updateSiteviewButton() {
             siteviewButton.hidden = !groundMap.visible || !currentIfcModel || !selectedMeshes.has(inspectedExpressID);
+        }
+
+        function closeSiteview() {
+            siteviewPanel.style.display = 'none';
+            siteviewPanel.classList.remove('open', 'maximized');
+            siteviewFrame.removeAttribute('src');
+            Array.from(minimizedDock.children).find(item => item.dataset.target === 'siteview-panel')?.remove();
         }
 
         siteviewButton.addEventListener('click', () => {
@@ -3297,19 +3338,31 @@
                 showToast('This element has no valid geometry location for Siteview.', 'error');
                 return;
             }
+            let line;
+            try {
+                line = ifcAPI.GetLine(currentModelID, inspectedExpressID, false);
+            } catch (error) {
+                console.error('Siteview IFC properties could not be read:', error);
+                showToast('Could not read the element Global ID. Try selecting the element again.', 'error');
+                return;
+            }
             const links = groundMap.getLinks(center);
             const viewpoint = new URL(links.streetView).searchParams.get('viewpoint');
-            document.getElementById('siteview-coordinates').textContent = `Element #${inspectedExpressID} - Latitude, Longitude: ${viewpoint}`;
+            document.getElementById('siteview-global-id').textContent = line?.GlobalId?.value || 'Unavailable (element has no Global ID)';
+            document.getElementById('siteview-model-coordinates').textContent = [center.x, center.y, center.z].map(value => value.toFixed(3)).join(', ');
+            document.getElementById('siteview-coordinates').textContent = viewpoint;
+            document.getElementById('siteview-alt').textContent = center.y.toFixed(3);
             document.getElementById('siteview-link').href = links.streetView;
             siteviewFrame.src = 'https://www.google.com/maps?' + new URLSearchParams({
                 layer: 'c', cbll: viewpoint, cbp: '11,0,0,0,0', output: 'svembed'
             });
-            if (!siteviewDialog.open) siteviewDialog.showModal();
+            Array.from(minimizedDock.children).find(item => item.dataset.target === 'siteview-panel')?.remove();
+            siteviewPanel.style.display = 'flex';
+            siteviewPanel.classList.add(siteviewPanel.dataset.wasMaximized === 'true' ? 'maximized' : 'open');
         });
         siteviewFrame.addEventListener('error', () => {
             showToast('Street View could not load. Use the Google Maps link in Siteview.', 'error');
         });
-        siteviewDialog.addEventListener('close', () => siteviewFrame.removeAttribute('src'));
 
         const toastContainer = document.getElementById('toast-container');
         const validationModal = document.getElementById('validation-results'); const valContent = document.getElementById('val-content');
@@ -3653,7 +3706,7 @@
             stopMapSimulation();
             groundMap.hide();
             updateSiteviewButton();
-            if (siteviewDialog.open) siteviewDialog.close();
+            closeSiteview();
             controls.enabled = selectionMode !== 'area';
             stopVehicleSimulation();
             resetGroundMapLocation();
@@ -4006,14 +4059,16 @@
                     if (existingDock) existingDock.remove();
                     updateDashboardGrid();
                     if (panelId === 'inspector-panel') clearSelection();
+                    if (panelId === 'siteview-panel') closeSiteview();
                     refreshReopenButtons();
                 });
             });
         }
 
         setupWindow('inspector-panel'); setupWindow('validation-results'); setupWindow('floating-controls-panel'); setupWindow('data-color-panel'); setupWindow('explorer-panel'); setupWindow('crane-panel'); setupWindow('left-panel'); setupWindow('right-panel'); setupWindow('chart-modal');
+        setupWindow('siteview-panel');
 
-        ['left-panel', 'right-panel', 'floating-controls-panel', 'data-color-panel', 'explorer-panel', 'crane-panel', 'inspector-panel', 'validation-results', 'chart-modal'].forEach(id => {
+        ['left-panel', 'right-panel', 'floating-controls-panel', 'data-color-panel', 'explorer-panel', 'crane-panel', 'inspector-panel', 'validation-results', 'chart-modal', 'siteview-panel'].forEach(id => {
             const el = document.getElementById(id);
             if (el) { makePanelDraggable(el); makePanelResizable(el); }
         });
@@ -4701,7 +4756,7 @@
         function clearSelection() {
             inspectedExpressID = undefined;
             updateSiteviewButton();
-            if (siteviewDialog.open) siteviewDialog.close();
+            closeSiteview();
             inspectorPanel.dataset.propertyRequest = String((Number(inspectorPanel.dataset.propertyRequest) || 0) + 1);
             selectedMeshes.forEach((mesh, eid) => {
                 mesh.material = selectedOriginalMaterials.get(eid) || sharedDefaultMaterial;
@@ -4733,7 +4788,7 @@
 
         window.addEventListener('pointerdown', (e) => {
             if (walkState.active) return;
-            if (e.target.closest('#leaflet-map-dialog, #siteview-dialog, #interactive-ground-map, .ground-map-controls')) return;
+            if (e.target.closest('#leaflet-map-dialog, #siteview-panel, #interactive-ground-map, .ground-map-controls')) return;
             pointerDownPos = { x: e.clientX, y: e.clientY };
             if (selectionMode === 'area' && currentIfcModel) {
                 if (e.button !== 0) return;
@@ -4763,7 +4818,7 @@
 
         window.addEventListener('pointerup', (event) => {
             if (walkState.active) return;
-            if (event.target.closest('#leaflet-map-dialog, #siteview-dialog') || (!isAreaSelecting && event.target.closest('#interactive-ground-map, .ground-map-controls'))) return;
+            if (event.target.closest('#leaflet-map-dialog, #siteview-panel') || (!isAreaSelecting && event.target.closest('#interactive-ground-map, .ground-map-controls'))) return;
             if (isAreaSelecting) {
                 isAreaSelecting = false;
                 const x1 = Math.min(event.clientX, areaStart.x);

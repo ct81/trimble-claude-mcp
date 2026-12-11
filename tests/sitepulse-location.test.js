@@ -121,10 +121,38 @@ test('ground location pin is clickable in 3D and persists through map-mode chang
 
 function setupSiteview() {
     const page = readFileSync(new URL('../pages/sitepulse/sitepulse.html', import.meta.url), 'utf8');
-    const elements = Object.fromEntries(['btn-siteview', 'siteview-dialog', 'siteview-frame',
-        'siteview-coordinates', 'siteview-link'].map(id => [id, new Element()]));
-    const dialog = elements['siteview-dialog'];
-    dialog.showModal = () => { dialog.open = true; };
+    const elements = Object.fromEntries(['btn-siteview', 'siteview-panel', 'siteview-frame',
+        'siteview-coordinates', 'siteview-link', 'siteview-global-id', 'siteview-model-coordinates',
+        'siteview-alt'].map(id => [id, new Element()]));
+    const panel = elements['siteview-panel'];
+    const classes = new Set();
+    panel.classList = {
+        add: name => classes.add(name),
+        remove: (...names) => names.forEach(name => classes.delete(name)),
+        contains: name => classes.has(name),
+        toggle(name) { if (classes.has(name)) classes.delete(name); else classes.add(name); }
+    };
+    panel.dataset = new Proxy({}, {
+        set(target, key, value) { target[key] = String(value); return true; }
+    });
+    panel.style.display = 'none';
+    panel.getBoundingClientRect = () => ({ left: 50, top: 80, width: 900, height: 600 });
+    const header = new Element(), minimize = new Element(), maximize = new Element(), close = new Element();
+    header.setPointerCapture = header.releasePointerCapture = () => {};
+    panel.querySelector = selector => ({
+        '.min-btn': minimize, '.max-btn': maximize, '.panel-header': header,
+        '.panel-header, .inspector-header, .val-header, .chart-modal-header': header,
+        '.inspector-title, .val-title, .panel-header span, .chart-modal-title': { innerText: 'Siteview' }
+    })[selector];
+    panel.querySelectorAll = () => [close];
+    const dock = new Element();
+    const createElement = () => {
+        const element = new Element();
+        element.dataset = {};
+        element.remove = () => { dock.children = dock.children.filter(child => child !== element); };
+        return element;
+    };
+    dock.appendChild = element => dock.append(element);
     elements['siteview-frame'].removeAttribute = name => { delete elements['siteview-frame'][name]; };
     const mesh = { center: { x: 510, y: 35, z: 120 } };
     const selectedMeshes = new Map([[42, mesh]]);
@@ -145,7 +173,7 @@ function setupSiteview() {
     };
     const errors = [];
     const context = vm.createContext({
-        document: { getElementById: id => elements[id] },
+        document: { getElementById: id => elements[id], createElement, querySelectorAll: () => [] },
         THREE: {
             Vector3: class {},
             Box3: class {
@@ -154,22 +182,34 @@ function setupSiteview() {
                 isEmpty() { return !!this.object.empty; }
             }
         },
-        groundMap, selectedMeshes, currentIfcModel: {}, URL, URLSearchParams,
-        showToast: (message, type) => errors.push({ message, type })
+        groundMap, selectedMeshes, currentIfcModel: {}, currentModelID: 7, URL, URLSearchParams,
+        ifcAPI: { GetLine(modelID, expressID) {
+            assert.equal(modelID, 7);
+            assert.equal(expressID, 42);
+            return { GlobalId: { value: '2O2Fr$t4X7Zf8NOew3FLOH' } };
+        } },
+        minimizedDock: dock, updateDashboardGrid() {}, refreshReopenButtons() {},
+        showToast: (message, type) => errors.push({ message, type }), console
     });
     const start = page.indexOf('        const siteviewButton =');
     const end = page.indexOf('        const toastContainer =', start);
     assert.ok(start >= 0 && end > start);
     vm.runInContext(page.slice(start, end), context);
+    const setupStart = page.indexOf('        function setupWindow(');
+    const setupEnd = page.indexOf("\n        setupWindow('inspector-panel')", setupStart);
+    const dragStart = page.indexOf('        function makePanelDraggable(');
+    const dragEnd = page.indexOf('        function makePanelResizable(', dragStart);
+    vm.runInContext(page.slice(setupStart, setupEnd) + page.slice(dragStart, dragEnd), context);
+    vm.runInContext("setupWindow('siteview-panel'); makePanelDraggable(siteviewPanel);", context);
     vm.runInContext('inspectedExpressID = 42; updateSiteviewButton();', context);
-    return { elements, dialog, mesh, selectedMeshes, groundMap, context, errors };
+    return { elements, panel, mesh, selectedMeshes, groundMap, context, errors, dock, header, minimize, maximize, close };
 }
 
 test('Siteview opens a Pegman panorama at the inspected element world center using the ground-map alignment', () => {
-    const { elements, dialog, mesh } = setupSiteview();
+    const { elements, panel, mesh, close } = setupSiteview();
     assert.equal(elements['btn-siteview'].hidden, false);
     elements['btn-siteview'].listeners.click();
-    assert.equal(dialog.open, true);
+    assert.equal(panel.style.display, 'flex');
     const embed = new URL(elements['siteview-frame'].src);
     assert.equal(embed.searchParams.get('layer'), 'c');
     assert.equal(embed.searchParams.get('output'), 'svembed');
@@ -179,23 +219,27 @@ test('Siteview opens a Pegman panorama at the inspected element world center usi
     const link = new URL(elements['siteview-link'].href);
     assert.equal(link.searchParams.get('map_action'), 'pano');
     assert.equal(link.searchParams.get('viewpoint'), embed.searchParams.get('cbll'));
-    assert.match(elements['siteview-coordinates'].textContent, /Element #42/);
+    assert.equal(elements['siteview-coordinates'].textContent, embed.searchParams.get('cbll'));
+    assert.equal(elements['siteview-global-id'].textContent, '2O2Fr$t4X7Zf8NOew3FLOH');
+    assert.equal(elements['siteview-model-coordinates'].textContent, '510.000, 35.000, 120.000');
+    assert.equal(elements['siteview-alt'].textContent, '35.000');
     mesh.center.y = 500;
     elements['btn-siteview'].listeners.click();
     assert.equal(new URL(elements['siteview-frame'].src).searchParams.get('cbll'), embed.searchParams.get('cbll'),
         'IFC height does not change latitude/longitude');
-    elements['siteview-dialog'].listeners.close();
+    assert.equal(elements['siteview-alt'].textContent, '500.000');
+    close.listeners.click({ stopPropagation() {} });
     assert.equal(elements['siteview-frame'].src, undefined, 'Closing unloads the external panorama');
 });
 
 test('Siteview requires both the loaded map and the inspected element, not another selected element', () => {
-    const { elements, selectedMeshes, groundMap, context, errors, dialog } = setupSiteview();
+    const { elements, selectedMeshes, groundMap, context, errors, panel } = setupSiteview();
     groundMap.visible = false;
     vm.runInContext('updateSiteviewButton();', context);
     assert.equal(elements['btn-siteview'].hidden, true);
     elements['btn-siteview'].listeners.click();
     assert.equal(errors.at(-1).type, 'error');
-    assert.equal(dialog.open, undefined);
+    assert.equal(panel.style.display, 'none');
     groundMap.visible = true;
     selectedMeshes.delete(42);
     selectedMeshes.set(99, { center: { x: 0, y: 0, z: 0 } });
@@ -208,7 +252,7 @@ test('Siteview requires both the loaded map and the inspected element, not anoth
 });
 
 test('Siteview rejects empty or nonfinite geometry and reports frame failures', () => {
-    const { elements, mesh, errors, dialog } = setupSiteview();
+    const { elements, mesh, errors, panel } = setupSiteview();
     mesh.empty = true;
     elements['btn-siteview'].listeners.click();
     mesh.empty = false;
@@ -216,7 +260,52 @@ test('Siteview rejects empty or nonfinite geometry and reports frame failures', 
     elements['btn-siteview'].listeners.click();
     assert.equal(errors.length, 2);
     assert.ok(errors.every(({ type, message }) => type === 'error' && /valid geometry/.test(message)));
-    assert.equal(dialog.open, undefined);
+    assert.equal(panel.style.display, 'none');
     elements['siteview-frame'].listeners.error();
     assert.match(errors.at(-1).message, /Google Maps link/);
+});
+
+test('Siteview supports dragging, maximize/restore, minimize to dock and close without losing the selected element', () => {
+    const { elements, panel, header, minimize, maximize, close, dock, selectedMeshes } = setupSiteview();
+    const event = { stopPropagation() {} };
+    elements['btn-siteview'].listeners.click();
+    const panorama = elements['siteview-frame'].src;
+    header.listeners.pointerdown({
+        target: { closest: () => null }, clientX: 100, clientY: 100, pointerId: 1, preventDefault() {}
+    });
+    header.listeners.pointermove({ clientX: 130, clientY: 120 });
+    assert.equal(panel.style.left, '80px');
+    assert.equal(panel.style.top, '100px');
+    header.listeners.pointerup({ pointerId: 1 });
+    assert.equal(panel.classList.contains('dragging'), false);
+    maximize.listeners.click(event);
+    assert.equal(panel.classList.contains('maximized'), true);
+    minimize.listeners.click(event);
+    assert.equal(panel.style.display, 'none');
+    assert.equal(dock.children.length, 1);
+    assert.equal(elements['siteview-frame'].src, panorama, 'Minimize keeps the panorama loaded');
+    dock.children[0].onclick();
+    assert.equal(panel.style.display, 'flex');
+    assert.equal(panel.classList.contains('maximized'), true, 'Dock restores maximized state');
+    maximize.listeners.click(event);
+    assert.equal(panel.classList.contains('maximized'), false);
+    assert.equal(panel.style.left, '80px', 'Restore retains dragged position');
+    minimize.listeners.click(event);
+    elements['btn-siteview'].listeners.click();
+    assert.equal(dock.children.length, 0, 'The Siteview button restores the panel without a stale dock entry');
+    close.listeners.click(event);
+    assert.equal(panel.style.display, 'none');
+    assert.equal(elements['siteview-frame'].src, undefined);
+    assert.equal(selectedMeshes.size, 1, 'Closing Siteview does not clear model selection');
+});
+
+test('Siteview explicitly handles missing Global IDs and property-read errors', () => {
+    const { elements, context, errors, panel } = setupSiteview();
+    vm.runInContext('ifcAPI.GetLine = () => ({});', context);
+    elements['btn-siteview'].listeners.click();
+    assert.match(elements['siteview-global-id'].textContent, /no Global ID/);
+    vm.runInContext("closeSiteview(); ifcAPI.GetLine = () => { throw new Error('IFC read failed'); }; console = { error() {} };", context);
+    elements['btn-siteview'].listeners.click();
+    assert.equal(panel.style.display, 'none');
+    assert.match(errors.at(-1).message, /Could not read the element Global ID/);
 });

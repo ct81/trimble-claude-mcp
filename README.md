@@ -199,6 +199,10 @@ With an IFC element selected and the ground map loaded, **Element Properties →
 Siteview** opens a Street View panel at the element's mapped location. It uses
 the element's world-space geometry center and the applied **Settings → Ground Map**
 latitude/longitude and model X/Z alignment (height does not affect map position).
+Drag the panel header to move it; its icons minimize to the dock, maximize/restore,
+or close it. The panel also shows the IFC Global ID, model/world X/Y/Z in metres,
+mapped latitude/longitude, and **Alt**, the model-relative Y height in metres
+(not elevation above sea level). Minimizing preserves the panorama; closing unloads it.
 The panel uses Google's Pegman-style panorama embed; imagery depends on Street
 View coverage. A Google Maps link lets you use Pegman on a nearby blue road if
 the embedded panorama is unavailable.
