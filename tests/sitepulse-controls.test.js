@@ -397,7 +397,7 @@ test('ground map settings apply the selected mode using the displayed default co
         groundMapLayer: { value: 'Street' },
         hideGroundMap: {}, groundMapLayers: {}, groundMapTools: {},
         stopWalkMode() {}, stopMapSimulation() {}, stopVehicleSimulation() {}, resetGroundMapLocation() {},
-        updateGroundMapAttribution() {}, updateGroundMapLinks() {}
+        updateGroundMapAttribution() {}, updateGroundMapLinks() {}, updateSiteviewButton() {}
     });
     const start = page.indexOf("        groundMapMode.addEventListener('change'");
     const end = page.indexOf("        hideGroundMap.addEventListener('click'", start);

@@ -258,7 +258,8 @@
             font-size: 0.65rem;
         }
 
-        #leaflet-map-dialog {
+        #leaflet-map-dialog,
+        #siteview-dialog {
             margin: auto;
             width: min(900px, calc(100vw - 24px));
             border: 1px solid var(--border-color);
@@ -267,8 +268,21 @@
             color: var(--text-main);
         }
 
-        #leaflet-map-dialog::backdrop {
+        #leaflet-map-dialog::backdrop,
+        #siteview-dialog::backdrop {
             background: rgba(5, 7, 10, 0.6);
+        }
+
+        #siteview-frame {
+            display: block;
+            width: 100%;
+            height: min(65dvh, 560px);
+            border: 0;
+        }
+
+        #siteview-dialog p {
+            padding: 0 12px 8px;
+            font-size: 0.85rem;
         }
 
         .leaflet-map-heading {
@@ -1991,6 +2005,17 @@
             </div>
         </template>
     </dialog>
+    <dialog id="siteview-dialog" aria-labelledby="siteview-title">
+        <div class="leaflet-map-heading">
+            <h4 id="siteview-title">Siteview - Street View</h4>
+            <form method="dialog"><button class="toolbar-btn" type="submit" autofocus>Close Siteview</button></form>
+        </div>
+        <p id="siteview-coordinates"></p>
+        <iframe id="siteview-frame" title="Siteview Street View panorama" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <p>Street View requires Google imagery coverage and an internet connection.
+            If the panorama is unavailable, <a id="siteview-link" target="_blank" rel="noopener noreferrer">open Google Maps and use Pegman on a nearby blue road</a>.
+        </p>
+    </dialog>
     <div id="toast-container"></div>
     <div id="area-select-box"></div>
 
@@ -2495,6 +2520,8 @@
                     <button class="action-btn" id="btn-export-excel"
                         title="Export selected elements' attributes to Excel (one tab per Pset)">⤓ Excel</button>
                     <button class="action-btn" id="btn-zoom" title="Zoom to Element(s)">🔍 Zoom</button>
+                    <button class="action-btn" id="btn-siteview" type="button" aria-haspopup="dialog"
+                        title="Open Street View at this element's mapped location" hidden>Siteview</button>
                     <button class="action-btn" id="btn-isolate" title="Isolate Element(s)">👁️ Isolate</button>
                 </div>
             </span>
@@ -3248,6 +3275,42 @@
         const progressContainer = document.getElementById('progress-container'); const progressBar = document.getElementById('progress-bar');
         const inspectorPanel = document.getElementById('inspector-panel'); const tabNav = document.getElementById('tab-nav'); const tabContentContainer = document.getElementById('tab-content-container');
         const searchInput = document.getElementById('prop-search');
+        const siteviewButton = document.getElementById('btn-siteview');
+        const siteviewDialog = document.getElementById('siteview-dialog');
+        const siteviewFrame = document.getElementById('siteview-frame');
+        let inspectedExpressID;
+
+        function updateSiteviewButton() {
+            siteviewButton.hidden = !groundMap.visible || !currentIfcModel || !selectedMeshes.has(inspectedExpressID);
+        }
+
+        siteviewButton.addEventListener('click', () => {
+            const mesh = selectedMeshes.get(inspectedExpressID);
+            if (!groundMap.visible || !currentIfcModel || !mesh) {
+                showToast('Load the ground map and select an IFC element first.', 'error');
+                return;
+            }
+            // World bounds include IFC placement, model recentering and any model movement.
+            const bounds = new THREE.Box3().setFromObject(mesh);
+            const center = bounds.getCenter(new THREE.Vector3());
+            if (bounds.isEmpty() || ![center.x, center.y, center.z].every(Number.isFinite)) {
+                showToast('This element has no valid geometry location for Siteview.', 'error');
+                return;
+            }
+            const links = groundMap.getLinks(center);
+            const viewpoint = new URL(links.streetView).searchParams.get('viewpoint');
+            document.getElementById('siteview-coordinates').textContent = `Element #${inspectedExpressID} - Latitude, Longitude: ${viewpoint}`;
+            document.getElementById('siteview-link').href = links.streetView;
+            siteviewFrame.src = 'https://www.google.com/maps?' + new URLSearchParams({
+                layer: 'c', cbll: viewpoint, cbp: '11,0,0,0,0', output: 'svembed'
+            });
+            if (!siteviewDialog.open) siteviewDialog.showModal();
+        });
+        siteviewFrame.addEventListener('error', () => {
+            showToast('Street View could not load. Use the Google Maps link in Siteview.', 'error');
+        });
+        siteviewDialog.addEventListener('close', () => siteviewFrame.removeAttribute('src'));
+
         const toastContainer = document.getElementById('toast-container');
         const validationModal = document.getElementById('validation-results'); const valContent = document.getElementById('val-content');
         const minimizedDock = document.getElementById('minimized-dock');
@@ -3534,6 +3597,7 @@
         });
 
         function updateGroundMapLinks() {
+            updateSiteviewButton();
             const links = groundMap.getLinks(controls.target);
             groundMapTraffic.href = links.traffic;
             groundMapStreetView.href = links.streetView;
@@ -3555,6 +3619,7 @@
             if (groundMapMode.value === 'interactive') stopWalkMode();
             if (groundMapMode.value !== groundMap.mode) stopMapSimulation();
             if (!groundMap.setMode(groundMapMode.value)) {
+                updateSiteviewButton();
                 groundMapMode.value = groundMap.mode;
                 if (!groundMap.visible) {
                     hideGroundMap.hidden = groundMapLayers.hidden = groundMapTools.hidden = true;
@@ -3581,11 +3646,14 @@
                 updateGroundMapAttribution();
                 updateGroundMapLinks();
             }
+            updateSiteviewButton();
         });
         hideGroundMap.addEventListener('click', () => {
             stopWalkMode();
             stopMapSimulation();
             groundMap.hide();
+            updateSiteviewButton();
+            if (siteviewDialog.open) siteviewDialog.close();
             controls.enabled = selectionMode !== 'area';
             stopVehicleSimulation();
             resetGroundMapLocation();
@@ -4631,6 +4699,9 @@
         }
 
         function clearSelection() {
+            inspectedExpressID = undefined;
+            updateSiteviewButton();
+            if (siteviewDialog.open) siteviewDialog.close();
             inspectorPanel.dataset.propertyRequest = String((Number(inspectorPanel.dataset.propertyRequest) || 0) + 1);
             selectedMeshes.forEach((mesh, eid) => {
                 mesh.material = selectedOriginalMaterials.get(eid) || sharedDefaultMaterial;
@@ -4662,7 +4733,7 @@
 
         window.addEventListener('pointerdown', (e) => {
             if (walkState.active) return;
-            if (e.target.closest('#leaflet-map-dialog, #interactive-ground-map, .ground-map-controls')) return;
+            if (e.target.closest('#leaflet-map-dialog, #siteview-dialog, #interactive-ground-map, .ground-map-controls')) return;
             pointerDownPos = { x: e.clientX, y: e.clientY };
             if (selectionMode === 'area' && currentIfcModel) {
                 if (e.button !== 0) return;
@@ -4692,7 +4763,7 @@
 
         window.addEventListener('pointerup', (event) => {
             if (walkState.active) return;
-            if (event.target.closest('#leaflet-map-dialog') || (!isAreaSelecting && event.target.closest('#interactive-ground-map, .ground-map-controls'))) return;
+            if (event.target.closest('#leaflet-map-dialog, #siteview-dialog') || (!isAreaSelecting && event.target.closest('#interactive-ground-map, .ground-map-controls'))) return;
             if (isAreaSelecting) {
                 isAreaSelecting = false;
                 const x1 = Math.min(event.clientX, areaStart.x);
@@ -5089,6 +5160,8 @@
         async function showElementProperties(modelID, expressID) {
             const safeId = safeExpressID(expressID);
             if (modelID === -1 || safeId < 0) return;
+            inspectedExpressID = safeId;
+            updateSiteviewButton();
 
             const request = String((Number(inspectorPanel.dataset.propertyRequest) || 0) + 1);
             inspectorPanel.dataset.propertyRequest = request;

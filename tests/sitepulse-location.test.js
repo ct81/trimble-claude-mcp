@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { createGroundLocationPin, updateLocationMarker } from '../pages/sitepulse/sitepulse-location.js';
+import { createMapPlacement, getMapLinks } from '../pages/sitepulse/sitepulse-ground-map.js';
 
 class Element {
     children = [];
@@ -116,4 +117,106 @@ test('ground location pin is clickable in 3D and persists through map-mode chang
     groundMap.interactiveMap = null;
     pin.update(camera);
     assert.equal(overlay.hidden, false);
+});
+
+function setupSiteview() {
+    const page = readFileSync(new URL('../pages/sitepulse/sitepulse.html', import.meta.url), 'utf8');
+    const elements = Object.fromEntries(['btn-siteview', 'siteview-dialog', 'siteview-frame',
+        'siteview-coordinates', 'siteview-link'].map(id => [id, new Element()]));
+    const dialog = elements['siteview-dialog'];
+    dialog.showModal = () => { dialog.open = true; };
+    elements['siteview-frame'].removeAttribute = name => { delete elements['siteview-frame'][name]; };
+    const mesh = { center: { x: 510, y: 35, z: 120 } };
+    const selectedMeshes = new Map([[42, mesh]]);
+    const crs = {
+        latLngToPoint: ({ lat, lng }) => ({
+            x: 256 * (lng + 180) / 360,
+            y: 256 * (.5 - Math.asinh(Math.tan(lat * Math.PI / 180)) / (2 * Math.PI))
+        }),
+        pointToLatLng: ({ x, y }) => ({
+            lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 256))) * 180 / Math.PI,
+            lng: 360 * x / 256 - 180
+        })
+    };
+    const placement = createMapPlacement(crs, { lat: 0, lng: 179.999, x: 10, z: 20 });
+    const groundMap = {
+        visible: true,
+        getLinks: point => getMapLinks(placement.toLatLng(point), 13)
+    };
+    const errors = [];
+    const context = vm.createContext({
+        document: { getElementById: id => elements[id] },
+        THREE: {
+            Vector3: class {},
+            Box3: class {
+                setFromObject(object) { this.object = object; return this; }
+                getCenter() { return this.object.center; }
+                isEmpty() { return !!this.object.empty; }
+            }
+        },
+        groundMap, selectedMeshes, currentIfcModel: {}, URL, URLSearchParams,
+        showToast: (message, type) => errors.push({ message, type })
+    });
+    const start = page.indexOf('        const siteviewButton =');
+    const end = page.indexOf('        const toastContainer =', start);
+    assert.ok(start >= 0 && end > start);
+    vm.runInContext(page.slice(start, end), context);
+    vm.runInContext('inspectedExpressID = 42; updateSiteviewButton();', context);
+    return { elements, dialog, mesh, selectedMeshes, groundMap, context, errors };
+}
+
+test('Siteview opens a Pegman panorama at the inspected element world center using the ground-map alignment', () => {
+    const { elements, dialog, mesh } = setupSiteview();
+    assert.equal(elements['btn-siteview'].hidden, false);
+    elements['btn-siteview'].listeners.click();
+    assert.equal(dialog.open, true);
+    const embed = new URL(elements['siteview-frame'].src);
+    assert.equal(embed.searchParams.get('layer'), 'c');
+    assert.equal(embed.searchParams.get('output'), 'svembed');
+    const [lat, lng] = embed.searchParams.get('cbll').split(',').map(Number);
+    assert.ok(Math.abs(lat + .000898) < .000001, '100 m south of the configured model Z anchor');
+    assert.ok(Math.abs(lng + 179.996508) < .000001, '500 m east of the model X anchor, wrapping the date line');
+    const link = new URL(elements['siteview-link'].href);
+    assert.equal(link.searchParams.get('map_action'), 'pano');
+    assert.equal(link.searchParams.get('viewpoint'), embed.searchParams.get('cbll'));
+    assert.match(elements['siteview-coordinates'].textContent, /Element #42/);
+    mesh.center.y = 500;
+    elements['btn-siteview'].listeners.click();
+    assert.equal(new URL(elements['siteview-frame'].src).searchParams.get('cbll'), embed.searchParams.get('cbll'),
+        'IFC height does not change latitude/longitude');
+    elements['siteview-dialog'].listeners.close();
+    assert.equal(elements['siteview-frame'].src, undefined, 'Closing unloads the external panorama');
+});
+
+test('Siteview requires both the loaded map and the inspected element, not another selected element', () => {
+    const { elements, selectedMeshes, groundMap, context, errors, dialog } = setupSiteview();
+    groundMap.visible = false;
+    vm.runInContext('updateSiteviewButton();', context);
+    assert.equal(elements['btn-siteview'].hidden, true);
+    elements['btn-siteview'].listeners.click();
+    assert.equal(errors.at(-1).type, 'error');
+    assert.equal(dialog.open, undefined);
+    groundMap.visible = true;
+    selectedMeshes.delete(42);
+    selectedMeshes.set(99, { center: { x: 0, y: 0, z: 0 } });
+    vm.runInContext('updateSiteviewButton();', context);
+    assert.equal(elements['btn-siteview'].hidden, true);
+    elements['btn-siteview'].listeners.click();
+    assert.equal(errors.length, 2);
+    vm.runInContext('currentIfcModel = null; updateSiteviewButton();', context);
+    assert.equal(elements['btn-siteview'].hidden, true);
+});
+
+test('Siteview rejects empty or nonfinite geometry and reports frame failures', () => {
+    const { elements, mesh, errors, dialog } = setupSiteview();
+    mesh.empty = true;
+    elements['btn-siteview'].listeners.click();
+    mesh.empty = false;
+    mesh.center.x = NaN;
+    elements['btn-siteview'].listeners.click();
+    assert.equal(errors.length, 2);
+    assert.ok(errors.every(({ type, message }) => type === 'error' && /valid geometry/.test(message)));
+    assert.equal(dialog.open, undefined);
+    elements['siteview-frame'].listeners.error();
+    assert.match(errors.at(-1).message, /Google Maps link/);
 });

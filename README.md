@@ -195,6 +195,14 @@ GPS accuracy, and a Street View link. The ground-map pin remains available when
 switching between interactive and 3D overlay modes. Pin animation respects reduced
 motion preferences.
 
+With an IFC element selected and the ground map loaded, **Element Properties →
+Siteview** opens a Street View panel at the element's mapped location. It uses
+the element's world-space geometry center and the applied **Settings → Ground Map**
+latitude/longitude and model X/Z alignment (height does not affect map position).
+The panel uses Google's Pegman-style panorama embed; imagery depends on Street
+View coverage. A Google Maps link lets you use Pegman on a nearby blue road if
+the embedded panorama is unavailable.
+
 ## Available integrations
 
 The MCP tool catalog includes Trimble Connect operations for users, regions,
