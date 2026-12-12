@@ -1,10 +1,10 @@
 {
-    "id": "./",
+    "id": "buildtheimpossible.html",
     "name": "Build the Impossible",
     "short_name": "BuildImp",
     "description": "SitePulse is an intelligent construction solution",
-    "start_url": "./",
-    "scope": "./",
+    "start_url": "buildtheimpossible.html",
+    "scope": "buildtheimpossible.html",
     "display": "standalone",
     "orientation": "portrait",
     "background_color": "#101827",
