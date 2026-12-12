@@ -58,6 +58,44 @@ test('avatar status follows speech, ignores canceled speech callbacks, and handl
   assert.equal(elements.avatarStatusText.textContent, 'Ready');
 });
 
+test('avatar retries a failing selected voice with the system default', async () => {
+  const { context, elements, utterances } = avatarContext();
+  const remote = { name: 'Google voice', lang: 'en-US', localService: false };
+  const local = { name: 'Device voice', lang: 'en-US', localService: true };
+  context.speechSynthesis.getVoices = () => [remote, local];
+  await vm.runInContext("say('Hello')", context);
+  assert.equal(utterances[0].voice, local);
+  utterances[0].onerror({ error: 'voice-unavailable' });
+  assert.equal(utterances.length, 2);
+  assert.equal(utterances[1].voice, undefined);
+  assert.equal(utterances[1].lang, 'en-US');
+  utterances[0].onend();
+  assert.equal(elements.avatarStatusText.textContent, 'Speaking...');
+  utterances[1].onend();
+  assert.equal(elements.avatarStatusText.textContent, 'Ready');
+});
+
+test('avatar keeps the response visible if speech remains unavailable', async () => {
+  const { context, elements, utterances } = avatarContext();
+  context.speechSynthesis.getVoices = () => [{ name: 'Google voice', lang: 'en-US' }];
+  await vm.runInContext("say('Hello')", context);
+  utterances[0].onerror({ error: 'network' });
+  utterances[1].onerror({ error: 'synthesis-failed' });
+  utterances[1].onend();
+  assert.equal(utterances.length, 2);
+  assert.equal(elements.avatarStatusText.textContent, 'Voice unavailable');
+  assert.equal(context.cap.style.opacity, 1);
+  assert.match(context.cap.textContent, /Hello.*synthesis-failed.*text-to-speech settings/);
+});
+
+test('avatar reports when speech synthesis is unsupported', async () => {
+  const { context, elements } = avatarContext();
+  delete context.window.speechSynthesis;
+  await vm.runInContext("say('Hello')", context);
+  assert.equal(elements.avatarStatusText.textContent, 'Voice unavailable');
+  assert.match(context.cap.textContent, /Hello.*Voice unavailable/);
+});
+
 test('avatar status follows microphone events and is not reset by interrupted speech', async () => {
   const { context, elements, utterances } = avatarContext();
   await vm.runInContext("say('Answer')", context);
