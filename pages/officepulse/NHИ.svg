@@ -1,0 +1,8 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 100">
+  <path d="
+    M10 90 V10 L80 90 V10
+    M80 50 H160
+    M160 10 V90 L230 10 V90
+  " fill="none" stroke="white" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter"></path>
+</svg>

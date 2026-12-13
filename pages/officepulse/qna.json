@@ -1,0 +1,32 @@
+[
+  {
+    "question": "open the chatbox",
+    "aliases": ["open chatbox", "open the chat box", "open chat box"],
+    "answer": "The chatbox is open. Type a question here to chat.",
+    "action": "open-chatbox"
+  },
+  {
+    "question": "connect the host",
+    "aliases": ["connect host", "connect to host"],
+    "answer": "Trigger Connect button. Check Live tracking for connection status.",
+    "action": "connect-host"
+  },
+  {
+    "question": "Simulator ON",
+    "aliases": ["simulator on", "turn on simulator", "start simulator"],
+    "answer": "Trigger Simulator button.",
+    "action": "simulator-on"
+  },
+  {
+    "question": "Load Assets",
+    "aliases": ["load the assets", "load the ass sets", "assets in"],
+    "answer": "Trigger Load Assets button. Check Interior Assets for the loading result.",
+    "action": "load-assets"
+  },
+  {
+    "question": "Load IFC",
+    "aliases": ["load the ifc", "open ifc"],
+    "answer": "Trigger Load IFC Layout button. Choose an IFC file to load.",
+    "action": "load-ifc"
+  }
+]

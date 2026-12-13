@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat Room</title>
+<style>
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: #101722; color: #fff; font: 13px Arial, sans-serif; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: #1a1d24; }
+*::-webkit-scrollbar-thumb { background: #8b5cf6; border-radius: 999px; }
+input, button { font: inherit; padding: 7px 9px; border: 1px solid #394456; border-radius: 6px; background: #202b3b; color: #fff; }
+button { background: #5267e8; cursor: pointer; }
+button:hover { opacity: .85; }
+button.secondary { background: #202b3b; }
+button:disabled { opacity: .4; cursor: default; }
+
+#topbar { display: flex; align-items: center; gap: 8px; padding: 8px; background: #161e2b; border-bottom: 1px solid #2a3547; }
+#topbar input { flex: 1; min-width: 0; }
+#status { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #444; white-space: nowrap; }
+#status.on { background: #15803d; }
+#status.off { background: #b91c1c; }
+
+#main { flex: 1; display: flex; min-height: 0; }
+#side { width: 190px; flex: none; display: flex; flex-direction: column; border-right: 1px solid #2a3547; background: #131a26; overflow-y: auto; }
+#side h3 { margin: 0; padding: 8px 10px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #8b9ab3; display: flex; justify-content: space-between; align-items: center; }
+#side h3 button { padding: 2px 8px; font-size: 11px; }
+.item { display: flex; align-items: center; gap: 7px; padding: 7px 10px; cursor: pointer; border-left: 3px solid transparent; }
+.item:hover { background: #1b2434; }
+.item.active { background: #22304a; border-left-color: #8b5cf6; }
+.item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex: none; }
+.dot.off { background: #6b7280; }
+.dot.green { background: #22c55e; }
+.dot.amber { background: #f59e0b; }
+.dot.red { background: #ef4444; }
+.badge { background: #ef4444; border-radius: 999px; padding: 0 6px; font-size: 11px; }
+.empty { padding: 6px 10px; color: #6b7a93; font-size: 12px; }
+.grp { padding: 6px 10px 2px; font-size: 11px; color: #6b7a93; }
+.tag { font-size: 10px; padding: 0 5px; border-radius: 999px; background: #334155; color: #cbd5e1; }
+#identity { max-width: 120px; padding: 7px 4px; border: 1px solid #394456; border-radius: 6px; background: #202b3b; color: #fff; }
+#nameInput[hidden] { display: none; }
+#groupBar { display: none; padding: 6px 10px; gap: 6px; flex-direction: column; background: #1a2336; }
+#groupBar.show { display: flex; }
+
+#chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#roomTitle { padding: 9px 12px; font-weight: bold; background: #161e2b; border-bottom: 1px solid #2a3547; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#roomTitle small { font-weight: normal; color: #8b9ab3; margin-left: 8px; }
+#messages { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.msg { max-width: 80%; padding: 6px 10px; border-radius: 10px; background: #202b3b; align-self: flex-start; overflow-wrap: anywhere; white-space: pre-wrap; }
+.msg.me { align-self: flex-end; background: #4338ca; }
+.msg .who { font-size: 11px; color: #a5b4fc; display: block; }
+.msg .ts { font-size: 10px; color: #9aa6bd; margin-left: 6px; }
+.sys { align-self: center; font-size: 11px; color: #8b9ab3; }
+#composer { display: flex; gap: 8px; padding: 8px; border-top: 1px solid #2a3547; }
+#composer input { flex: 1; min-width: 0; }
+#placeholder { margin: auto; color: #6b7a93; text-align: center; padding: 20px; }
+</style>
+</head>
+<body>
+<div id="topbar">
+  <select id="identity" aria-label="I am" title="Chat as"><option value="">Guest</option></select>
+  <input id="nameInput" maxlength="40" placeholder="Your name" aria-label="Your name">
+  <span id="status" class="off">connecting</span>
+</div>
+<div id="main">
+  <div id="side">
+    <h3>Online users</h3>
+    <div id="users"></div>
+    <div id="groupBar">
+      <input id="groupName" placeholder="Group name" maxlength="40">
+      <div style="display:flex;gap:6px">
+        <button id="groupCreate">Create</button>
+        <button id="groupCancel" class="secondary">Cancel</button>
+      </div>
+    </div>
+    <h3>Rooms <button id="newGroup" title="Create a group room">+ Group</button></h3>
+    <div id="rooms"></div>
+  </div>
+  <div id="chat">
+    <div id="roomTitle">Chat Room</div>
+    <div id="messages"></div>
+    <form id="composer">
+      <input id="text" autocomplete="off" placeholder="Type a message" disabled>
+      <button id="send" disabled>Send</button>
+    </form>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  // Identity is stable: a staff id picked from the directory, or a saved guest id.
+  let guestId = localStorage.getItem('chatroom.guest');
+  if (!guestId) { guestId = 'guest-' + Math.random().toString(36).slice(2, 8); localStorage.setItem('chatroom.guest', guestId); }
+  const myStaff = localStorage.getItem('chatroom.staff') || '';
+  const myId = myStaff || guestId;
+  let myName = (localStorage.getItem('chatroom.name') || '').trim() || 'Guest ' + guestId.slice(-4);
+  let directory = [];   // registered staff (staff.json)
+  let allDir = [];      // registered staff plus auto-detected devices
+  let seenDevices = {};
+  try { seenDevices = JSON.parse(localStorage.getItem('chatroom.devices') || '{}') || {}; } catch (e) {}
+  const peers = new Map();   // id -> { name, pc, dc, queue: [], online }
+  const rooms = new Map();   // id -> { id, name, type, members: [ids], messages: [], unread }
+  const names = new Map();   // id -> last known name
+  let current = null;
+  let selecting = false;
+  let ws = null;
+  const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+  $('nameInput').value = myName;
+
+  // ---------- signaling ----------
+  function connect() {
+    // The office server (port 8080) hosts signaling even if this page is served by a static server.
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const override = new URLSearchParams(location.search).get('signal');
+    const host = override || (location.port === '8080' ? location.host : (location.hostname || 'localhost') + ':8080');
+    ws = new WebSocket(proto + '//' + host + '/chat-signal');
+    ws.onopen = () => { setStatus('online', 'on'); sendSignalJoin(); };
+    ws.onclose = () => { setStatus('offline - retrying', 'off'); setTimeout(connect, 3000); };
+    ws.onerror = () => ws.close();
+    ws.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.type === 'peers') onRoster(m.peers, m.directory || []);
+      else if (m.type === 'signal') onSignal(m.from, m.data);
+    };
+  }
+  function sendSignalJoin() { ws.send(JSON.stringify({ type: 'join', id: myId, name: myName })); }
+  function signal(to, data) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'signal', to, data })); }
+  function setStatus(t, cls) { const s = $('status'); s.textContent = t; s.className = cls; }
+
+  function onRoster(list, dir) {
+    allDir = dir;
+    directory = dir.filter(d => d.registered);
+    // Detected devices that go offline stay in the list (remembered across reloads)
+    dir.forEach(d => { if (d.id.startsWith('dev-')) seenDevices[d.id] = d.name; });
+    localStorage.setItem('chatroom.devices', JSON.stringify(seenDevices));
+    Object.entries(seenDevices).forEach(([id, name]) => {
+      if (id !== myId && !peers.has(id)) peers.set(id, { name, pc: null, dc: null, queue: [], online: false });
+    });
+    dir.forEach(d => {
+      if (d.id !== myId) {
+        names.set(d.id, d.name);
+        if (!peers.has(d.id)) peers.set(d.id, { name: d.name, pc: null, dc: null, queue: [], online: false });
+      }
+    });
+    const me = dir.find(d => d.id === myId);
+    if (me && me.name !== myName) { myName = me.name; sendSignalJoin(); }
+    const present = new Set();
+    list.forEach(p => {
+      if (p.id === myId) return;
+      present.add(p.id);
+      names.set(p.id, p.name);
+      let peer = peers.get(p.id);
+      if (!peer) { peer = { name: p.name, pc: null, dc: null, queue: [], online: true }; peers.set(p.id, peer); }
+      peer.name = p.name;
+      peer.online = true;
+      // The lower id always initiates so both sides never offer at once.
+      if (!peer.pc && myId < p.id) startConnection(p.id, true);
+    });
+    peers.forEach((peer, id) => {
+      if (!present.has(id)) { peer.online = false; closePeer(id); }
+    });
+    populateIdentity();
+    renderAll();
+  }
+
+  // ---------- WebRTC ----------
+  function startConnection(id, initiator) {
+    const peer = peers.get(id);
+    const pc = new RTCPeerConnection(ICE);
+    peer.pc = pc;
+    pc.onicecandidate = e => { if (e.candidate) signal(id, { candidate: e.candidate }); };
+    pc.onconnectionstatechange = () => {
+      if (['failed', 'closed'].includes(pc.connectionState) && peer.pc === pc) { peer.pc = null; peer.dc = null; renderAll(); }
+    };
+    if (initiator) {
+      setupChannel(id, pc.createDataChannel('chat'));
+      pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => signal(id, { sdp: pc.localDescription }));
+    } else {
+      pc.ondatachannel = e => setupChannel(id, e.channel);
+    }
+    return pc;
+  }
+
+  async function onSignal(from, data) {
+    let peer = peers.get(from);
+    if (!peer) { peer = { name: names.get(from) || 'User', pc: null, dc: null, queue: [], online: true }; peers.set(from, peer); }
+    try {
+      if (data.sdp) {
+        if (data.sdp.type === 'offer') {
+          closePeer(from);
+          const pc = startConnection(from, false);
+          await pc.setRemoteDescription(data.sdp);
+          await pc.setLocalDescription(await pc.createAnswer());
+          signal(from, { sdp: pc.localDescription });
+          (peer.pendingIce || []).forEach(c => pc.addIceCandidate(c).catch(() => {}));
+          peer.pendingIce = [];
+        } else if (peer.pc) {
+          await peer.pc.setRemoteDescription(data.sdp);
+          (peer.pendingIce || []).forEach(c => peer.pc.addIceCandidate(c).catch(() => {}));
+          peer.pendingIce = [];
+        }
+      } else if (data.candidate) {
+        if (peer.pc && peer.pc.remoteDescription) await peer.pc.addIceCandidate(data.candidate);
+        else (peer.pendingIce = peer.pendingIce || []).push(data.candidate);
+      }
+    } catch (err) { console.warn('Signal error', err); }
+  }
+
+  function setupChannel(id, dc) {
+    const peer = peers.get(id);
+    peer.dc = dc;
+    dc.onopen = () => {
+      dc.send(JSON.stringify({ t: 'hello', name: myName }));
+      peer.queue.splice(0).forEach(s => dc.send(s));
+      renderAll();
+    };
+    dc.onclose = () => { if (peer.dc === dc) peer.dc = null; renderAll(); };
+    dc.onmessage = e => { try { onData(id, JSON.parse(e.data)); } catch {} };
+  }
+
+  function closePeer(id) {
+    const peer = peers.get(id);
+    if (!peer) return;
+    try { peer.dc && peer.dc.close(); } catch {}
+    try { peer.pc && peer.pc.close(); } catch {}
+    peer.pc = null; peer.dc = null;
+  }
+
+  function sendTo(id, obj) {
+    const peer = peers.get(id);
+    if (!peer) return false;
+    // Offline peers get the message queued and delivered once they connect.
+    const s = JSON.stringify(obj);
+    if (peer.dc && peer.dc.readyState === 'open') peer.dc.send(s); else peer.queue.push(s);
+    return true;
+  }
+
+  // ---------- chat logic ----------
+  function dmRoom(id) {
+    const rid = 'dm:' + [myId, id].sort().join('|');
+    if (!rooms.has(rid)) rooms.set(rid, { id: rid, type: 'dm', members: [id], messages: [], unread: 0 });
+    return rooms.get(rid);
+  }
+
+  function onData(from, d) {
+    if (d.t === 'hello') {
+      names.set(from, d.name);
+      const p = peers.get(from); if (p) p.name = d.name;
+      renderAll();
+    } else if (d.t === 'room' && d.room && Array.isArray(d.room.members)) {
+      if (!d.room.members.includes(myId)) return;
+      const members = d.room.members.filter(m => m !== myId);
+      if (!rooms.has(d.room.id)) {
+        const room = { id: d.room.id, type: 'group', name: String(d.room.name).slice(0, 40), members, messages: [], unread: 0 };
+        rooms.set(room.id, room);
+        addSys(room, (names.get(from) || 'Someone') + ' created this group.');
+        renderAll();
+      }
+    } else if (d.t === 'msg') {
+      const room = String(d.room).startsWith('dm:') ? dmRoom(from) : rooms.get(d.room);
+      if (!room) return;
+      room.messages.push({ from, name: names.get(from) || d.name, text: String(d.text).slice(0, 4000), ts: d.ts });
+      if (current !== room.id) room.unread++;
+      renderAll();
+    }
+  }
+
+  function addSys(room, text) { room.messages.push({ sys: true, text, ts: Date.now() }); }
+
+  function openRoom(id) {
+    current = id;
+    const r = rooms.get(id);
+    if (r) r.unread = 0;
+    renderAll();
+    $('text').focus();
+  }
+
+  function send(text) {
+    const room = rooms.get(current);
+    if (!room || !text.trim()) return;
+    const ts = Date.now();
+    room.messages.push({ from: myId, name: myName, text, ts });
+    room.members.forEach(id => sendTo(id, { t: 'msg', room: room.id, name: myName, text, ts }));
+    renderAll();
+  }
+
+  // ---------- rendering ----------
+  function roomLabel(r) {
+    return r.type === 'dm' ? (names.get(r.members[0]) || 'User') : r.name;
+  }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function renderAll() {
+    renderUsers(); renderRooms(); renderChat();
+  }
+
+  function renderUsers() {
+    const checked = new Set([...document.querySelectorAll('#users input:checked')].map(c => c.dataset.id));
+    const box = $('users'); box.replaceChildren();
+    const inDir = new Set(allDir.map(d => d.id));
+    const detected = new Set(allDir.filter(d => d.detected).map(d => d.id));
+    const all = [...peers].filter(([id]) => id !== myId);
+    if (inDir.has(myId)) all.push([myId, { name: myName + ' (you)', online: true, dc: null }]);
+    // green = MAC online and chat open, amber = MAC online only, red = MAC offline; guests have no MAC so follow chat presence
+    const status = (id, p) => inDir.has(id) ? (!detected.has(id) ? 'red' : p.online ? 'green' : 'amber') : (p.online ? 'green' : 'red');
+    const isOnline = (id, p) => status(id, p) !== 'red';
+    const groups = [['Online', all.filter(([id, p]) => isOnline(id, p))], ['Offline', all.filter(([id, p]) => !isOnline(id, p))]];
+    if (!all.length) box.append(el('div', 'empty', 'No users or devices detected yet.'));
+    groups.forEach(([label, list]) => {
+      if (!list.length) return;
+      box.append(el('div', 'grp', label + ' (' + list.length + ')'));
+      list.forEach(([id, p]) => {
+        const row = el('div', 'item');
+        if (id === myId) {
+          row.style.cursor = 'default';
+        } else if (selecting) {
+          const cb = document.createElement('input');
+          cb.type = 'checkbox'; cb.dataset.id = id; cb.style.padding = '0'; cb.checked = checked.has(id);
+          row.append(cb);
+          row.onclick = e => { if (e.target !== cb) cb.checked = !cb.checked; };
+        } else {
+          row.onclick = () => openRoom(dmRoom(id).id);
+          if (current === 'dm:' + [myId, id].sort().join('|')) row.classList.add('active');
+        }
+        const ready = p.dc && p.dc.readyState === 'open';
+        row.append(el('span', 'dot ' + status(id, p)), el('span', 'name', p.name));
+        if (detected.has(id)) row.append(el('span', 'tag', 'device'));
+        if (p.online) row.append(el('span', 'tag', 'chat'));
+        row.title = ready ? 'Connected (peer-to-peer)' : p.online ? 'Connecting...' :
+          (detected.has(id) ? 'Device online, chat not open - messages are delivered when they open it' : 'Offline - messages are delivered when they come online');
+        box.append(row);
+      });
+    });
+  }
+
+  function renderRooms() {
+    const box = $('rooms'); box.replaceChildren();
+    const list = [...rooms.values()].filter(r => r.type === 'group' || r.messages.length || r.id === current);
+    if (!list.length) box.append(el('div', 'empty', 'No rooms yet.'));
+    list.forEach(r => {
+      const row = el('div', 'item' + (r.id === current ? ' active' : ''));
+      row.append(el('span', 'name', (r.type === 'group' ? '# ' : '') + roomLabel(r)));
+      if (r.unread) row.append(el('span', 'badge', r.unread));
+      row.onclick = () => openRoom(r.id);
+      box.append(row);
+    });
+  }
+
+  function renderChat() {
+    const room = rooms.get(current);
+    const box = $('messages');
+    $('text').disabled = $('send').disabled = !room;
+    box.replaceChildren();
+    if (!room) {
+      $('roomTitle').textContent = 'Chat Room';
+      const ph = el('div', '', 'Click a user to chat one-on-one, or use "+ Group" to start a group room.');
+      ph.id = 'placeholder'; box.append(ph);
+      return;
+    }
+    $('roomTitle').replaceChildren(el('span', '', (room.type === 'group' ? '# ' : '') + roomLabel(room)));
+    if (room.type === 'group') {
+      const all = [myName, ...room.members.map(m => names.get(m) || 'User')];
+      $('roomTitle').append(el('small', '', all.join(', ')));
+    } else {
+      $('roomTitle').append(el('small', '', 'one-on-one'));
+    }
+    room.messages.forEach(m => {
+      if (m.sys) { box.append(el('div', 'sys', m.text)); return; }
+      const me = m.from === myId;
+      const b = el('div', 'msg' + (me ? ' me' : ''));
+      if (!me && room.type === 'group') b.append(el('span', 'who', m.name));
+      b.append(document.createTextNode(m.text));
+      b.append(el('span', 'ts', new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
+      box.append(b);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  // ---------- events ----------
+  $('composer').addEventListener('submit', e => {
+    e.preventDefault();
+    send($('text').value);
+    $('text').value = '';
+  });
+
+  $('nameInput').addEventListener('change', () => {
+    myName = $('nameInput').value.trim().slice(0, 40) || myName;
+    $('nameInput').value = myName;
+    localStorage.setItem('chatroom.name', myName);
+    if (ws && ws.readyState === 1) sendSignalJoin();
+    peers.forEach((_, id) => sendTo(id, { t: 'hello', name: myName }));
+  });
+
+  function populateIdentity() {
+    const sel = $('identity');
+    const icon = d => !d.detected ? '\u{1F534} ' : (d.id === myStaff || peers.get(d.id)?.online) ? '\u{1F7E2} ' : '\u{1F7E0} ';
+    const sig = directory.map(d => d.id + d.name + icon(d)).join('|');
+    if (sel.dataset.sig !== sig) {
+      sel.dataset.sig = sig;
+      sel.replaceChildren(new Option('Guest', ''));
+      directory.forEach(d => sel.append(new Option(icon(d) + d.name, d.id)));
+    }
+    sel.value = myStaff;
+    $('nameInput').hidden = !!myStaff;
+    if (myStaff) $('nameInput').value = myName;
+  }
+  $('identity').addEventListener('change', () => {
+    localStorage.setItem('chatroom.staff', $('identity').value);
+    localStorage.removeItem('chatroom.auto');
+    location.reload();
+  });
+
+  // The 3D office reports which staff member is signed in with Google; follow it
+  window.addEventListener('message', e => {
+    const m = e.data;
+    if (!m || m.type !== 'office-signin' || e.source !== window.parent) return;
+    const staff = String(m.staff || '');
+    if (staff && staff !== myStaff) {
+      localStorage.setItem('chatroom.staff', staff);
+      localStorage.setItem('chatroom.auto', '1');
+      location.reload();
+    } else if (!staff && myStaff && localStorage.getItem('chatroom.auto')) {
+      localStorage.removeItem('chatroom.staff');
+      localStorage.removeItem('chatroom.auto');
+      location.reload();
+    }
+  });
+
+  function setSelecting(on) {
+    selecting = on;
+    $('groupBar').classList.toggle('show', on);
+    renderUsers();
+  }
+  $('newGroup').onclick = () => setSelecting(!selecting);
+  $('groupCancel').onclick = () => setSelecting(false);
+  $('groupCreate').onclick = () => {
+    const ids = [...document.querySelectorAll('#users input:checked')].map(c => c.dataset.id);
+    if (!ids.length) { alert('Select at least one user for the group.'); return; }
+    const id = 'g:' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random());
+    const name = $('groupName').value.trim() || 'Group of ' + (ids.length + 1);
+    const room = { id, type: 'group', name, members: ids, messages: [], unread: 0 };
+    rooms.set(id, room);
+    addSys(room, 'You created this group.');
+    const payload = { id, name, members: [myId, ...ids] };
+    ids.forEach(m => sendTo(m, { t: 'room', room: payload }));
+    $('groupName').value = '';
+    setSelecting(false);
+    openRoom(id);
+  };
+
+  renderAll();
+  connect();
+})();
+</script>
+</body>
+</html>

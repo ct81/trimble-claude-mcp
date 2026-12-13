@@ -1,0 +1,44 @@
+[
+  {
+    "tag_name": "Worldwide Radio",
+    "widget_code": "worldwide_radio",
+    "img_url": "widgets/worldwide-radio.svg",
+    "page_url": "widgets/widget_worldwide_radio.html"
+  }
+  ,{
+    "tag_name": "Chat Room",
+    "widget_code": "chatroom",
+    "img_url": "widgets/chatroom.svg",
+    "page_url": "widgets/widget_chatroom.html"
+  }
+  ,{
+    "tag_name": "DJJ Presenter",
+    "widget_code": "djj_presenter",
+    "img_url": "widgets/djj-presenter.svg",
+    "page_url": "widgets/widget_djj-presenter.html"
+  }
+  ,{
+    "tag_name": "Model Explorer",
+    "widget_code": "model_explorer",
+    "img_url": "widgets/model-explorer.svg",
+    "page_url": "widgets/widget_modelexplorer.html"
+  }
+  ,{
+    "tag_name": "Model Attributes Checker",
+    "widget_code": "model_attributes_checker",
+    "img_url": "widgets/model-attributes-checker.svg",
+    "page_url": "widgets/widget_model_attributes_checker.html"
+  }
+  ,{
+    "tag_name": "Model Data Checker",
+    "widget_code": "model_data_checker",
+    "img_url": "widgets/model-data-checker.svg",
+    "page_url": "widgets/widget_model_data_checker.html"
+  }
+  ,{
+    "tag_name": "RoboTech Co-Op",
+    "widget_code": "robotech",
+    "img_url": "widgets/unknown.svg",
+    "page_url": "https://ct81.github.io/trimble-claude-mcp/pages/misc/game_macross.html"
+  }
+]

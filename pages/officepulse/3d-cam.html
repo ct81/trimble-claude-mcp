@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OfficePulse | Surveillance</title>
+  <style>
+    :root {
+      --bg: #000;
+      --accent: #00ff41;
+      --accent-dim: #008f11;
+      --accent-soft: #003b00;
+      --panel: rgba(0, 12, 0, 0.82);
+      --glow: rgba(0, 255, 65, 0.18);
+      --glow-strong: rgba(0, 255, 65, 0.25);
+      --text-soft: #7dff9b;
+      --box-bg: rgba(0, 30, 0, 0.5);
+      --input-bg: #000;
+      --btn-text: #000;
+      --font: "Courier New", Courier, monospace;
+      --danger: #ff3b3b;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); }
+    body {
+      font-family: var(--font);
+      color: var(--accent);
+      font-size: clamp(14px, 1.6vw, 16px);
+      line-height: 1.4;
+    }
+    #rain { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: 0.35; pointer-events: none; }
+
+    .app { position: relative; z-index: 1; width: min(1200px, 100%); margin: 0 auto; padding: clamp(10px, 3vw, 28px); }
+
+    header { text-align: center; margin-bottom: clamp(12px, 3vw, 24px); }
+    h1 {
+      margin: 0; font-size: clamp(20px, 5vw, 38px); letter-spacing: 0.15em; text-transform: uppercase;
+      text-shadow: 0 0 6px var(--accent), 0 0 18px var(--accent);
+    }
+    .sub { margin: 6px 0 0; color: var(--accent-dim); letter-spacing: 0.08em; }
+    .sub::after { content: "_"; animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .layout {
+      display: grid; gap: clamp(10px, 2vw, 20px);
+      grid-template-columns: 1fr;
+      grid-template-areas: "controls" "stage" "results";
+    }
+    @media (min-width: 820px) {
+      .layout {
+        grid-template-columns: minmax(280px, 380px) 1fr;
+        grid-template-areas: "controls stage" "results stage";
+        align-items: start;
+      }
+    }
+    .controls { grid-area: controls; }
+    .stage { grid-area: stage; }
+    .results { grid-area: results; }
+
+    .panel {
+      background: var(--panel); border: 1px solid var(--accent-dim); border-radius: 6px;
+      padding: clamp(10px, 2vw, 16px); box-shadow: 0 0 12px var(--glow), inset 0 0 18px var(--glow);
+    }
+    h2 { margin: 0 0 10px; font-size: 1em; letter-spacing: 0.12em; text-shadow: 0 0 6px var(--accent); }
+
+    .row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .row input { flex: 1; min-width: 0; }
+    input[type=text] {
+      width: 100%; padding: 10px; font: inherit; color: var(--accent); background: var(--input-bg);
+      border: 1px solid var(--accent-dim); border-radius: 4px; outline: none;
+    }
+    input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    input[type=text]::placeholder { color: var(--accent-dim); }
+
+    button {
+      font: inherit; color: var(--accent); background: var(--input-bg); border: 1px solid var(--accent);
+      border-radius: 4px; padding: 10px 14px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.06em;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--accent); color: var(--btn-text); box-shadow: 0 0 12px var(--accent); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .row button { padding: 0 14px; font-size: 1.2em; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .buttons button { flex: 1 1 120px; }
+
+    .toggles { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+    label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
+    .camera-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+    .camera-picker select { flex: 1 1 150px; min-width: 0; }
+    .camera-picker button { padding: 6px 10px; }
+    #camera-devices-status, #camera-resolution-status { margin: 4px 0; color: var(--accent-dim); font-size: 0.8em; overflow-wrap: anywhere; }
+    #camera-devices-status.error, #camera-resolution-status.error { color: var(--danger); }
+    .camera-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+    .camera-zoom input { flex: 1 1 120px; accent-color: var(--accent); }
+
+    #status { min-height: 1.4em; color: var(--accent-dim); word-break: break-word; }
+    #status::before { content: "> "; }
+    #status.error { color: var(--danger); text-shadow: 0 0 6px var(--danger); }
+
+    .stage { display: flex; justify-content: center; }
+    #webcam-container {
+      position: relative; width: 100%; max-width: 640px; min-height: 160px;
+      border: 1px solid var(--accent-dim); border-radius: 6px; overflow: hidden; background: #000;
+      box-shadow: 0 0 18px var(--glow-strong);
+    }
+    #webcam-container:empty { display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1; }
+    #webcam-container:empty::before { content: "> AWAITING SIGNAL..."; color: var(--accent-dim); animation: blink 1.4s steps(1) infinite; }
+    #webcam-container canvas { display: block; width: 100%; height: auto; }
+    #webcam-container canvas#overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+
+    #label-container:empty::before { content: "> NO DATA"; color: var(--accent-dim); }
+    .model-box { margin: 0 0 10px; padding: 8px; border: 1px solid var(--accent-soft); border-radius: 4px; background: var(--box-bg); }
+    .model-box h3 { margin: 0 0 6px; font-size: 0.8em; color: var(--accent-dim); word-break: break-all; font-weight: normal; }
+    .model-box .result { margin: 4px 0; color: var(--text-soft); }
+    .model-box .result.top { color: var(--accent); font-weight: bold; text-shadow: 0 0 6px var(--accent); }
+    .model-box .result.top::before { content: "> "; }
+
+
+    /* ---------- IT Security theme ---------- */
+    :root[data-theme="security"] {
+      --bg: #060b16;
+      --accent: #00d4ff;
+      --accent-dim: #4a7c99;
+      --accent-soft: #12304a;
+      --panel: rgba(10, 20, 38, 0.92);
+      --glow: rgba(0, 212, 255, 0.10);
+      --glow-strong: rgba(0, 212, 255, 0.22);
+      --text-soft: #9fdcf0;
+      --box-bg: rgba(0, 40, 70, 0.35);
+      --input-bg: #040a14;
+      --btn-text: #021018;
+      --danger: #ff4d4d;
+      --font: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
+    }
+    :root[data-theme="security"] body {
+      background-image:
+        linear-gradient(rgba(0, 212, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 212, 255, 0.06) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    :root[data-theme="security"] #rain { display: none; }
+    :root[data-theme="security"] h1 { letter-spacing: 0.08em; text-shadow: 0 0 10px var(--glow-strong); }
+    :root[data-theme="security"] .panel { border-left: 3px solid var(--accent); }
+    :root[data-theme="security"] .sub::before { content: "\25CF  "; color: #2ee59d; }
+    :root[data-theme="security"] .sub::after { content: ""; }
+    :root[data-theme="security"] #webcam-container:empty::before { content: "> NO VIDEO FEED"; }
+
+    .theme-switch { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 10px; }
+    .theme-switch label { gap: 0; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-dim); }
+    select {
+      font: inherit; color: var(--accent); background: var(--input-bg);
+      border: 1px solid var(--accent-dim); border-radius: 4px; padding: 6px 10px; cursor: pointer;
+    }
+    select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+    @media (prefers-reduced-motion: reduce) { .sub::after, #webcam-container:empty::before { animation: none; } }
+  </style>
+</head>
+<body>
+  <canvas id="rain"></canvas>
+  <main class="app">
+    <header>
+      <h1 id="theme-title"></h1>
+      <p class="sub" id="theme-sub">Follow the white rabbit</p>
+      <div class="theme-switch">
+        <label for="theme-select">Theme</label>
+        <select id="theme-select" onchange="applyTheme(this.value)">
+          <option value="matrix">Matrix</option>
+          <option value="security">IT Security</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="panel controls">
+        <h2>&gt; MODEL LINKS</h2>
+        <div id="model-list"></div>
+        <div class="buttons">
+          <button type="button" id="add-btn" onclick="addRow('')">+ Add model</button>
+        </div>
+        <div class="camera-picker">
+          <label for="camera-select">Camera</label>
+          <select id="camera-select"><option value="">Default camera</option></select>
+          <button type="button" id="camera-refresh">Refresh cameras</button>
+        </div>
+        <p id="camera-devices-status" role="status"></p>
+        <div class="camera-zoom">
+          <label for="camera-zoom">Digital zoom</label>
+          <input id="camera-zoom" type="range" min="100" max="250" step="5" value="100">
+          <output id="camera-zoom-value" for="camera-zoom">100%</output>
+        </div>
+        <p id="camera-resolution-status" role="status"></p>
+        <div class="buttons">
+          <button type="button" id="start-btn" onclick="init()">Start camera</button>
+          <button type="button" id="stop-btn" onclick="stopAll()" disabled>Stop</button>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="show-joints" checked> Dots (face, joints)</label>
+          <label><input type="checkbox" id="show-lines" checked> Lines (body)</label>
+          <label><input type="checkbox" id="show-boxes" checked> Boxes + names</label>
+        </div>
+        <div id="status"></div>
+      </section>
+
+      <section class="panel stage">
+        <div id="webcam-container"></div>
+      </section>
+
+      <section class="panel results">
+        <h2>&gt; OUTPUT</h2>
+        <p>OUTPUT classifies the full frame. Each box shows only the strongest winning Yes or Correct result from its detected area.</p>
+        <div id="label-container"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.7.4/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/posenet@2.2.2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.0.3"></script>
+  <script>
+    const DEFAULT_MODEL_URL = "https://teachablemachine.withgoogle.com/models/hTcJ2kJNX/";//"https://teachablemachine.withgoogle.com/models/r6BBk-hiN/";
+    const MIN_CONFIDENCE = 0.3;
+    const ANIMALS = new Set(["bird","cat","dog","horse","sheep","cow","elephant","bear","zebra","giraffe"]);
+    let trails = [];            // movement trails for animals
+
+    // Colours used when drawing on the camera, one set per theme
+    const PALETTES = {
+      matrix:   { body: "#00ffaa", box: "#00ff41", tagText: "#000000", face: "#00ff41", animal: "#ccff00",
+                  trail: "#eaff80", ears: "#ccffcc", brows: "#66ff99", mouth: "#00cc33", joint: "#ffffff" },
+      security: { body: "#00d4ff", box: "#ffb300", tagText: "#000000", face: "#00d4ff", animal: "#ff6b6b",
+                  trail: "#ffa8a8", ears: "#7fe3ff", brows: "#9ad1ff", mouth: "#2ee59d", joint: "#ffffff" }
+    };
+    const THEMES = {
+      matrix:   { title: "OfficePulse | Surveillance",   sub: "Follow the white rabbit" },
+      security: { title: "OfficePulse | Surveillance", sub: "Talk is cheap. Show me the code." }
+    };
+    let pal = PALETTES.matrix;
+
+    function applyTheme(name) {
+      if (!PALETTES[name]) name = "matrix";
+      pal = PALETTES[name];
+      document.documentElement.setAttribute("data-theme", name);
+      document.getElementById("theme-title").textContent = THEMES[name].title;
+      document.getElementById("theme-sub").textContent = THEMES[name].sub;
+      document.getElementById("theme-select").value = name;
+      if (window.setRain) window.setRain(name === "matrix");
+      try { localStorage.setItem("vision-theme", name); } catch (e) {}
+    }
+
+    let loaded = [];            // [{ url, model, count, rows: [divs] }]
+    let poseNet, detector, webcam, overlay, running = false;
+
+    // ---------- Model link rows ----------
+    function addRow(value) {
+      const list = document.getElementById("model-list");
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "model-input";
+      input.placeholder = "Paste model link " + (list.children.length + 1);
+      input.value = value || "";
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.textContent = "\u00D7";
+      del.title = "Remove";
+      del.onclick = () => {
+        if (document.querySelectorAll(".row").length > 1) row.remove();
+        else input.value = "";
+      };
+
+      row.appendChild(input);
+      row.appendChild(del);
+      list.appendChild(row);
+    }
+
+    function setInputsDisabled(disabled) {
+      document.querySelectorAll(".model-input, .row button, #add-btn, #camera-select, #camera-refresh")
+        .forEach(el => el.disabled = disabled);
+    }
+
+    addRow(DEFAULT_MODEL_URL);
+
+    // ---------- Helpers ----------
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById("status");
+      el.textContent = msg;
+      el.className = isError ? "error" : "";
+    }
+
+    function cleanUrl(raw) {
+      let u = raw.trim();
+      u = u.replace(/model\.json.*$/, "").replace(/metadata\.json.*$/, "");
+      if (!u.endsWith("/")) u += "/";
+      return u;
+    }
+
+    let cameraDeviceRequest = 0;
+    async function refreshCameraDevices() {
+      const request = ++cameraDeviceRequest;
+      const select = document.getElementById("camera-select");
+      const status = document.getElementById("camera-devices-status");
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+          throw new Error("Camera selection requires HTTPS or localhost and a supported browser.");
+        }
+        const devices = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === "videoinput");
+        if (request !== cameraDeviceRequest) return;
+        const selected = select.value;
+        select.replaceChildren(new Option("Default camera", ""));
+        let count = 0;
+        for (const device of devices) {
+          if (!device.deviceId) continue;
+          count++;
+          select.add(new Option(device.label || "Camera " + count, device.deviceId));
+        }
+        const selectionMissing = selected && !Array.from(select.options).some(option => option.value === selected);
+        if (!selectionMissing) select.value = selected;
+        status.classList.toggle("error", Boolean(selectionMissing) || devices.length === 0);
+        status.textContent = selectionMissing ? "The selected camera is no longer available; choose a camera again." :
+          devices.length === 0 ? "No cameras reported. Check browser and Windows permissions, then refresh." :
+          devices.some(device => !device.label || !device.deviceId) ? "Camera names may require browser permission." :
+          count + " camera(s) available.";
+      } catch (error) {
+        if (request !== cameraDeviceRequest) return;
+        status.classList.add("error");
+        status.textContent = "Could not list cameras: " + (error.message || String(error));
+        console.error("Could not list cameras:", error);
+      }
+    }
+    document.getElementById("camera-refresh").addEventListener("click", refreshCameraDevices);
+    refreshCameraDevices();
+
+    const cameraZoom = document.getElementById("camera-zoom");
+    const cameraResolutionStatus = document.getElementById("camera-resolution-status");
+    cameraZoom.addEventListener("input", () => {
+      document.getElementById("camera-zoom-value").textContent = cameraZoom.value + "%";
+    });
+
+    async function openCamera(deviceId) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("This browser does not provide camera access.");
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: deviceId ? { deviceId: { exact: deviceId } } : true, audio: false
+      });
+      const video = document.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = stream;
+      try {
+        const track = stream.getVideoTracks()[0];
+        if (!track) throw new Error("The camera did not provide a video track.");
+        let resolutionWarning = "";
+        try {
+          if (typeof track.applyConstraints !== "function") throw new Error("The browser cannot adjust camera resolution.");
+          const capabilities = typeof track.getCapabilities === "function" ? track.getCapabilities() : {};
+          const maxWidth = capabilities.width && capabilities.width.max;
+          const maxHeight = capabilities.height && capabilities.height.max;
+          if (!Number.isFinite(maxWidth) || !Number.isFinite(maxHeight)) {
+            resolutionWarning = "The browser did not report the maximum resolution; a high resolution was requested.";
+          }
+          await track.applyConstraints({
+            width: { ideal: Number.isFinite(maxWidth) && maxWidth > 0 ? maxWidth : 65535 },
+            height: { ideal: Number.isFinite(maxHeight) && maxHeight > 0 ? maxHeight : 65535 }
+          });
+        } catch (error) {
+          resolutionWarning = "Could not request the highest resolution: " + (error.message || String(error));
+          console.error("Could not request camera resolution:", error);
+        }
+        await video.play();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 300;
+        const ctx = canvas.getContext("2d");
+        const preview = document.createElement("canvas");
+        const previewCtx = preview.getContext("2d");
+        const settings = track.getSettings();
+        const width = settings.width || video.videoWidth, height = settings.height || video.videoHeight;
+        cameraResolutionStatus.classList.toggle("error", Boolean(resolutionWarning) || !width || !height);
+        cameraResolutionStatus.textContent = (width && height ? "Video: " + width + " x " + height +
+          "; square preview: " + Math.min(width, height) + " x " + Math.min(width, height) :
+          "Video resolution unavailable") + "; model input: 300 x 300." +
+          (resolutionWarning ? " " + resolutionWarning : "");
+        return {
+          canvas, preview,
+          update() {
+            const frameSize = Math.min(video.videoWidth, video.videoHeight);
+            if (!frameSize) return;
+            if (preview.width !== frameSize || preview.height !== frameSize) preview.width = preview.height = frameSize;
+            const size = frameSize / (Number(cameraZoom.value) / 100);
+            previewCtx.save();
+            previewCtx.translate(preview.width, 0);
+            previewCtx.scale(-1, 1);
+            previewCtx.drawImage(video, (video.videoWidth - size) / 2, (video.videoHeight - size) / 2,
+              size, size, 0, 0, preview.width, preview.height);
+            previewCtx.restore();
+            ctx.drawImage(preview, 0, 0, canvas.width, canvas.height);
+          },
+          stop() {
+            video.pause();
+            stream.getTracks().forEach(track => track.stop());
+            video.srcObject = null;
+          }
+        };
+      } catch (error) {
+        stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+        throw error;
+      }
+    }
+
+    // ---------- Start / Stop ----------
+    async function init() {
+      if (running) return;
+
+      const urls = [...document.querySelectorAll(".model-input")]
+        .map(i => i.value.trim())
+        .filter(Boolean);
+      // remove duplicates
+      const unique = [...new Set(urls.map(cleanUrl))];
+
+      if (unique.length === 0) {
+        setStatus("Please paste at least one Teachable Machine model link.", true);
+        return;
+      }
+
+      const startBtn = document.getElementById("start-btn");
+      const cameraDeviceId = document.getElementById("camera-select").value;
+      startBtn.disabled = true;
+      setInputsDisabled(true);
+
+      let currentUrl = "", startingCamera = false;
+      try {
+        if (typeof tmImage === "undefined") {
+          throw new Error("Libraries failed to load. Check your internet, VPN or ad blocker.");
+        }
+
+        // Load every model
+        loaded = [];
+        for (let i = 0; i < unique.length; i++) {
+          currentUrl = unique[i];
+          setStatus("Loading model " + (i + 1) + " of " + unique.length + "...");
+          const m = await tmImage.load(currentUrl + "model.json", currentUrl + "metadata.json");
+          loaded.push({ url: currentUrl, model: m, count: m.getTotalClasses(), rows: [] });
+        }
+        currentUrl = "";
+
+        // Pose detector (optional)
+        setStatus("Loading pose detector...");
+        if (typeof posenet === "undefined") {
+          console.warn("PoseNet library did not load.");
+        }
+        if (!poseNet && typeof posenet !== "undefined") {
+          poseNet = await posenet.load({
+            architecture: "MobileNetV1",
+            outputStride: 16,
+            inputResolution: { width: 300, height: 300 },
+            multiplier: 0.75
+          });
+        }
+
+        // Object detector for boxes and names (optional)
+        setStatus("Loading object detector...");
+        if (!detector && typeof cocoSsd !== "undefined") {
+          try {
+            detector = await cocoSsd.load();
+          } catch (err) {
+            console.warn("Object detector failed to load:", err);
+          }
+        }
+
+        // Camera
+        setStatus("Starting camera...");
+        startingCamera = true;
+        webcam = null;
+        webcam = await openCamera(cameraDeviceId);
+        refreshCameraDevices();
+
+        const wc = document.getElementById("webcam-container");
+        wc.innerHTML = "";
+        wc.appendChild(webcam.preview);
+
+        // Separate canvas on top so the skeleton stays visible between frames
+        overlay = document.createElement("canvas");
+        overlay.id = "overlay";
+        overlay.width = webcam.canvas.width;
+        overlay.height = webcam.canvas.height;
+        wc.appendChild(overlay);
+
+        // Build a results box for each model
+        const lc = document.getElementById("label-container");
+        lc.innerHTML = "";
+        loaded.forEach((entry, idx) => {
+          const box = document.createElement("div");
+          box.className = "model-box";
+          const title = document.createElement("h3");
+          title.textContent = "Model " + (idx + 1) + ": " + entry.url;
+          box.appendChild(title);
+          for (let c = 0; c < entry.count; c++) {
+            const r = document.createElement("div");
+            r.className = "result";
+            box.appendChild(r);
+            entry.rows.push(r);
+          }
+          lc.appendChild(box);
+        });
+
+        trails = [];
+        running = true;
+        document.getElementById("stop-btn").disabled = false;
+        setStatus("Running " + loaded.length + " model" + (loaded.length > 1 ? "s" : "") +
+          (poseNet ? "" : " | pose detector not loaded") +
+          (detector ? "" : " | object detector not loaded"), !poseNet || !detector);
+        window.requestAnimationFrame(loop);
+      } catch (e) {
+        if (startingCamera && webcam) {
+          try { webcam.stop(); } catch (stopError) { console.error("Could not release camera:", stopError); }
+        }
+        startBtn.disabled = false;
+        setInputsDisabled(false);
+        let msg = typeof e === "string" ? e : e && e.message ? e.name + ": " + e.message : String(e);
+        if (startingCamera && !window.isSecureContext) {
+          msg = "Camera needs HTTPS or localhost. Open the page at http://localhost:3000/3d-cam.html or use HTTPS.";
+        } else if (startingCamera && e && e.name === "NotAllowedError") {
+          msg = "Camera access was denied. Check browser and Windows camera permissions. " + msg;
+        } else if (startingCamera && e && e.name === "NotFoundError") {
+          msg = "The selected camera was not found. Check the camera connection, refresh the camera list and try again. " + msg;
+        } else if (startingCamera && e && e.name === "NotReadableError") {
+          msg = "The camera could not be read. Check the camera connection, Windows settings and other apps. " + msg;
+        } else if (currentUrl && /404|Failed to fetch/i.test(msg)) {
+          msg = "Could not load model: " + currentUrl + " (check the link).";
+        }
+        setStatus(msg, true);
+        console.error(e);
+      }
+    }
+
+    function stopAll() {
+      running = false;
+      if (webcam) { try { webcam.stop(); } catch (e) { console.error("Could not release camera:", e); } }
+      webcam = null;
+      document.getElementById("webcam-container").innerHTML = "";
+      document.getElementById("label-container").innerHTML = "";
+      cameraResolutionStatus.textContent = "";
+      cameraResolutionStatus.classList.remove("error");
+      document.getElementById("stop-btn").disabled = true;
+      document.getElementById("start-btn").disabled = false;
+      setInputsDisabled(false);
+      setStatus("Stopped. Edit your model links and press Start Camera.");
+    }
+
+    // ---------- Main loop ----------
+    async function loop() {
+      if (!running) return;
+      const frameWebcam = webcam, frameOverlay = overlay;
+      try {
+        frameWebcam.update();
+        await predictAll();       // classify the clean frame first
+        if (!isCurrentFrame(frameWebcam, frameOverlay)) return;
+        await drawOverlay();      // then draw joints, lines, boxes and names on top
+        if (isCurrentFrame(frameWebcam, frameOverlay)) window.requestAnimationFrame(loop);
+      } catch (e) {
+        if (!isCurrentFrame(frameWebcam, frameOverlay)) return;
+        stopAll();
+        setStatus("Camera prediction failed: " + e.message, true);
+        console.error("Camera prediction failed:", e);
+      }
+    }
+
+    function isCurrentFrame(frameWebcam, frameOverlay) {
+      return running && webcam === frameWebcam && overlay === frameOverlay;
+    }
+
+    async function predictAll() {
+      for (const entry of loaded) {
+        const prediction = await entry.model.predict(webcam.canvas);
+        let best = 0;
+        prediction.forEach((p, i) => { if (p.probability > prediction[best].probability) best = i; });
+        for (let i = 0; i < entry.count; i++) {
+          const p = prediction[i];
+          entry.rows[i].textContent = p.className + ": " + (p.probability * 100).toFixed(0) + "%";
+          entry.rows[i].className = "result" + (i === best ? " top" : "");
+        }
+      }
+    }
+
+    async function drawOverlay() {
+      if (!overlay) return;
+      const frameWebcam = webcam, frameOverlay = overlay;
+      frameOverlay.getContext("2d").clearRect(0, 0, frameOverlay.width, frameOverlay.height);
+      await drawPose();     // humans: joints + lines (up to 5 people)
+      if (isCurrentFrame(frameWebcam, frameOverlay)) await drawBoxes();    // boxes + names; animals get points, lines and a trail
+    }
+
+    // ---------- Small drawing helpers ----------
+    function dot(ctx, p, r, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+
+    function line(ctx, a, b) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+
+    function polyline(ctx, pts) {
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+    }
+
+    // Builds face dots from a nose point, a sideways unit vector e, an up unit vector u
+    // and a scale d (the distance between the eyes). "detected" holds real points if known.
+    function faceDots(nose, e, u, d, detected) {
+      const at = (p, k1, k2) => ({
+        x: p.x + e.x * k1 * d + u.x * k2 * d,
+        y: p.y + e.y * k1 * d + u.y * k2 * d
+      });
+      const eyes = [detected.leftEye || at(nose, -0.5, 0.5), detected.rightEye || at(nose, 0.5, 0.5)];
+      const ears = [detected.leftEar || at(nose, -1.1, 0.4), detected.rightEar || at(nose, 1.1, 0.4)];
+
+      const brows = [];
+      eyes.forEach(E => [-0.22, 0, 0.22].forEach(k => brows.push(at(E, k, 0.45))));
+
+      const mouthBase = at(nose, 0, -0.75);
+      const mouth = [-0.35, -0.175, 0, 0.175, 0.35].map(t => at(mouthBase, t, 0.08 * Math.pow(t / 0.35, 2)));
+
+      const center = at(nose, 0, 0.45);
+      const outline = [];
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * 2 * Math.PI;
+        outline.push({
+          x: center.x + e.x * 1.25 * d * Math.cos(a) + u.x * 1.6 * d * Math.sin(a),
+          y: center.y + e.y * 1.25 * d * Math.cos(a) + u.y * 1.6 * d * Math.sin(a)
+        });
+      }
+      const chin = at(nose, 0, -1.15);
+      return { nose, eyes, ears, brows, mouth, chin, center, rx: 1.25 * d, ry: 1.6 * d, angle: Math.atan2(e.y, e.x) };
+    }
+
+    function drawFace(ctx, f, showDots, showLines) {
+      if (showLines) {                                       // head / face oval
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = pal.face;
+        ctx.beginPath();
+        ctx.ellipse(f.center.x, f.center.y, f.rx, f.ry, f.angle, 0, 2 * Math.PI);
+        ctx.stroke();
+      }
+      if (showDots) {
+        f.ears.forEach(p => dot(ctx, p, 3.5, pal.ears));    // ears
+        f.brows.forEach(p => dot(ctx, p, 2, pal.brows));     // eyebrows
+        f.eyes.forEach(p => dot(ctx, p, 3.5, pal.joint));    // eyes
+        dot(ctx, f.nose, 3.5, pal.joint);                    // nose
+        f.mouth.forEach(p => dot(ctx, p, 2.5, pal.mouth));   // mouth
+      }
+    }
+
+    // A chain of joints: lines between them and a dot on each joint
+    function drawChain(ctx, pts, showDots, showLines, color, width) {
+      if (showLines) {
+        ctx.lineWidth = width || 2;
+        ctx.strokeStyle = color;
+        polyline(ctx, pts);
+      }
+      if (showDots) pts.forEach(p => dot(ctx, p, 2.5, pal.joint));
+    }
+
+    // Hand: palm outline, 5 fingers with 3 joints each
+    function drawHand(ctx, elbow, wrist, midX, showDots, showLines) {
+      const fl = Math.hypot(wrist.x - elbow.x, wrist.y - elbow.y);
+      if (fl < 6) return;
+      const dir = { x: (wrist.x - elbow.x) / fl, y: (wrist.y - elbow.y) / fl };
+      const perp = { x: -dir.y, y: dir.x };
+      let t = 1;                                             // thumb faces the body centre
+      if (midX !== null && Math.abs(perp.x) > 0.01) t = ((midX - wrist.x) * perp.x) >= 0 ? 1 : -1;
+
+      const hl = fl * 0.6, lw = hl * 0.2, palm = hl * 0.4, fingerLen = hl * 0.6;
+      const at = (p, a, b) => ({ x: p.x + dir.x * a + perp.x * t * b, y: p.y + dir.y * a + perp.y * t * b });
+      const rot = ang => ({
+        x: dir.x * Math.cos(ang) + perp.x * t * Math.sin(ang),
+        y: dir.y * Math.cos(ang) + perp.y * t * Math.sin(ang)
+      });
+
+      const K = at(wrist, palm, 0);
+      const fingers = [
+        { base: at(wrist, palm * 0.4, lw * 2.3), ang: 0.75, len: 0.7 },   // thumb
+        { base: at(K, 0, lw * 1.1), ang: 0.22, len: 0.95 },               // index
+        { base: at(K, 0, 0), ang: 0, len: 1 },                            // middle
+        { base: at(K, 0, -lw * 1.1), ang: -0.2, len: 0.92 },              // ring
+        { base: at(K, 0, -lw * 2.2), ang: -0.4, len: 0.75 }               // pinky
+      ];
+
+      const color = pal.body;
+      drawChain(ctx, [wrist, ...fingers.map(f => f.base), wrist], showDots, showLines, color, 2);   // palm
+      fingers.forEach(f => {
+        const d = rot(f.ang), L = fingerLen * f.len;
+        const p1 = { x: f.base.x + d.x * 0.45 * L, y: f.base.y + d.y * 0.45 * L };
+        const p2 = { x: p1.x + d.x * 0.33 * L, y: p1.y + d.y * 0.33 * L };
+        const p3 = { x: p2.x + d.x * 0.22 * L, y: p2.y + d.y * 0.22 * L };
+        drawChain(ctx, [f.base, p1, p2, p3], showDots, showLines, color, 2);
+      });
+    }
+
+    // Foot: sole outline, 5 toes with joints
+    function drawFoot(ctx, knee, ankle, other, showDots, showLines) {
+      const shin = Math.hypot(ankle.x - knee.x, ankle.y - knee.y);
+      if (shin < 8) return;
+      const sign = other ? (ankle.x >= other.x ? 1 : -1) : 1;
+      let f = { x: sign, y: 0.12 };
+      const n = Math.hypot(f.x, f.y);
+      f = { x: f.x / n, y: f.y / n };
+      const perp = { x: -f.y, y: f.x };
+      const L = shin * 0.5, sp = L * 0.09;
+      const at = (p, a, b) => ({ x: p.x + f.x * a + perp.x * b, y: p.y + f.y * a + perp.y * b });
+
+      const heel = at(ankle, -L * 0.12, L * 0.1);
+      const ball = at(ankle, L * 0.6, L * 0.05);
+      const toes = [-2, -1, 0, 1, 2].map((lat, i) => ({ base: at(ball, 0, lat * sp), ang: lat * 0.12, len: 1 - i * 0.1 }));
+
+      const color = pal.body;
+      drawChain(ctx, [ankle, heel, ...toes.slice().reverse().map(t => t.base), ankle], showDots, showLines, color, 2);  // sole
+      toes.forEach(t => {
+        const d = { x: f.x * Math.cos(t.ang) + perp.x * Math.sin(t.ang), y: f.y * Math.cos(t.ang) + perp.y * Math.sin(t.ang) };
+        const TL = L * 0.4 * t.len;
+        const p1 = { x: t.base.x + d.x * 0.55 * TL, y: t.base.y + d.y * 0.55 * TL };
+        const p2 = { x: p1.x + d.x * 0.45 * TL, y: p1.y + d.y * 0.45 * TL };
+        drawChain(ctx, [t.base, p1, p2], showDots, showLines, color, 2);
+      });
+    }
+
+    // ---------- Humans: body lines + face dots ----------
+    async function drawPose() {
+      if (!poseNet) return;
+      const frameWebcam = webcam, frameOverlay = overlay;
+      const showDots = document.getElementById("show-joints").checked;
+      const showLines = document.getElementById("show-lines").checked;
+      if (!showDots && !showLines) return;
+
+      let poses;
+      try {
+        // The webcam canvas is already mirrored, so don't flip again
+        poses = await poseNet.estimateMultiplePoses(frameWebcam.canvas, {
+          flipHorizontal: false,
+          maxDetections: 5,
+          scoreThreshold: 0.3,
+          nmsRadius: 20
+        });
+      } catch (e) {
+        console.error("Pose error:", e);
+        return;
+      }
+
+      if (!isCurrentFrame(frameWebcam, frameOverlay)) return;
+      const ctx = frameOverlay.getContext("2d");
+      poses.forEach(pose => drawHuman(ctx, pose, showDots, showLines));
+    }
+
+    function drawHuman(ctx, pose, showDots, showLines) {
+      const k = {};
+      pose.keypoints.forEach(kp => { if (kp.score >= MIN_CONFIDENCE) k[kp.part] = kp.position; });
+      const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+      // ----- face geometry -----
+      let face = null;
+      let e = null, d = 0;
+      if (k.leftEye && k.rightEye) {
+        d = dist(k.leftEye, k.rightEye);
+        e = { x: (k.rightEye.x - k.leftEye.x) / d, y: (k.rightEye.y - k.leftEye.y) / d };
+      } else if (k.leftEar && k.rightEar) {
+        const ed = dist(k.leftEar, k.rightEar);
+        d = ed / 2.2;
+        e = { x: (k.rightEar.x - k.leftEar.x) / ed, y: (k.rightEar.y - k.leftEar.y) / ed };
+      }
+      if (e && d > 3) {
+        let u = { x: e.y, y: -e.x };
+        if (u.y > 0) u = { x: -u.x, y: -u.y };            // "up" points toward the top of the screen
+        const eyeMid = k.leftEye && k.rightEye
+          ? { x: (k.leftEye.x + k.rightEye.x) / 2, y: (k.leftEye.y + k.rightEye.y) / 2 }
+          : null;
+        const nose = k.nose || (eyeMid
+          ? { x: eyeMid.x - u.x * 0.5 * d, y: eyeMid.y - u.y * 0.5 * d }
+          : { x: (k.leftEar.x + k.rightEar.x) / 2, y: (k.leftEar.y + k.rightEar.y) / 2 });
+        face = faceDots(nose, e, u, d, k);
+      }
+
+      // ----- body lines: torso, arms, legs, neck, hands, feet -----
+      if (showLines) {
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = pal.body;
+        const pairs = [
+          ["leftShoulder", "rightShoulder"], ["leftShoulder", "leftElbow"], ["leftElbow", "leftWrist"],
+          ["rightShoulder", "rightElbow"], ["rightElbow", "rightWrist"],
+          ["leftShoulder", "leftHip"], ["rightShoulder", "rightHip"], ["leftHip", "rightHip"],
+          ["leftHip", "leftKnee"], ["leftKnee", "leftAnkle"],
+          ["rightHip", "rightKnee"], ["rightKnee", "rightAnkle"]
+        ];
+        pairs.forEach(([a, b]) => { if (k[a] && k[b]) line(ctx, k[a], k[b]); });
+
+        // neck
+        if (k.leftShoulder && k.rightShoulder) {
+          const sm = { x: (k.leftShoulder.x + k.rightShoulder.x) / 2, y: (k.leftShoulder.y + k.rightShoulder.y) / 2 };
+          const top = face ? face.chin : k.nose;
+          if (top) line(ctx, sm, top);
+        }
+
+      }
+
+      // ----- hands and feet: fingers and toes, lines with a dot on every joint -----
+      if (showLines || showDots) {
+        const xs = [k.leftShoulder, k.rightShoulder, k.leftHip, k.rightHip].filter(Boolean).map(p => p.x);
+        const midX = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+        [["leftElbow", "leftWrist"], ["rightElbow", "rightWrist"]].forEach(([el, wr]) => {
+          if (k[el] && k[wr]) drawHand(ctx, k[el], k[wr], midX, showDots, showLines);
+        });
+        [["leftKnee", "leftAnkle", "rightAnkle"], ["rightKnee", "rightAnkle", "leftAnkle"]].forEach(([kn, an, other]) => {
+          if (k[kn] && k[an]) drawFoot(ctx, k[kn], k[an], k[other], showDots, showLines);
+        });
+      }
+
+      // ----- face dots -----
+      if (face) drawFace(ctx, face, showDots, showLines);
+    }
+
+    // ---------- Boxes, names, and animals ----------
+    async function drawBoxes() {
+      if (!detector) return;
+      const frameWebcam = webcam, frameOverlay = overlay;
+      const showBoxes = document.getElementById("show-boxes").checked;
+      const showDots = document.getElementById("show-joints").checked;
+      const showLines = document.getElementById("show-lines").checked;
+
+      let objects;
+      try {
+        objects = await detector.detect(frameWebcam.canvas);
+      } catch (e) {
+        console.error("Detection error:", e);
+        return;
+      }
+
+      if (!isCurrentFrame(frameWebcam, frameOverlay)) return;
+      const ctx = frameOverlay.getContext("2d");
+      ctx.font = "bold 14px sans-serif";
+      ctx.textBaseline = "top";
+      const crop = showBoxes ? document.createElement("canvas") : null;
+
+      for (const o of objects) {
+        if (o.score < 0.5) continue;
+        const [x, y, w, h] = o.bbox;
+
+        if (showBoxes) {
+          const left = Math.max(0, Math.floor(x)), top = Math.max(0, Math.floor(y));
+          const right = Math.min(frameWebcam.canvas.width, Math.ceil(x + w));
+          const bottom = Math.min(frameWebcam.canvas.height, Math.ceil(y + h));
+          if (right <= left || bottom <= top) continue;
+          crop.width = right - left;
+          crop.height = bottom - top;
+          crop.getContext("2d").drawImage(frameWebcam.canvas, left, top, crop.width, crop.height, 0, 0, crop.width, crop.height);
+          let match = null;
+          for (const [index, entry] of loaded.entries()) {
+            const predictions = await entry.model.predict(crop);
+            if (!isCurrentFrame(frameWebcam, frameOverlay)) return;
+            if (!predictions.length) throw new Error("Model " + (index + 1) + " returned no predictions.");
+            const best = predictions.reduce((a, b) => b.probability > a.probability ? b : a);
+            if (/^(yes|correct)(?:\b|_)/i.test(best.className.trim()) &&
+                (!match || best.probability > match.prediction.probability)) {
+              match = { index, prediction: best };
+            }
+          }
+          const tag = o.class + " " + Math.round(o.score * 100) + "%";
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = pal.box;
+          ctx.strokeRect(x, y, w, h);
+          const tw = ctx.measureText(tag).width + 8;
+          const ty = y >= 20 ? y - 20 : y;
+          ctx.fillStyle = pal.box;
+          ctx.fillRect(x, ty, tw, 20);
+          ctx.fillStyle = pal.tagText;
+          ctx.fillText(tag, x + 4, ty + 3);
+
+          if (match) {
+            const label = "Model " + (match.index + 1) + ": " + match.prediction.className + " " +
+              Math.round(match.prediction.probability * 100) + "%";
+            ctx.font = "bold 10px sans-serif";
+            const labelWidth = Math.min(frameOverlay.width, ctx.measureText(label).width + 8);
+            const labelX = x + w + 4 + labelWidth <= frameOverlay.width
+              ? Math.max(0, x + w + 4) : Math.max(0, Math.min(frameOverlay.width - labelWidth, x + w - labelWidth - 4));
+            const labelY = Math.max(0, Math.min(y, frameOverlay.height - 15));
+            ctx.fillStyle = pal.box;
+            ctx.fillRect(labelX, labelY, labelWidth, 15);
+            ctx.fillStyle = pal.tagText;
+            ctx.fillText(label, labelX + 4, labelY + 2, labelWidth - 8);
+            ctx.font = "bold 14px sans-serif";
+          }
+        }
+
+        if (ANIMALS.has(o.class)) drawAnimal(ctx, o, showDots, showLines);
+      }
+
+      // age out trails that were not matched this frame
+      trails.forEach(t => { if (!t.used) t.miss++; t.used = false; });
+      trails = trails.filter(t => t.miss < 10);
+    }
+
+    // Body templates in box coordinates (0-1), drawn facing right
+    const QUADRUPED = {
+      head: [0.86, 0.2],
+      feet: [[.22,.98],[.33,.98],[.63,.98],[.52,.98]],
+      lines: [
+        [[.2,.38],[.65,.38],[.65,.58],[.2,.58],[.2,.38]],   // torso
+        [[.65,.38],[.76,.26],[.86,.2]],                     // neck
+        [[.2,.38],[.08,.28],[0,.3]],                        // tail
+        [[.25,.58],[.25,.78],[.22,.98]],                    // rear leg (near)
+        [[.35,.58],[.35,.78],[.33,.98]],                    // rear leg (far)
+        [[.6,.58],[.6,.78],[.63,.98]],                      // front leg (near)
+        [[.5,.58],[.5,.78],[.52,.98]]                       // front leg (far)
+      ]
+    };
+    const BIRD = {
+      head: [0.82, 0.25],
+      feet: [[.55,.97],[.65,.97]],
+      lines: [
+        [[.25,.45],[.55,.35],[.7,.5],[.5,.7],[.25,.45]],    // body
+        [[.7,.45],[.78,.32]],                               // neck
+        [[.4,.45],[.25,.3],[.15,.4]],                       // wing
+        [[.25,.45],[.05,.6]],                               // tail
+        [[.45,.7],[.45,.95],[.55,.97]],                     // leg
+        [[.55,.68],[.55,.95],[.65,.97]]                     // leg
+      ]
+    };
+
+    function drawAnimal(ctx, o, showDots, showLines) {
+      const [x, y, w, h] = o.bbox;
+      const c = { x: x + w / 2, y: y + h / 2 };
+
+      // follow the same animal from frame to frame
+      const last = t => t.pts[t.pts.length - 1];
+      let t = trails.find(tr => !tr.used && tr.cls === o.class &&
+        Math.hypot(last(tr).x - c.x, last(tr).y - c.y) < 80);
+      if (!t) { t = { cls: o.class, pts: [], miss: 0, used: false, facing: 1 }; trails.push(t); }
+      t.pts.push(c);
+      if (t.pts.length > 25) t.pts.shift();
+      t.used = true;
+      t.miss = 0;
+
+      // face the direction the animal is moving
+      if (t.pts.length > 4) {
+        const dx = c.x - t.pts[t.pts.length - 5].x;
+        if (Math.abs(dx) > 3) t.facing = dx > 0 ? 1 : -1;
+      }
+      const f = t.facing;
+      const tpl = o.class === "bird" ? BIRD : QUADRUPED;
+      const map = ([nx, ny]) => ({ x: x + (f > 0 ? nx : 1 - nx) * w, y: y + ny * h });
+
+      if (showLines) {
+        ctx.lineCap = "round";
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = pal.animal;
+        tpl.lines.forEach(pl => polyline(ctx, pl.map(map)));
+
+        // movement trail
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = pal.trail;
+        polyline(ctx, t.pts);
+      }
+
+      // paws: three toes per foot, lines with a dot on each joint
+      const toeLen = Math.max(5, h * 0.07);
+      tpl.feet.forEach(fp => {
+        const base = map(fp);
+        [-0.5, 0, 0.5].forEach(a => {
+          const tip = { x: base.x + f * Math.cos(a) * toeLen, y: base.y + Math.sin(a) * toeLen };
+          drawChain(ctx, [base, tip], showDots, showLines, pal.animal, 2);
+        });
+      });
+
+      if (showDots || showLines) {
+        const hc = map(tpl.head);
+        const r = Math.max(8, Math.min(w, h) * 0.17);
+        const d = r * 0.9;
+        const face = faceDots({ x: hc.x + f * 0.2 * d, y: hc.y + 0.3 * d }, { x: 1, y: 0 }, { x: 0, y: -1 }, d, {});
+        drawFace(ctx, face, showDots, showLines);
+      }
+    }
+  </script>
+  <script>
+    // Matrix digital rain (only in the Matrix theme; paused when the tab is hidden)
+    (function () {
+      const c = document.getElementById("rain"), x = c.getContext("2d");
+      const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const chars = "\uFF71\uFF72\uFF73\uFF74\uFF75\uFF76\uFF77\uFF78\uFF79\uFF7A0123456789";
+      const size = 16;
+      let drops = [], on = false;
+      function resize() {
+        c.width = window.innerWidth;
+        c.height = window.innerHeight;
+        drops = Array.from({ length: Math.ceil(c.width / size) }, () => Math.floor(Math.random() * -40));
+      }
+      resize();
+      window.addEventListener("resize", resize);
+      window.setRain = function (v) {
+        on = !!v && !reduce;
+        if (!on) x.clearRect(0, 0, c.width, c.height);
+      };
+      setInterval(() => {
+        if (!on || document.hidden) return;
+        x.fillStyle = "rgba(0, 0, 0, 0.09)";
+        x.fillRect(0, 0, c.width, c.height);
+        x.fillStyle = "#00ff41";
+        x.font = size + "px monospace";
+        drops.forEach((y, i) => {
+          x.fillText(chars[Math.floor(Math.random() * chars.length)], i * size, y * size);
+          drops[i] = (y * size > c.height && Math.random() > 0.975) ? 0 : y + 1;
+        });
+      }, 70);
+    })();
+
+    // Restore the saved theme (or start with Matrix)
+    (function () {
+      let saved = "matrix";
+      try { saved = localStorage.getItem("vision-theme") || "matrix"; } catch (e) {}
+      applyTheme(saved);
+    })();
+  </script>
+</body>
+</html>

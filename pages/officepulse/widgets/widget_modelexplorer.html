@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Model Explorer</title>
+<style>
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: #1a1d24; border-radius: 999px; }
+*::-webkit-scrollbar-thumb { background: #8b5cf6; border: 2px solid #1a1d24; border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: #a78bfa; }
+*::-webkit-scrollbar-corner { background: #1a1d24; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: #8b5cf6 #1a1d24; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f1419; color: #ddd; font: 12px Arial, sans-serif; }
+header { padding: 10px; border-bottom: 1px solid #444; }
+h1 { margin: 0 0 8px; color: white; font-size: 15px; }
+.actions, .tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.label-actions { display: inline-flex; gap: 5px; }
+input { min-width: 0; padding: 5px 7px; border: 1px solid #555; border-radius: 4px; background: #202630; color: white; font: inherit; }
+.actions input { width: 110px; }
+.search { display: block; width: 100%; margin-top: 8px; }
+#filter-status { margin: 5px 0 0; color: #aab1c1; overflow-wrap: anywhere; }
+button { border: 1px solid #555; border-radius: 4px; background: #202630; color: white; cursor: pointer; font: inherit; padding: 5px 8px; }
+button:hover, button[aria-selected="true"], button[aria-pressed="true"] { background: #6d28d9; }
+button:disabled { opacity: .5; cursor: default; }
+#status { margin: 8px 0 0; color: #aab1c1; overflow-wrap: anywhere; }
+#status.error { color: #fca5a5; }
+.content { display: flex; flex-direction: column; }
+#tree { padding: 8px; border-bottom: 1px solid #444; max-height: 60vh; overflow: auto; }
+details { padding-left: 14px; }
+details:first-child { padding-left: 0; }
+summary { cursor: pointer; white-space: nowrap; }
+.tree-button { border: 0; background: transparent; padding: 3px 5px; text-align: left; }
+.leaf { margin-left: 18px; display: block; white-space: nowrap; }
+#properties { padding: 10px; min-width: 0; }
+h2 { font-size: 13px; margin: 0 0 8px; overflow-wrap: anywhere; }
+.tabs { margin-bottom: 8px; }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+th, td { padding: 5px; border: 1px solid #444; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { background: #202630; }
+</style>
+</head>
+<body>
+<header>
+  <!-- <h1>Model Explorer</h1> -->
+  <div class="actions">
+    <input id="label-property" type="text" aria-label="Property name for tree labels" placeholder="Property">
+    <input id="label-attribute" type="text" aria-label="Attribute name for tree labels" placeholder="Attribute">
+    <span class="label-actions">
+      <button id="apply-labels" type="button">Apply</button>
+      <button id="zoom" type="button" disabled>Zoom</button>
+    </span>
+    <button id="isolate" type="button" disabled>Isolate</button>
+    <button id="reset" type="button" disabled>Reset</button>
+  </div>
+  <input class="search" id="tree-search" type="search" aria-label="Search model tree" placeholder="Search tree">
+  <p id="filter-status" role="status"></p>
+  <p id="status" role="status">Waiting for the office viewer...</p>
+</header>
+<main class="content">
+  <div id="tree" aria-label="IFC model hierarchy"></div>
+  <section id="properties" aria-label="IFC properties"><h2>Properties</h2><p>Select an object to view its attributes and property sets.</p></section>
+</main>
+<script>
+{
+  const tree = document.getElementById('tree');
+  const properties = document.getElementById('properties');
+  const status = document.getElementById('status');
+  const zoom = document.getElementById('zoom');
+  const isolate = document.getElementById('isolate');
+  const reset = document.getElementById('reset');
+  const labelProperty = document.getElementById('label-property');
+  const labelAttribute = document.getElementById('label-attribute');
+  const applyLabels = document.getElementById('apply-labels');
+  const search = document.getElementById('tree-search');
+  const filterStatus = document.getElementById('filter-status');
+  let host, snapshot, nodes = new Map(), buttons = new Map();
+  let labels = new Map(), expanded = new Set(['model']), visible = null;
+  let labelRequest = 0, appliedLabels = null;
+
+  function report(message, error = false) {
+    status.textContent = message;
+    status.classList.toggle('error', error);
+  }
+  function run(action) {
+    try { report(''); action(); }
+    catch (error) { console.error('Model Explorer:', error); report(error.message, true); }
+  }
+  function text(value) {
+    if (value === null || value === undefined) return '—';
+    if (Array.isArray(value)) return value.map(text).join(', ');
+    if (typeof value !== 'object') return String(value);
+    if ('value' in value && Object.keys(value).every(key => key === 'type' || key === 'value' || key === 'name'))
+      return value.type === 5 ? '#' + value.value : text(value.value);
+    return Object.entries(value).map(([key, item]) => key + ': ' + text(item)).join('; ');
+  }
+  const nodeLabel = node => labels.get(node.key) ?? node.label;
+  const normalized = value => value.trim().toLocaleLowerCase();
+
+  function propertyLabel(sets, propertyName, attributeName) {
+    const pending = [];
+    const addProperties = container => {
+      for (const key of ['Quantities', 'HasProperties']) {
+        const values = container[key];
+        if (Array.isArray(values))
+          for (let i = values.length - 1; i >= 0; i--) pending.push(values[i]);
+      }
+    };
+    for (let i = sets.length - 1; i >= 0; i--) addProperties(sets[i]);
+    while (pending.length) {
+      const property = pending.pop();
+      if (!property || typeof property !== 'object') continue;
+      if (property.Name && normalized(text(property.Name)) === propertyName) {
+        const key = Object.keys(property).find(name => normalized(name) === attributeName);
+        if (key !== undefined && property[key] !== null && property[key] !== undefined) {
+          const value = text(property[key]);
+          if (value && value !== '—') return value;
+        }
+      }
+      addProperties(property);
+    }
+    return null;
+  }
+  function table(rows) {
+    const result = document.createElement('table');
+    const heading = result.createTHead().insertRow();
+    ['Property', 'Attribute', 'Value'].forEach(label => {
+      const th = document.createElement('th'); th.textContent = label; heading.appendChild(th);
+    });
+    const body = result.createTBody();
+    rows.forEach(row => {
+      const tr = body.insertRow();
+      row.forEach(value => { const cell = tr.insertCell(); cell.textContent = text(value); });
+    });
+    return result;
+  }
+  function showProperties(node) {
+    properties.replaceChildren();
+    const heading = document.createElement('h2');
+    heading.textContent = node && node.kind === 'object' ? node.label : 'Properties';
+    properties.appendChild(heading);
+    if (!node || node.kind !== 'object') {
+      const hint = document.createElement('p');
+      hint.textContent = 'Select an object to view its attributes and property sets.';
+      properties.appendChild(hint);
+      return;
+    }
+    const data = host.properties(node.expressID);
+    const tabs = document.createElement('div'); tabs.className = 'tabs'; tabs.setAttribute('role', 'tablist');
+    const content = document.createElement('div');
+    properties.append(tabs, content);
+    const pages = [{
+      name: 'Attributes',
+      rows: Object.entries(data.attributes).map(([key, value]) => ['Object', key, value])
+    }];
+    data.sets.forEach(set => {
+      const rows = [];
+      Object.entries(set).forEach(([key, value]) => {
+        if ((key === 'HasProperties' || key === 'Quantities') && Array.isArray(value)) {
+          value.forEach(property => {
+            const name = text(property.Name || property.expressID || 'Property');
+            Object.entries(property).forEach(([attribute, item]) => rows.push([name, attribute, item]));
+          });
+        } else rows.push(['Property set', key, value]);
+      });
+      pages.push({ name: text(set.Name || ('Property set #' + set.expressID)), rows });
+    });
+    pages.forEach((page, index) => {
+      const button = document.createElement('button'); button.type = 'button'; button.setAttribute('role', 'tab');
+      button.textContent = page.name;
+      const select = () => {
+        tabs.querySelectorAll('button').forEach(tab => tab.setAttribute('aria-selected', String(tab === button)));
+        content.replaceChildren(table(page.rows));
+      };
+      button.addEventListener('click', select); tabs.appendChild(button);
+      if (index === 0) select();
+    });
+    if (!data.sets.length) {
+      const hint = document.createElement('p'); hint.textContent = 'No property sets are assigned to this object.';
+      properties.appendChild(hint);
+    }
+  }
+  function updateSelection() {
+    snapshot = host.snapshot();
+    const selected = snapshot && snapshot.selected;
+    buttons.forEach((button, key) => button.setAttribute('aria-pressed', String(key === selected)));
+    zoom.disabled = isolate.disabled = !selected;
+    reset.disabled = !snapshot;
+    try { showProperties(nodes.get(selected)); }
+    catch (error) { console.error('Could not read IFC properties:', error); report('Could not read properties: ' + error.message, true); }
+  }
+  function renderNode(node) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'tree-button'; button.textContent = nodeLabel(node);
+    button.setAttribute('aria-pressed', String(snapshot.selected === node.key));
+    buttons.set(node.key, button);
+    const children = visible ? node.children.filter(child => visible.has(child.key)) : node.children;
+    button.addEventListener('click', e => {
+      e.preventDefault();
+      if (children.length) {
+        const details = button.closest('details');
+        details.open = !details.open;
+      }
+      run(() => host.select(node.key));
+    });
+    if (!children.length) {
+      button.classList.add('leaf');
+      return button;
+    }
+    const details = document.createElement('details');
+    const summary = document.createElement('summary'); summary.appendChild(button); details.appendChild(summary);
+    const populate = () => {
+      if (details.open && !details.dataset.rendered) {
+        children.forEach(child => details.appendChild(renderNode(child)));
+        details.dataset.rendered = 'true';
+      }
+    };
+    details.addEventListener('toggle', () => {
+      populate();
+      if (!normalized(search.value) && details.isConnected) {
+        if (details.open) expanded.add(node.key); else expanded.delete(node.key);
+      }
+    });
+    if (visible || expanded.has(node.key)) { details.open = true; populate(); }
+    return details;
+  }
+  function renderTree() {
+    buttons = new Map();
+    tree.replaceChildren();
+    if (!snapshot) return;
+    const query = normalized(search.value);
+    visible = query ? new Set() : null;
+    if (visible) {
+      const visit = node => {
+        let matches = normalized(nodeLabel(node)).includes(query);
+        node.children.forEach(child => { if (visit(child)) matches = true; });
+        if (matches) visible.add(node.key);
+        return matches;
+      };
+      visit(snapshot.tree);
+      if (!visible.has(snapshot.tree.key)) {
+        const message = document.createElement('p');
+        message.textContent = 'No matching tree items.';
+        tree.appendChild(message);
+        return;
+      }
+    }
+    tree.appendChild(renderNode(snapshot.tree));
+  }
+  async function updateLabels() {
+    const request = ++labelRequest;
+    if (!snapshot || !appliedLabels) {
+      labels = new Map();
+      renderTree();
+      filterStatus.textContent = !snapshot && appliedLabels ? 'Load an IFC model to apply tree labels.' : '';
+      return;
+    }
+    const { propertyName, attributeName } = appliedLabels;
+    filterStatus.textContent = 'Reading object properties...';
+    await new Promise(resolve => setTimeout(resolve, 0));
+    try {
+      const objectNodes = Array.from(nodes.values()).filter(node => node.kind === 'object');
+      const nextLabels = new Map();
+      for (let i = 0; i < objectNodes.length; i++) {
+        if (request !== labelRequest) return;
+        const node = objectNodes[i];
+        const value = propertyLabel(host.properties(node.expressID).sets, propertyName, attributeName);
+        if (value !== null) nextLabels.set(node.key, value);
+        if (i % 25 === 24) await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      if (request !== labelRequest) return;
+      labels = nextLabels;
+      renderTree();
+      filterStatus.textContent = 'Using property values for ' + nextLabels.size + ' of ' + objectNodes.length + ' objects; other objects keep their names.';
+    } catch (error) {
+      if (request !== labelRequest) return;
+      console.error('Could not read tree label properties:', error);
+      labels = new Map();
+      renderTree();
+      filterStatus.textContent = 'Could not read tree label properties: ' + error.message;
+    }
+  }
+  function modelChanged() {
+    ++labelRequest;
+    snapshot = host.snapshot();
+    nodes = new Map(); buttons = new Map(); labels = new Map(); expanded = new Set(['model']); tree.replaceChildren();
+    if (!snapshot) {
+      zoom.disabled = isolate.disabled = reset.disabled = true;
+      showProperties(null);
+      report('Upload an IFC model in the office viewer.');
+      return;
+    }
+    const pending = [snapshot.tree];
+    while (pending.length) {
+      const node = pending.pop(); nodes.set(node.key, node);
+      node.children.forEach(child => pending.push(child));
+    }
+    renderTree();
+    updateSelection();
+    report('Select a group to highlight it, or an object to highlight and zoom.');
+    updateLabels();
+  }
+  try {
+    if (window.parent === window)
+      throw new Error('Open Model Explorer from the office viewer.');
+    const connect = () => {
+      host = window.parent.officeIfcExplorer;
+      if (host) modelChanged();
+    };
+    window.parent.addEventListener('office-ifc-explorer-ready', connect);
+    window.parent.addEventListener('office-ifc-model-change', modelChanged);
+    window.parent.addEventListener('office-ifc-selection-change', updateSelection);
+    zoom.addEventListener('click', () => run(() => host.zoom()));
+    isolate.addEventListener('click', () => run(() => host.isolate()));
+    reset.addEventListener('click', () => run(() => host.reset()));
+    applyLabels.addEventListener('click', () => {
+      const propertyName = normalized(labelProperty.value), attributeName = normalized(labelAttribute.value);
+      appliedLabels = propertyName && attributeName ? { propertyName, attributeName } : null;
+      updateLabels();
+      if (!appliedLabels) {
+        filterStatus.textContent = snapshot ? 'Original names restored.' : 'Load an IFC model first.';
+        if (propertyName || attributeName) filterStatus.textContent += ' Enter both a property and an attribute to change object labels.';
+      }
+    });
+    search.addEventListener('input', renderTree);
+    window.addEventListener('pagehide', () => {
+      ++labelRequest;
+      window.parent.removeEventListener('office-ifc-explorer-ready', connect);
+      window.parent.removeEventListener('office-ifc-model-change', modelChanged);
+      window.parent.removeEventListener('office-ifc-selection-change', updateSelection);
+    }, { once: true });
+    connect();
+  } catch (error) {
+    console.error('Model Explorer could not connect:', error);
+    report(error.message, true);
+  }
+}
+</script>
+</body>
+</html>

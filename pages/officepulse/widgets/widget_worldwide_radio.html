@@ -1,0 +1,558 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worldwide Radio Player</title>
+
+<style>
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: #1a1d24; border-radius: 999px; }
+*::-webkit-scrollbar-thumb { background: #8b5cf6; border: 2px solid #1a1d24; border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: #a78bfa; }
+*::-webkit-scrollbar-corner { background: #1a1d24; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: #8b5cf6 #1a1d24; }
+}
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 25px;
+    background: #101722;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+h1 { margin-bottom: 5px; }
+
+.filters {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 10px;
+    margin: 25px 0;
+}
+
+input, select, button {
+    padding: 12px;
+    border: 1px solid #394456;
+    border-radius: 7px;
+    background: #202b3b;
+    color: white;
+}
+
+button {
+    background: #5267e8;
+    cursor: pointer;
+}
+
+button:hover { opacity: .8; }
+
+#stations {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(230px,1fr));
+    gap: 12px;
+}
+
+.station {
+    background: #202b3b;
+    border: 1px solid #394456;
+    padding: 14px;
+    border-radius: 9px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    cursor: pointer;
+}
+
+.station:hover, .station.active {
+    border-color: #7185ff;
+    background: #293952;
+}
+
+.station img {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+    border-radius: 6px;
+    background: white;
+}
+
+.info {
+    min-width: 0;
+}
+
+.info strong {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.info small {
+    display: block;
+    color: #a9b6c9;
+    margin-top: 6px;
+}
+
+.player {
+    position: sticky;
+    bottom: 10px;
+    background: #29364a;
+    padding: 20px;
+    border-radius: 12px;
+    margin-top: 25px;
+    box-shadow: 0 5px 20px #0008;
+}
+
+.player-top {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 12px;
+}
+
+.player-top img {
+    width: 55px;
+    height: 55px;
+    object-fit: contain;
+    background: white;
+    border-radius: 8px;
+}
+
+audio { width: 100%; }
+
+.controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 12px;
+}
+
+#volume { width: 100px; }
+
+#message {
+    color: #9daec3;
+    margin: 15px 0;
+}
+
+@media(max-width:700px) {
+    .filters { grid-template-columns: 1fr 1fr; }
+}
+
+@media(max-width:450px) {
+    .filters { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📻 Worldwide Radio</h1>
+<p>Discover and listen to radio stations around the world.</p>
+
+<div class="filters">
+
+    <input id="search"
+           placeholder="Search station or genre...">
+
+    <select id="country">
+        <option value="">🌍 Worldwide</option>
+    </select>
+
+    <select id="sort">
+        <option value="votes">Most votes</option>
+        <option value="clickcount">Most popular</option>
+        <option value="name">Station name</option>
+        <option value="bitrate">Highest bitrate</option>
+    </select>
+
+    <button onclick="loadStations()">Search</button>
+
+</div>
+
+<div id="message">Loading countries...</div>
+
+<div id="stations"></div>
+
+<div class="player">
+
+    <div class="player-top">
+
+        <img id="logo" src="" alt="Radio">
+
+        <div>
+            <strong id="playingName">Select a station</strong>
+            <p id="playingCountry">Worldwide Radio</p>
+        </div>
+
+    </div>
+
+    <audio id="audio" controls preload="none"></audio>
+
+    <div class="controls">
+
+        <button onclick="previousStation()">⏮</button>
+        <button onclick="togglePlay()" id="playBtn">▶ Play</button>
+        <button onclick="nextStation()">⏭</button>
+
+        <label>Volume</label>
+        <input id="volume" type="range"
+               min="0" max="1" step=".01" value=".8">
+
+    </div>
+
+    <p id="status">Ready</p>
+
+</div>
+</div>
+
+<script>
+
+const API = "https://de1.api.radio-browser.info/json";
+
+const DEFAULT_LOGO =
+    "https://cdn-icons-png.flaticon.com/512/2991/2991108.png";
+
+const audio = document.getElementById("audio");
+
+let stations = [];
+let currentIndex = -1;
+
+
+// API HELPER
+async function apiFetch(path) {
+
+    const response = await fetch(API + path, {
+        headers: {
+            "Accept": "application/json"
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error("API error: " + response.status);
+    }
+
+    return response.json();
+}
+
+
+// LOAD ALL COUNTRIES
+async function loadCountries() {
+
+    const select = document.getElementById("country");
+
+    try {
+
+        const countries = await apiFetch(
+            "/countries?order=name&reverse=false&hidebroken=true"
+        );
+
+        select.innerHTML =
+            '<option value="">🌍 Worldwide</option>';
+
+        countries
+            .filter(c => Number(c.stationcount) > 0)
+            .forEach(c => {
+
+                const option = document.createElement("option");
+
+                option.value = c.name;
+                option.textContent =
+                    `${c.name} (${Number(c.stationcount).toLocaleString()})`;
+
+                select.appendChild(option);
+
+            });
+
+        document.getElementById("message").textContent =
+            `${countries.length} countries available`;
+
+        await loadStations();
+
+    } catch (error) {
+
+        document.getElementById("message").textContent =
+            "Unable to load countries. Check your internet connection.";
+
+        console.error(error);
+
+    }
+
+}
+
+
+// LOAD RADIO STATIONS
+async function loadStations() {
+
+    const country =
+        document.getElementById("country").value;
+
+    const search =
+        document.getElementById("search").value.trim();
+
+    const sort =
+        document.getElementById("sort").value;
+
+    const params = new URLSearchParams({
+        order: sort,
+        reverse: "true",
+        hidebroken: "true",
+        limit: "100"
+    });
+
+    if (country) {
+        params.set("country", country);
+        params.set("countryExact", "true");
+    }
+
+    if (search) {
+        params.set("name", search);
+    }
+
+    document.getElementById("message").textContent =
+        "Loading radio stations...";
+
+    document.getElementById("stations").innerHTML = "";
+
+    try {
+
+        const result = await apiFetch(
+            "/stations/search?" + params.toString()
+        );
+
+        stations = result.filter(s =>
+            s.stationuuid &&
+            (s.url_resolved || s.url)
+        );
+
+        currentIndex = -1;
+
+        renderStations();
+
+        document.getElementById("message").textContent =
+            `${stations.length} stations found` +
+            (country ? ` in ${country}` : " worldwide");
+
+    } catch (error) {
+
+        document.getElementById("message").textContent =
+            "Unable to load stations: " + error.message;
+
+        console.error(error);
+
+    }
+
+}
+
+
+// DISPLAY STATIONS
+function renderStations() {
+
+    const container = document.getElementById("stations");
+
+    container.innerHTML = "";
+
+    stations.forEach((station, index) => {
+
+        const card = document.createElement("div");
+
+        card.className = "station";
+
+        if (index === currentIndex) {
+            card.classList.add("active");
+        }
+
+        const img = document.createElement("img");
+
+        img.src = station.favicon || DEFAULT_LOGO;
+
+        img.onerror = () => {
+            img.src = DEFAULT_LOGO;
+        };
+
+        const info = document.createElement("div");
+        info.className = "info";
+
+        const name = document.createElement("strong");
+        name.textContent = station.name;
+
+        const details = document.createElement("small");
+
+        details.textContent =
+            `${station.country || "Unknown"} · ${station.codec || "Radio"} · ${station.bitrate || 0} kbps`;
+
+        info.append(name, details);
+        card.append(img, info);
+
+        card.onclick = () => playStation(index);
+
+        container.appendChild(card);
+
+    });
+
+}
+
+
+// PLAY STATION
+async function playStation(index) {
+
+    const station = stations[index];
+
+    if (!station) return;
+
+    currentIndex = index;
+
+    renderStations();
+
+    document.getElementById("playingName").textContent =
+        station.name;
+
+    document.getElementById("playingCountry").textContent =
+        station.country || "Worldwide";
+
+    document.getElementById("logo").src =
+        station.favicon || DEFAULT_LOGO;
+
+    document.getElementById("status").textContent =
+        "Connecting...";
+
+    audio.pause();
+
+    try {
+
+        // Count station click and retrieve resolved stream URL
+        const result = await apiFetch(
+            "/url/" + station.stationuuid
+        );
+
+        const stream =
+            result.url || station.url_resolved || station.url;
+
+        if (!stream) {
+            throw new Error("Stream URL unavailable");
+        }
+
+        audio.src = stream;
+        audio.load();
+
+        await audio.play();
+
+    } catch (error) {
+
+        document.getElementById("status").textContent =
+            "Unable to play. Try another station.";
+
+        console.error(error);
+
+    }
+
+}
+
+
+// PLAY / PAUSE
+function togglePlay() {
+
+    if (!audio.src) {
+
+        if (stations.length) playStation(0);
+
+        return;
+
+    }
+
+    if (audio.paused) {
+
+        audio.play().catch(console.error);
+
+    } else {
+
+        audio.pause();
+
+    }
+
+}
+
+
+// AUDIO EVENTS
+audio.addEventListener("play", () => {
+
+    document.getElementById("playBtn").textContent =
+        "⏸ Pause";
+
+    document.getElementById("status").textContent =
+        "🔊 Live radio playing";
+
+});
+
+audio.addEventListener("pause", () => {
+
+    document.getElementById("playBtn").textContent =
+        "▶ Play";
+
+    document.getElementById("status").textContent =
+        "Paused";
+
+});
+
+audio.addEventListener("error", () => {
+
+    document.getElementById("status").textContent =
+        "Stream error. Try another station.";
+
+});
+
+
+// NEXT / PREVIOUS
+function nextStation() {
+
+    if (!stations.length) return;
+
+    playStation((currentIndex + 1) % stations.length);
+
+}
+
+function previousStation() {
+
+    if (!stations.length) return;
+
+    playStation(
+        (currentIndex - 1 + stations.length) % stations.length
+    );
+
+}
+
+
+// VOLUME
+document.getElementById("volume").addEventListener(
+    "input", function() {
+        audio.volume = Number(this.value);
+    }
+);
+
+
+// SEARCH WITH ENTER
+document.getElementById("search").addEventListener(
+    "keydown", event => {
+        if (event.key === "Enter") loadStations();
+    }
+);
+
+
+// INITIALISE
+audio.volume = 0.8;
+
+loadCountries();
+
+</script>
+
+</body>
+</html>

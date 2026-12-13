@@ -1,0 +1,4279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DoubleJ Job Painter</title>
+<style>
+  :root { color-scheme: dark; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 35%, #1b2438 0%, #0b0f18 60%, #05070b 100%);
+    color: #e8edf7;
+  }
+
+  #avatar {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1000;
+    pointer-events: none;
+  }
+
+  .ui { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+  .ui > * { pointer-events: auto; }
+
+  header {
+    position: absolute; top: 18px; left: 22px;
+    font-weight: 700; letter-spacing: 0.02em; font-size: 18px;
+  }
+  header span { font-weight: 400; color: #8fa0bd; font-size: 12px; margin-left: 8px; }
+
+  .top-toolbar {
+    position: fixed; top: 14px; right: 18px;
+    z-index: 1100; display: flex; align-items: center;
+    padding: 4px; border-radius: 14px;
+    background: rgba(12, 18, 30, 0.82);
+    border: 1px solid rgba(130, 160, 210, 0.22);
+    backdrop-filter: blur(12px); box-shadow: 0 8px 28px rgba(0,0,0,.24);
+  }
+  .theme-btn { min-width: 42px; height: 36px; padding: 5px 10px; font-size: 18px; border-radius: 10px; }
+
+  body.day-mode { color-scheme: light; background: radial-gradient(circle at 50% 35%, #ffffff 0%, #edf2f8 62%, #dfe7f1 100%); color: #182438; }
+  body.day-mode header span { color: #60718a; }
+  body.day-mode .panel, body.day-mode .slide-card, body.day-mode .modal-card {
+    background: rgba(255,255,255,.92); border-color: rgba(75,95,125,.22);
+    box-shadow: 0 18px 50px rgba(35,50,75,.16); color: #182438;
+  }
+  body.day-mode .panel-head h2, body.day-mode .slide-meta, body.day-mode #status,
+  body.day-mode .field, body.day-mode legend { color: #586b84; }
+  body.day-mode .slide-card p, body.day-mode .check, body.day-mode .toggles label, body.day-mode .read-checks label { color: #43546b; }
+  body.day-mode fieldset { border-color: rgba(75,95,125,.2); }
+  body.day-mode select, body.day-mode textarea {
+    background: rgba(246,249,253,.98); color: #182438; border-color: rgba(75,95,125,.28);
+  }
+  body.day-mode button { background: rgba(229,236,246,.96); color: #182438; border-color: rgba(75,95,125,.26); }
+  body.day-mode button:hover:not(:disabled) { background: #dce7f5; }
+  body.day-mode button.active, body.day-mode button[aria-pressed="true"] { background: #d5e5ff; border-color: #6b9ce8; color: #17345d; }
+  body.day-mode .top-toolbar { background: rgba(255,255,255,.92); border-color: rgba(75,95,125,.2); }
+  body.day-mode .theme-btn { background: rgba(229,236,246,.96); color: #182438; }
+  body.day-mode .theme-btn:hover { background: #dce7f5; }
+  body.day-mode .hint { color: #66768c; }
+  body.day-mode .error { color: #b42318; }
+  body.day-mode .presenter-bottom { border-top-color: rgba(75,95,125,.18); }
+  body.day-mode .pptx-dropzone {
+    background: rgba(241,246,252,.9); border-color: rgba(75,95,125,.32); color: #43546b;
+  }
+  body.day-mode .pptx-dropzone.drag-over {
+    background: rgba(213,229,255,.85); border-color: #3f6fb8; color: #17345d;
+  }
+  body.day-mode .slide-stage { border-color: rgba(75,95,125,.25); box-shadow: 0 8px 24px rgba(35,50,75,.12); }
+  body.day-mode .video-queue-item { background: rgba(241,246,252,.95); border-color: rgba(75,95,125,.22); color: #182438; }
+
+  .panel {
+    position: absolute; top: 66px; right: 18px; width: 300px;
+    padding: 12px 12px 14px; border-radius: 16px;
+    background: rgba(12, 18, 30, 0.86);
+    border: 1px solid rgba(130, 160, 210, 0.18);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+    max-height: calc(100vh - 84px);
+    display: flex; flex-direction: column;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; flex: 0 0 auto;
+  }
+  .panel-head h2 {
+    margin: 0; font-size: 12px; text-transform: uppercase;
+    letter-spacing: 0.12em; color: #8fa0bd;
+  }
+  .panel-body { overflow-y: auto; padding-right: 4px; flex: 1 1 auto; scrollbar-width: thin; }
+  .panel-body::-webkit-scrollbar { width: 8px; }
+  .panel-body::-webkit-scrollbar-thumb {
+    background: rgba(130, 160, 210, 0.25); border-radius: 8px;
+  }
+  body.panel-hidden .panel { display: none; }
+
+  .show-panel {
+    position: fixed; top: 66px; right: 18px; z-index: 2;
+    padding: 9px 14px; border-radius: 12px;
+    border: 1px solid rgba(130, 160, 210, 0.28);
+    background: rgba(20, 30, 48, 0.92);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    font-size: 12px;
+  }
+  .show-panel[hidden] { display: none; }
+
+  fieldset {
+    border: 1px solid rgba(130, 160, 210, 0.16);
+    border-radius: 12px; padding: 8px 10px 10px; margin: 0 0 10px;
+  }
+  fieldset:last-child { margin-bottom: 0; }
+  legend { padding: 0 6px; font-size: 11px; color: #8fa0bd; }
+
+  .field {
+    display: flex; flex-direction: column; gap: 3px;
+    font-size: 11px; color: #9fb0c9; margin-bottom: 6px;
+  }
+  .field:last-child { margin-bottom: 0; }
+  .field select, .field input[type="color"] { width: 100%; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #c7d3e6; cursor: pointer; }
+
+  select, textarea {
+    background: rgba(18, 26, 40, 0.95); color: #e8edf7;
+    border: 1px solid rgba(130, 160, 210, 0.24);
+    border-radius: 8px; padding: 6px 8px;
+    font: inherit; font-size: 12px;
+  }
+  select:focus, textarea:focus, input:focus {
+    outline: 2px solid rgba(110, 168, 255, 0.55); outline-offset: 1px;
+  }
+  textarea { width: 100%; resize: vertical; min-height: 46px; margin-bottom: 8px; }
+  input[type="color"] {
+    height: 26px; padding: 0 2px;
+    border: 1px solid rgba(130, 160, 210, 0.24);
+    border-radius: 8px; background: transparent; cursor: pointer;
+  }
+  input[type="range"] { width: 100%; accent-color: #6ea8ff; }
+
+  .slider {
+    display: grid; grid-template-columns: 44px 1fr; align-items: center;
+    gap: 8px; font-size: 12px; color: #b9c6db; margin-bottom: 8px;
+  }
+  .slider:last-child { margin-bottom: 0; }
+
+  .blend-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; font-size: 11px; color: #9fb0c9; margin-top: 6px;
+  }
+  #blendVal { color: #9fc4ff; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  button {
+    appearance: none;
+    border: 1px solid rgba(130, 160, 210, 0.24);
+    background: rgba(36, 48, 70, 0.8);
+    color: #e8edf7; border-radius: 10px;
+    padding: 8px 10px; font: inherit; font-size: 12px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: rgba(52, 70, 102, 0.95); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.active, button[aria-pressed="true"] {
+    background: #3f6fb8; border-color: #6ea8ff;
+  }
+  button.small-btn { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
+  .icon-btn { padding: 2px 9px; border-radius: 8px; font-size: 15px; line-height: 1.1; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin-bottom: 8px; }
+  .look-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+  .look-grid .field { margin-bottom: 0; }
+  .look-grid .full { grid-column: 1 / -1; }
+
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .toggles label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #c7d3e6; cursor: pointer; }
+
+  .face-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .mode-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .hint { font-size: 11px; color: #7f8da6; margin: 8px 0 0; line-height: 1.4; }
+  .hint.warn { color: #d9b06a; }
+
+  #pitchVal { color: #9fc4ff; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .slide-card {
+    position: absolute; left: 22px; bottom: 22px;
+    width: min(560px, calc(100vw - 44px));
+    max-height: calc(100vh - 44px);
+    overflow-y: auto;
+    padding: 16px; border-radius: 18px;
+    background: rgba(12, 18, 30, 0.86);
+    border: 1px solid rgba(130, 160, 210, 0.18);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    scrollbar-width: thin;
+  }
+  .slide-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: #8fa0bd; letter-spacing: 0.08em; text-transform: uppercase;
+    gap: 10px; margin-bottom: 8px;
+  }
+  .presenter-toggle {
+    flex: 0 0 auto; width: 30px; height: 28px; padding: 2px;
+    display: grid; place-items: center; font-size: 17px; line-height: 1;
+  }
+  body.presenter-maximized .slide-card {
+    position: fixed; z-index: 10; inset: 18px;
+    width: auto; max-height: none; overflow: auto;
+    display: flex; flex-direction: column;
+    padding: clamp(18px, 3vw, 34px);
+    border-radius: 20px;
+    background: rgba(12, 18, 30, 0.96);
+    border-color: rgba(130, 160, 210, 0.24);
+    color: #e8edf7;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.58);
+  }
+  body.day-mode.presenter-maximized .slide-card {
+    background: rgba(255, 255, 255, 0.97);
+    border-color: rgba(75, 95, 125, 0.24);
+    color: #182438;
+    box-shadow: 0 24px 80px rgba(35, 50, 75, 0.22);
+  }
+  body.day-mode.presenter-maximized .slide-card .slide-meta { color: #586b84; }
+  body.presenter-maximized .slide-stage { flex: 1 1 auto; min-height: 280px; max-height: none; }
+  body.presenter-maximized .presenter-bottom { display: none; }
+  body.presenter-maximized .slide-card .row { margin-top: 12px; }
+  body.presenter-maximized .slide-card .row button { font-size: 14px; padding: 11px 16px; }
+  body.presenter-maximized #avatar { z-index: 1000; }
+  body.presenter-maximized { --floating-avatar: 1; }
+
+  .slide-stage {
+    position: relative;
+    width: 100%;
+    min-height: 190px;
+    aspect-ratio: 16 / 9;
+    max-height: 310px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #141c2c;
+    border: 1px solid rgba(130, 160, 210, 0.22);
+    margin-bottom: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  }
+  .slide-canvas-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 190px;
+  }
+  .pptx-page-img {
+    width: 100%;
+    height: 100%;
+    min-height: 190px;
+    object-fit: contain;
+    display: block;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .pptx-hyperlink-hotspot {
+    position: absolute;
+    z-index: 3;
+    border-radius: 4px;
+    background: transparent;
+    transition: background 0.12s ease, outline 0.12s ease;
+    cursor: pointer;
+  }
+  .pptx-hyperlink-hotspot:hover {
+    background: rgba(110, 168, 255, 0.16);
+    outline: 1.5px solid rgba(124, 196, 255, 0.85);
+  }
+  .pptx-prop-video {
+    position: absolute;
+    z-index: 4;
+    object-fit: contain;
+    background: #000;
+    border-radius: 4px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  }
+  .pptx-audio-strip {
+    position: absolute;
+    left: 3%;
+    right: 3%;
+    bottom: 3%;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: rgba(8, 12, 20, 0.86);
+    border: 1px solid rgba(130, 160, 210, 0.28);
+    border-radius: 8px;
+    padding: 5px 8px;
+    backdrop-filter: blur(6px);
+  }
+  .pptx-audio-strip audio {
+    width: 100%;
+    height: 26px;
+  }
+  .pptx-media-tag {
+    font-size: 10px;
+    color: #b9c6db;
+    letter-spacing: 0.04em;
+  }
+
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .move-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #c7d3e6;
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 6px;
+    border-radius: 8px;
+  }
+  body.day-mode .move-check { color: #36475e; }
+  .move-check input[type="checkbox"] {
+    accent-color: #6ea8ff;
+    cursor: pointer;
+  }
+
+  #status { margin-top: 10px; font-size: 12px; color: #8fa0bd; min-height: 16px; }
+
+  .presenter-bottom {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(130, 160, 210, 0.16);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .read-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 2px 2px;
+  }
+  .read-checks label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #c7d3e6;
+    cursor: pointer;
+  }
+  .read-checks input[type="checkbox"] {
+    accent-color: #6ea8ff;
+    cursor: pointer;
+  }
+  .pptx-dropzone {
+    border: 1.5px dashed rgba(130, 160, 210, 0.34);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: rgba(18, 26, 42, 0.65);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: #b9c6db;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .pptx-dropzone.drag-over {
+    border-color: #6ea8ff;
+    background: rgba(63, 111, 184, 0.22);
+    color: #ffffff;
+  }
+  .pptx-label { font-weight: 600; font-size: 12px; }
+  .pptx-sub { font-size: 11px; color: #8fa0bd; display: block; margin-top: 2px; }
+
+  .media-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .media-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .media-title {
+    font-size: 11px;
+    color: #8fa0bd;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1 1 120px;
+  }
+  .video-queue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: #c7d3e6;
+  }
+  .video-queue-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: rgba(18, 26, 42, 0.72);
+    border: 1px solid rgba(130, 160, 210, 0.18);
+  }
+  .video-queue-item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .video-queue-badge {
+    flex: 0 0 auto;
+    font-size: 10px;
+    color: #9fc4ff;
+    background: rgba(63, 111, 184, 0.22);
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .presenter-video {
+    width: 100%;
+    max-height: 160px;
+    border-radius: 10px;
+    background: #05070c;
+    border: 1px solid rgba(130, 160, 210, 0.2);
+  }
+  .presenter-video[hidden] { display: none; }
+  .presenter-audio {
+    width: 100%;
+    height: 34px;
+  }
+  .presenter-audio[hidden] { display: none; }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 2000;
+    display: grid; place-items: center;
+    background: rgba(4, 6, 10, 0.72);
+    backdrop-filter: blur(6px); padding: 16px;
+  }
+  .modal[hidden] { display: none; }
+  .modal-card {
+    width: min(520px, 100%);
+    background: rgba(14, 20, 32, 0.97);
+    border: 1px solid rgba(130, 160, 210, 0.22);
+    border-radius: 18px; padding: 16px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  }
+  .modal-card h2 { margin: 0; font-size: 16px; }
+  .video-wrap {
+    position: relative; width: 100%; aspect-ratio: 4 / 3;
+    background: #000; border-radius: 12px; overflow: hidden; margin: 12px 0;
+  }
+  .video-wrap video {
+    width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);
+  }
+  .error { color: #ff9c9c; font-size: 12px; margin: 0 0 12px; }
+
+  @media (max-width: 760px) {
+    .top-toolbar { top: 12px; left: auto; right: 14px; transform: none; }
+    .panel {
+      top: 64px; left: 12px; right: 12px; bottom: 12px;
+      width: auto; max-height: calc(100vh - 88px);
+    }
+    .slide-card {
+      left: 12px; right: 12px; bottom: auto; top: 64px; width: auto;
+    }
+    body.presenter-maximized .slide-card { inset: 10px; padding: 18px; }
+    header { top: 16px; left: 14px; }
+    .show-panel { top: 64px; bottom: auto; left: auto; right: 14px; }
+  }
+</style>
+</head>
+<body class="day-mode">
+<canvas id="avatar" aria-label="Animated cartoon avatar with small body and outfit"></canvas>
+
+<div class="ui">
+  <header>DoubleJ<span>Job Painter</span></header>
+
+  <nav class="top-toolbar" aria-label="Appearance">
+    <button id="btnThemeToggle" class="theme-btn" type="button" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="true">🌙</button>
+  </nav>
+
+  <aside id="panel" class="panel" aria-label="Avatar controls">
+    <div class="panel-head">
+      <h2>Avatar</h2>
+      <button id="btnHidePanel" class="icon-btn" title="Hide panel" aria-label="Hide avatar panel">–</button>
+    </div>
+
+    <div class="panel-body">
+      <fieldset>
+        <legend>Mood &amp; pose</legend>
+        <label class="field"><span>Mood</span>
+          <select id="mood">
+            <option value="neutral">Neutral</option>
+            <option value="smile">Smile</option>
+            <option value="surprised">Surprised</option>
+            <option value="thinking">Thinking</option>
+            <option value="sad">Sad</option>
+          </select>
+        </label>
+        <label class="slider">Turn <input id="turn" type="range" min="-30" max="30" value="0"></label>
+        <label class="slider">Tilt <input id="tilt" type="range" min="-20" max="20" value="0"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Voice</legend>
+        <textarea id="ttsText" rows="2" placeholder="Type something for the avatar to say…">Hello! Nice to meet you.</textarea>
+        <div class="two">
+          <label class="field"><span>Language</span><select id="voiceLang"></select></label>
+          <label class="field"><span>Voice</span><select id="voiceSelect"></select></label>
+        </div>
+        <div class="two">
+          <label class="field"><span>Voice gender</span>
+            <select id="voiceGender">
+              <option value="any">Any</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </label>
+          <label class="field"><span>Pitch <b id="pitchVal">1.00</b></span>
+            <input id="voicePitch" type="range" min="0.5" max="1.8" step="0.05" value="1">
+          </label>
+        </div>
+        <p class="hint" id="voiceHint" style="margin:0 0 8px"></p>
+        <div class="row">
+          <button id="btnSpeak">Speak</button>
+          <button id="btnStopSpeak">Stop</button>
+        </div>
+
+        <div class="two" style="margin-top:8px;margin-bottom:6px">
+          <label class="field"><span>Translate from</span>
+            <select id="translateFromLang">
+              <option value="auto">Auto-detect</option>
+              <option value="en-US">English (en-US)</option>
+              <option value="voice">Matching voice lang</option>
+            </select>
+          </label>
+          <label class="field"><span>Translate to</span><select id="translateLang"></select></label>
+        </div>
+        <div class="two" style="margin-bottom:6px">
+          <label class="field"><span>Source</span>
+            <select id="translateSource">
+              <option value="tts">Voice box text</option>
+              <option value="slide">Active slide / note narration</option>
+            </select>
+          </label>
+          <label class="check" style="align-self:end;padding-bottom:5px"><input id="syncVoiceLang" type="checkbox" checked> Match voice language</label>
+        </div>
+        <div class="row">
+          <button id="btnTranslate" type="button">Translate</button>
+          <button id="btnTranslateSpeak" type="button">Translate &amp; speak</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Look</legend>
+        <div class="look-grid">
+          <label class="field full"><span>Gender look</span>
+            <select id="optGender">
+              <option value="male">Male — boyish &amp; handsome</option>
+              <option value="female">Female — pretty &amp; girlish</option>
+            </select>
+          </label>
+
+          <label class="field"><span>Hair</span>
+            <select id="optHair">
+              <option value="short">Short</option>
+              <option value="long">Long</option>
+              <option value="bun">Bun</option>
+              <option value="spiky">Spiky</option>
+              <option value="curly">Curly</option>
+              <option value="afro">Afro</option>
+              <option value="ponytail">Ponytail</option>
+              <option value="bald">Bald</option>
+            </select>
+          </label>
+          <label class="field"><span>Hair colour</span><input id="optHairColor" type="color" value="#3a2e2a"></label>
+
+          <label class="field"><span>Face</span>
+            <select id="optFace">
+              <option value="oval">Oval</option>
+              <option value="round">Round</option>
+              <option value="square">Square</option>
+              <option value="heart">Heart</option>
+              <option value="long">Long</option>
+            </select>
+          </label>
+          <label class="field"><span>Skin colour</span><input id="optSkin" type="color" value="#eab48a"></label>
+
+          <label class="field"><span>Eyes</span>
+            <select id="optEye">
+              <option value="round">Round</option>
+              <option value="almond">Almond</option>
+              <option value="wide">Wide</option>
+              <option value="small">Small</option>
+              <option value="sleepy">Sleepy</option>
+            </select>
+          </label>
+          <label class="field"><span>Iris colour</span><input id="optIris" type="color" value="#6b4a35"></label>
+
+          <label class="field"><span>Nose</span>
+            <select id="optNose">
+              <option value="button">Button</option>
+              <option value="small">Small</option>
+              <option value="long">Long</option>
+              <option value="wide">Wide</option>
+              <option value="hooked">Hooked</option>
+            </select>
+          </label>
+          <label class="field"><span>Ears</span>
+            <select id="optEar">
+              <option value="normal">Normal</option>
+              <option value="big">Big</option>
+              <option value="small">Small</option>
+              <option value="pointy">Pointy</option>
+            </select>
+          </label>
+
+          <label class="field"><span>Mouth</span>
+            <select id="optMouth">
+              <option value="full">Full</option>
+              <option value="thin">Thin</option>
+              <option value="wide">Wide</option>
+              <option value="small">Small</option>
+            </select>
+          </label>
+          <label class="field"><span>Lip colour</span><input id="optLip" type="color" value="#c05a62"></label>
+
+          <label class="field"><span>Facial hair</span>
+            <select id="optBeard">
+              <option value="none">None</option>
+              <option value="moustache">Moustache</option>
+              <option value="goatee">Goatee</option>
+              <option value="beard">Beard</option>
+              <option value="full">Full beard</option>
+            </select>
+          </label>
+          <label class="field"><span>Beard colour</span><input id="optBeardColor" type="color" value="#3a2e2a"></label>
+
+          <label class="field"><span>Glasses</span>
+            <select id="optGlasses">
+              <option value="none">None</option>
+              <option value="round">Round</option>
+              <option value="square">Square</option>
+              <option value="sun">Sunglasses</option>
+            </select>
+          </label>
+          <label class="check"><input id="optMole" type="checkbox"> Mole</label>
+          <label class="field"><span>Eyebrow style</span><select id="optBrow"><option value="natural">Natural</option><option value="straight">Straight</option><option value="arched">Arched</option><option value="thick">Thick</option><option value="soft">Soft</option></select></label>
+          <label class="field"><span>Eyebrow colour</span><input id="optBrowColor" type="color" value="#30231f"></label>
+          <label class="field"><span>Eyelashes</span><select id="optLash"><option value="natural">Natural</option><option value="none">None</option><option value="long">Long</option><option value="dramatic">Dramatic</option></select></label>
+          <label class="field"><span>Eyelash colour</span><input id="optLashColor" type="color" value="#30231f"></label>
+          <label class="field"><span>Ear jewellery</span><select id="optEarring"><option value="none">None</option><option value="studs">Studs</option><option value="hoops">Hoops</option></select></label>
+          <label class="field"><span>Nose jewellery</span><select id="optNoseRing"><option value="none">None</option><option value="stud">Nose stud</option><option value="hoop">Nose hoop</option></select></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Outfit (body &amp; shoes)</legend>
+        <div class="look-grid">
+          <label class="field"><span>Upper body</span>
+            <select id="optTop">
+              <option value="tshirt">T-shirt</option>
+              <option value="hoodie">Hoodie</option>
+              <option value="tank">Tank top</option>
+              <option value="jacket">Jacket</option>
+            </select>
+          </label>
+          <label class="field"><span>Top colour</span><input id="optTopColor" type="color" value="#4c78d6"></label>
+
+          <label class="field"><span>Lower body</span>
+            <select id="optBottom">
+              <option value="pants">Pants</option>
+              <option value="shorts">Shorts</option>
+              <option value="skirt">Skirt</option>
+            </select>
+          </label>
+          <label class="field"><span>Bottom colour</span><input id="optBottomColor" type="color" value="#33415c"></label>
+
+          <label class="field"><span>Shoes</span>
+            <select id="optShoe">
+              <option value="sneakers">Sneakers</option>
+              <option value="boots">Boots</option>
+              <option value="sandals">Sandals</option>
+            </select>
+          </label>
+          <label class="field"><span>Shoe colour</span><input id="optShoeColor" type="color" value="#e2e8f0"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Idle behaviours</legend>
+        <div class="toggles">
+          <label><input id="idleBlink" type="checkbox" checked> Blink</label>
+          <label><input id="idleLook" type="checkbox" checked> Look around</label>
+          <label><input id="idleBreath" type="checkbox" checked> Breathe</label>
+          <label><input id="idleFloat" type="checkbox" checked> Float</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Face source</legend>
+        <div class="face-buttons">
+          <button id="btnUpload">Upload photo</button>
+          <button id="btnCamera">Use camera</button>
+        </div>
+        <div class="mode-buttons">
+          <button id="btnModeCartoon" class="active" aria-pressed="true">Cartoon</button>
+          <button id="btnModePhoto" disabled aria-pressed="false">Photo</button>
+        </div>
+        <div class="blend-row">
+          <label for="likenessBlend">Cartoon likeness blend</label>
+          <b id="blendVal">0%</b>
+        </div>
+        <input id="likenessBlend" type="range" min="0" max="85" step="5" value="0">
+        <input id="faceFile" type="file" accept="image/*" hidden>
+        <p class="hint">Auto-detects spectacles (rim edge density, bridge &amp; temple line continuity, lens glare/tint), moustache/beard/goatee, mole, eye/ear/nose/mouth shapes, and hair style from 478 facial landmarks + colour/texture analysis, with a cartoon likeness blend. Fine details can be adjusted above.</p>
+      </fieldset>
+    </div>
+  </aside>
+
+  <button id="btnShowPanel" class="show-panel" hidden>☰ Avatar</button>
+
+  <section class="slide-card" id="presenterCard" aria-live="polite">
+    <div class="slide-meta">
+      <span id="slideIndex">1 / 3</span>
+      <span>Presenter</span>
+      <button id="btnPresenterToggle" class="presenter-toggle" type="button" title="Maximize presenter" aria-label="Maximize presenter" aria-expanded="false">⛶</button>
+    </div>
+
+    <div id="slideStage" class="slide-stage" aria-label="High-resolution slide page preview">
+      <div id="slideCanvasInner" class="slide-canvas-inner"></div>
+    </div>
+
+    <div class="row">
+      <button id="prev">Previous</button>
+      <button id="next">Next</button>
+      <button id="present">Present</button>
+      <button id="stop">Stop</button>
+      <label class="move-check" title="Enable avatar walking, marching, pointing, and fly movement">
+        <input id="allowMovement" type="checkbox"> Allow movement
+      </label>
+    </div>
+    <div id="status">Ready</div>
+
+    <div class="presenter-bottom" aria-label="PowerPoint slides and media">
+      <div id="pptxDropzone" class="pptx-dropzone">
+        <div>
+          <span class="pptx-label">PowerPoint slides (.pptx only)</span>
+          <span class="pptx-sub" id="pptxFileName">Drag &amp; drop a .pptx file here or browse</span>
+        </div>
+        <button id="btnBrowsePptx" class="small-btn" type="button">Browse .pptx</button>
+        <input id="pptxInput" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
+      </div>
+
+      <div class="media-box">
+        <div class="media-bar">
+          <button id="btnLoadVideo" class="small-btn" type="button">+ Video(s)</button>
+          <button id="btnLoadAudio" class="small-btn" type="button">+ Audio</button>
+          <button id="btnClearMedia" class="small-btn" type="button" disabled>Clear media</button>
+          <span id="mediaLabel" class="media-title">No extra video or audio loaded</span>
+        </div>
+        <div id="videoQueueList" class="video-queue-list"></div>
+        <input id="videoInput" type="file" accept="video/*" multiple hidden>
+        <input id="audioInput" type="file" accept="audio/*" hidden>
+        <video id="presenterVideo" class="presenter-video" controls playsinline hidden></video>
+        <audio id="presenterAudio" class="presenter-audio" controls hidden></audio>
+      </div>
+
+      <div class="read-checks" aria-label="Narration source">
+        <label><input id="readFromSlide" type="checkbox" checked> Read from slide</label>
+        <label><input id="readFromNote" type="checkbox"> Read from note</label>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="cameraModal" class="modal" hidden>
+  <div class="modal-card">
+    <h2>Camera</h2>
+    <div class="video-wrap">
+      <video id="cameraVideo" playsinline autoplay muted></video>
+    </div>
+    <p id="cameraError" class="error" hidden></p>
+    <div class="row">
+      <button id="btnCapture">Capture</button>
+      <button id="btnCancelCamera">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const clamp01 = (v) => clamp(v, 0, 1);
+  const $ = (id) => document.getElementById(id);
+
+  function hexToRgb(hex) {
+    let h = String(hex || "").replace("#", "").trim();
+    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+    const n = parseInt(h, 16);
+    if (Number.isNaN(n)) return { r: 200, g: 160, b: 130 };
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function rgbToHex(c) {
+    const h = (v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0");
+    return "#" + h(c.r) + h(c.g) + h(c.b);
+  }
+  const mix = (a, b, t) => ({
+    r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t
+  });
+  const darken = (c, t) => mix(c, { r: 0, g: 0, b: 0 }, t);
+  const lighten = (c, t) => mix(c, { r: 255, g: 255, b: 255 }, t);
+  const lum = (c) => 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+  const rgba = (c, a = 1) =>
+    `rgba(${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)},${a})`;
+
+  /* =========================================================
+     Face geometry tables & landmark proportions
+     ========================================================= */
+  const FACE_PROFILES = {
+    oval:   [0.52, 0.84, 0.98, 1.00, 0.96, 0.84, 0.62, 0.14],
+    round:  [0.62, 0.90, 1.00, 1.00, 1.00, 0.94, 0.74, 0.26],
+    square: [0.72, 0.96, 1.00, 0.98, 0.96, 0.92, 0.80, 0.38],
+    heart:  [0.78, 1.00, 0.96, 0.84, 0.72, 0.56, 0.34, 0.10],
+    long:   [0.50, 0.80, 0.94, 1.00, 0.96, 0.84, 0.62, 0.14]
+  };
+  const FACE_RATIO = { oval: 0.78, round: 0.92, square: 0.86, heart: 0.82, long: 0.66 };
+
+  const EYE_SIZES = {
+    round:  { x: 0.27, y: 0.145 },
+    almond: { x: 0.30, y: 0.105 },
+    wide:   { x: 0.31, y: 0.175 },
+    small:  { x: 0.215, y: 0.100 },
+    sleepy: { x: 0.28, y: 0.095 }
+  };
+
+  const MOUTH_SIZES = {
+    thin:  { w: 0.34, t: 0.026 },
+    full:  { w: 0.42, t: 0.048 },
+    wide:  { w: 0.52, t: 0.030 },
+    small: { w: 0.26, t: 0.032 }
+  };
+
+  const HAIRLINE = {
+    short: -0.56, long: -0.60, bun: -0.62, spiky: -0.54,
+    curly: -0.56, afro: -0.64, ponytail: -0.58, bald: 0
+  };
+
+  const GENDER_MODS = {
+    male: {
+      jawMul: 1.07, widthMul: 1.03, eyeSizeMul: 0.93,
+      browThick: 1.35, browArch: 0.60, lipThick: 0.88, noseScale: 1.12,
+      lashAlpha: 0, blushAlpha: 0.14, hairDefault: "short"
+    },
+    female: {
+      jawMul: 0.91, widthMul: 0.97, eyeSizeMul: 1.14,
+      browThick: 0.72, browArch: 1.40, lipThick: 1.20, noseScale: 0.86,
+      lashAlpha: 0.90, blushAlpha: 0.46, hairDefault: "long"
+    }
+  };
+
+  const look = {
+    gender: "male",
+    hair: "bald",
+    hairColor: "#3a2e2a",
+    face: "long",
+    skin: "#eab48a",
+    eyes: "round",
+    iris: "#6b4a35",
+    nose: "button",
+    ears: "normal",
+    mouth: "full",
+    lip: "#c05a62",
+    beard: "none",
+    beardColor: "#3a2e2a",
+    mole: false,
+    glasses: "none",
+    brow: "natural", browColor: "#30231f",
+    lash: "natural", lashColor: "#30231f",
+    earring: "none", noseRing: "none",
+    top: "tshirt",
+    topColor: "#4c78d6",
+    bottom: "pants",
+    bottomColor: "#33415c",
+    shoe: "sneakers",
+    shoeColor: "#e2e8f0"
+  };
+
+  const genderMod = () => GENDER_MODS[look.gender] || GENDER_MODS.male;
+
+  const proportions = {
+    eyeSpread: 0.40,
+    eyeSizeX: 1.0,
+    eyeSizeY: 1.0,
+    browHeight: -0.30,
+    browArch: 0,
+    noseWidth: 1.0,
+    noseLength: 1.0,
+    mouthWidth: 1.0,
+    jawAdjust: 1.0
+  };
+
+  function profileAt(prof, t) {
+    const n = prof.length - 1;
+    const f = clamp(t, 0, 1) * n;
+    const i = Math.min(n - 1, Math.floor(f));
+    const u = f - i;
+    const s = (1 - Math.cos(u * Math.PI)) / 2;
+    return prof[i] * (1 - s) + prof[i + 1] * s;
+  }
+
+  function buildFacePath(hw, hh, type, gender) {
+    const prof = FACE_PROFILES[type] || FACE_PROFILES.oval;
+    const mod = GENDER_MODS[gender] || GENDER_MODS.male;
+    const p = new Path2D();
+    const N = 40;
+
+    const widthAt = (t) => {
+      let v = profileAt(prof, t);
+      if (t > 0.55) {
+        const k = (t - 0.55) / 0.45;
+        v *= 1 + (mod.jawMul * proportions.jawAdjust - 1) * k;
+      }
+      return v * mod.widthMul;
+    };
+
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const y = -hh + 2 * hh * t;
+      const x = hw * widthAt(t);
+      if (i === 0) p.moveTo(x, y); else p.lineTo(x, y);
+    }
+    for (let i = N; i >= 0; i--) {
+      const t = i / N;
+      const y = -hh + 2 * hh * t;
+      const x = -hw * widthAt(t);
+      p.lineTo(x, y);
+    }
+    p.closePath();
+    return p;
+  }
+
+  function hairCapPath(hw, hh, hy) {
+    const p = new Path2D();
+    p.moveTo(-hw * 1.05, hy + hh * 0.04);
+    p.bezierCurveTo(-hw * 1.16, -hh * 1.28, hw * 1.16, -hh * 1.28, hw * 1.05, hy + hh * 0.04);
+    p.bezierCurveTo(hw * 0.86, hy - hh * 0.14, hw * 0.56, hy + hh * 0.15, hw * 0.26, hy + hh * 0.04);
+    p.quadraticCurveTo(0, hy + hh * 0.26, -hw * 0.26, hy + hh * 0.04);
+    p.bezierCurveTo(-hw * 0.56, hy + hh * 0.15, -hw * 0.86, hy - hh * 0.14, -hw * 1.05, hy + hh * 0.04);
+    p.closePath();
+    return p;
+  }
+
+  function roundRectPath(x, y, w, h, r) {
+    const p = new Path2D();
+    if (typeof p.roundRect === "function") { p.roundRect(x, y, w, h, r); return p; }
+    r = Math.min(r, w / 2, h / 2);
+    p.moveTo(x + r, y);
+    p.lineTo(x + w - r, y);
+    p.quadraticCurveTo(x + w, y, x + w, y + r);
+    p.lineTo(x + w, y + h - r);
+    p.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    p.lineTo(x + r, y + h);
+    p.quadraticCurveTo(x, y + h, x, y + h - r);
+    p.lineTo(x, y + r);
+    p.quadraticCurveTo(x, y, x + r, y);
+    p.closePath();
+    return p;
+  }
+
+  /* =========================================================
+     State & Default Slides
+     ========================================================= */
+  const DEFAULT_SLIDES = [
+    {
+      bgColor: "#141e33",
+      pageImageUrl: null,
+      speechText: "Meet Double J the Job Pressenter. Drag and drop a PowerPoint file below to render each page as a high-resolution image with hyperlinks, audio, and video.",
+      noteText: "Slide 1 speaker note: Introduce DoubleJ Job Painter and demonstrate loading a .pptx file.",
+      elements: [
+        {
+          kind: "text", xPct: 7, yPct: 14, wPct: 86, hPct: 24, fontFamily: "system-ui, sans-serif", fontSizePt: 34, bold: true, color: "#f1f5ff",
+          paragraphs: [{ runs: [{ text: "Meet Double J the Job Painter", link: null }] }]
+        },
+        {
+          kind: "text", xPct: 7, yPct: 42, wPct: 86, hPct: 38, fontFamily: "system-ui, sans-serif", fontSizePt: 18, bold: false, color: "#cbd6ea",
+          paragraphs: [{ runs: [
+            { text: "Drag and drop a ", link: null },
+            { text: ".pptx", bold: true, color: "#7cc4ff", link: null },
+            { text: " deck below to render each page into a high-resolution image with preserved fonts, colors, icons, images, audio, video, and hyperlinks.", link: null }
+          ] }]
+        }
+      ],
+      hotspots: [],
+      media: []
+    },
+    {
+      bgColor: "#172038",
+      pageImageUrl: null,
+      speechText: "Avatar and Outfit Controls. Adjust mood, turn, tilt, upper/lower/shoe outfit, and camera photo seeding while presenting.",
+      noteText: "Slide 2 speaker note: Show how mood, turn, tilt, and outfit options update live.",
+      elements: [
+        {
+          kind: "text", xPct: 7, yPct: 14, wPct: 86, hPct: 22, fontFamily: "system-ui, sans-serif", fontSizePt: 32, bold: true, color: "#f1f5ff",
+          paragraphs: [{ runs: [{ text: "Avatar & Outfit Controls", link: null }] }]
+        },
+        {
+          kind: "text", xPct: 7, yPct: 40, wPct: 86, hPct: 42, fontFamily: "system-ui, sans-serif", fontSizePt: 17, bold: false, color: "#cbd6ea",
+          paragraphs: [{ runs: [{ text: "Adjust mood, turn, tilt, upper/lower/shoe outfit, and camera photo seeding while presenting.", link: null }] }]
+        }
+      ],
+      hotspots: [],
+      media: []
+    },
+    {
+      bgColor: "#142436",
+      pageImageUrl: null,
+      speechText: "Hyperlinks and Slide Media. Click the MDN Web Docs link on the slide or attach video and audio.",
+      noteText: "Slide 3 speaker note: Toggle Read from slide and Read from note to control narration.",
+      elements: [
+        {
+          kind: "text", xPct: 7, yPct: 16, wPct: 86, hPct: 24, fontFamily: "system-ui, sans-serif", fontSizePt: 32, bold: true, color: "#f1f5ff",
+          paragraphs: [{ runs: [{ text: "Hyperlinks & Slide Media", link: null }] }]
+        },
+        {
+          kind: "text", xPct: 7, yPct: 44, wPct: 86, hPct: 34, fontFamily: "system-ui, sans-serif", fontSizePt: 17, bold: false, color: "#cbd6ea",
+          paragraphs: [{ runs: [
+            { text: "Example hyperlink: ", link: null },
+            { text: "MDN Web Docs", link: "https://developer.mozilla.org", color: "#7cc4ff", underline: true }
+          ] }]
+        }
+      ],
+      hotspots: [
+        { xPct: 29, yPct: 44, wPct: 25, hPct: 8, link: "https://developer.mozilla.org" }
+      ],
+      media: []
+    }
+  ];
+
+  const slides = DEFAULT_SLIDES.map((s) => JSON.parse(JSON.stringify(s)));
+  let deckWidthEmu = 9144000;
+  let deckHeightEmu = 5143500;
+
+  const state = {
+    turn: 0, tilt: 0, expression: "neutral",
+    speaking: false, mouth: 0, lipWide: 0.5,
+    blink: 0, blinkStart: -1, nextBlinkAt: 1 + Math.random() * 2,
+    lookX: 0, lookY: 0, lookTargetX: 0, lookTargetY: 0, nextLookAt: 0,
+    idle: { blink: true, look: true, breath: true, float: true },
+    allowMovement: false,
+    maxAction: {
+      type: "idle",
+      nextSwitchAt: 0,
+      walkOffsetX: 0,
+      walkOffsetY: 0,
+      walkTargetX: 0,
+      walkTargetY: 0,
+      pointStrength: 0,
+      pointTargetStrength: 0
+    }
+  };
+
+  const palette = {};
+  function syncLook() {
+    const hair = hexToRgb(look.hairColor);
+    const skin = hexToRgb(look.skin);
+    const iris = hexToRgb(look.iris);
+    const lip = hexToRgb(look.lip);
+    const beard = hexToRgb(look.beardColor);
+    const brow = hexToRgb(look.browColor);
+    const lash = hexToRgb(look.lashColor);
+    const top = hexToRgb(look.topColor);
+    const bottom = hexToRgb(look.bottomColor);
+    const shoe = hexToRgb(look.shoeColor);
+
+    palette.brow = brow; palette.browDark = darken(brow, 0.28);
+    palette.lash = lash;
+
+    palette.skin = skin;
+    palette.skinDark = darken(skin, 0.22);
+    palette.skinLight = lighten(skin, 0.12);
+    palette.hair = hair;
+    palette.hairDark = darken(hair, 0.35);
+    palette.hairLight = lighten(hair, 0.42);
+    palette.iris = iris;
+    palette.irisDark = darken(iris, 0.45);
+    palette.lip = lip;
+    palette.lipDark = darken(lip, 0.32);
+    palette.beard = beard;
+    palette.beardDark = darken(beard, 0.32);
+    palette.beardLight = lighten(beard, 0.18);
+    palette.blush = mix(skin, { r: 240, g: 120, b: 130 }, 0.45);
+
+    palette.top = top;
+    palette.topDark = darken(top, 0.25);
+    palette.topLight = lighten(top, 0.18);
+    palette.bottom = bottom;
+    palette.bottomDark = darken(bottom, 0.25);
+    palette.bottomLight = lighten(bottom, 0.15);
+    palette.shoe = shoe;
+    palette.shoeDark = darken(shoe, 0.28);
+    palette.shoeLight = lighten(shoe, 0.22);
+  }
+  syncLook();
+
+  const face = {
+    texture: null,
+    likenessLayer: null,
+    likenessBlend: 0,
+    source: null
+  };
+  let faceMode = "cartoon";
+  const lip = { lastBoundary: 0 };
+
+  /* =========================================================
+     DOM references (null-safe)
+     ========================================================= */
+  const canvas = $("avatar");
+  const ctx = canvas ? canvas.getContext("2d") : null;
+
+  const moodSel = $("mood");
+  const turnInput = $("turn");
+  const tiltInput = $("tilt");
+  const ttsText = $("ttsText");
+  const voiceLangSel = $("voiceLang");
+  const voiceSelect = $("voiceSelect");
+  const voiceGenderSel = $("voiceGender");
+  const voicePitch = $("voicePitch");
+  const pitchVal = $("pitchVal");
+  const voiceHintEl = $("voiceHint");
+  const btnSpeak = $("btnSpeak");
+  const btnStopSpeak = $("btnStopSpeak");
+  const allowMovementEl = $("allowMovement");
+  const translateFromLangSel = $("translateFromLang");
+  const translateLangSel = $("translateLang");
+  const translateSourceSel = $("translateSource");
+  const syncVoiceLangEl = $("syncVoiceLang");
+  const btnTranslate = $("btnTranslate");
+  const btnTranslateSpeak = $("btnTranslateSpeak");
+  const statusEl = $("status");
+  const slideIndexEl = $("slideIndex");
+  const slideStageEl = $("slideStage");
+  const slideCanvasInnerEl = $("slideCanvasInner");
+  const readFromSlideEl = $("readFromSlide");
+  const readFromNoteEl = $("readFromNote");
+  const likenessBlendEl = $("likenessBlend");
+  const blendValEl = $("blendVal");
+
+  const lookInputs = {
+    gender: $("optGender"),
+    hair: $("optHair"),
+    hairColor: $("optHairColor"),
+    face: $("optFace"),
+    skin: $("optSkin"),
+    eyes: $("optEye"),
+    iris: $("optIris"),
+    nose: $("optNose"),
+    ears: $("optEar"),
+    mouth: $("optMouth"),
+    lip: $("optLip"),
+    beard: $("optBeard"),
+    beardColor: $("optBeardColor"),
+    mole: $("optMole"),
+    glasses: $("optGlasses"),
+    brow: $("optBrow"), browColor: $("optBrowColor"),
+    lash: $("optLash"), lashColor: $("optLashColor"),
+    earring: $("optEarring"), noseRing: $("optNoseRing"),
+    top: $("optTop"),
+    topColor: $("optTopColor"),
+    bottom: $("optBottom"),
+    bottomColor: $("optBottomColor"),
+    shoe: $("optShoe"),
+    shoeColor: $("optShoeColor")
+  };
+
+  function setStatus(text) {
+    if (statusEl) statusEl.textContent = text;
+  }
+
+  /* =========================================================
+     Canvas sizing & Day/Dark Mode
+     ========================================================= */
+  let W = window.innerWidth || 800;
+  let H = window.innerHeight || 600;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth || 800;
+    H = window.innerHeight || 600;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    if (!canvas || !ctx) return;
+    canvas.width = Math.max(1, Math.floor(W * DPR));
+    canvas.height = Math.max(1, Math.floor(H * DPR));
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const btnThemeToggle = $("btnThemeToggle");
+  function setAppearance(mode) {
+    const isDay = mode === "day";
+    document.body.classList.toggle("day-mode", isDay);
+    if (btnThemeToggle) {
+      btnThemeToggle.textContent = isDay ? "🌙" : "☀️";
+      btnThemeToggle.setAttribute("aria-pressed", String(isDay));
+      btnThemeToggle.title = isDay ? "Switch to dark mode" : "Switch to day mode";
+      btnThemeToggle.setAttribute("aria-label", btnThemeToggle.title);
+    }
+  }
+  setAppearance("day");
+  if (btnThemeToggle) {
+    btnThemeToggle.addEventListener("click", () =>
+      setAppearance(document.body.classList.contains("day-mode") ? "dark" : "day")
+    );
+  }
+
+  const btnShowPanel = $("btnShowPanel");
+  const btnHidePanel = $("btnHidePanel");
+  if (btnHidePanel && btnShowPanel) {
+    btnHidePanel.addEventListener("click", () => {
+      document.body.classList.add("panel-hidden");
+      btnShowPanel.hidden = false;
+    });
+    btnShowPanel.addEventListener("click", () => {
+      document.body.classList.remove("panel-hidden");
+      btnShowPanel.hidden = true;
+    });
+  }
+
+  if (allowMovementEl) {
+    allowMovementEl.checked = false;
+    state.allowMovement = false;
+    allowMovementEl.addEventListener("change", () => {
+      state.allowMovement = !!allowMovementEl.checked;
+      if (!state.allowMovement) {
+        state.maxAction.type = "idle";
+        state.maxAction.walkTargetX = 0;
+        state.maxAction.walkTargetY = 0;
+        state.maxAction.pointTargetStrength = 0;
+      }
+      setStatus(state.allowMovement
+        ? "Avatar movement enabled (walking, marching, pointing, fly)."
+        : "Avatar movement disabled.");
+    });
+  }
+
+  const presenterToggle = $("btnPresenterToggle");
+  let avatarFloatingCenter = null;
+  let avatarPointerDrag = null;
+  function setPresenterMaximized(maximized) {
+    document.body.classList.toggle("presenter-maximized", maximized);
+    if (presenterToggle) {
+      presenterToggle.textContent = maximized ? "−" : "⛶";
+      presenterToggle.title = maximized ? "Minimize presenter" : "Maximize presenter";
+      presenterToggle.setAttribute("aria-label", presenterToggle.title);
+      presenterToggle.setAttribute("aria-expanded", String(maximized));
+    }
+    if (maximized) {
+      const r = Math.min(W, H) * 0.085;
+      avatarFloatingCenter = { x: W - r - 38, y: H - r * 2.1 - 24 };
+      state.maxAction.type = "idle";
+      state.maxAction.nextSwitchAt = 0;
+      state.maxAction.walkOffsetX = 0;
+      state.maxAction.walkOffsetY = 0;
+      state.maxAction.walkTargetX = 0;
+      state.maxAction.walkTargetY = 0;
+      state.maxAction.pointTargetStrength = 0;
+    } else {
+      avatarFloatingCenter = null;
+      avatarPointerDrag = null;
+      state.maxAction.type = "idle";
+      state.maxAction.walkOffsetX = 0;
+      state.maxAction.walkOffsetY = 0;
+      state.maxAction.pointTargetStrength = 0;
+    }
+    requestAnimationFrame(renderSlide);
+  }
+  if (presenterToggle) {
+    presenterToggle.addEventListener("click", () => {
+      setPresenterMaximized(!document.body.classList.contains("presenter-maximized"));
+    });
+  }
+
+  window.addEventListener("pointerdown", (event) => {
+    if (!document.body.classList.contains("presenter-maximized")) return;
+    const r = Math.min(W, H) * 0.085;
+    const center = avatarFloatingCenter || { x: W - r - 38, y: H - r * 2.1 - 24 };
+    const dx = event.clientX - (center.x + state.maxAction.walkOffsetX);
+    const dy = event.clientY - (center.y + state.maxAction.walkOffsetY + r * 0.8);
+    if (Math.hypot(dx, dy) <= r * 2.2) {
+      avatarPointerDrag = {
+        dx: event.clientX - (center.x + state.maxAction.walkOffsetX),
+        dy: event.clientY - (center.y + state.maxAction.walkOffsetY),
+        pointerId: event.pointerId
+      };
+      event.preventDefault();
+    }
+  }, true);
+  window.addEventListener("pointermove", (event) => {
+    if (!avatarPointerDrag || event.pointerId !== avatarPointerDrag.pointerId) return;
+    const r = Math.min(W, H) * 0.085;
+    avatarFloatingCenter = {
+      x: clamp(event.clientX - avatarPointerDrag.dx, r + 16, W - r - 16),
+      y: clamp(event.clientY - avatarPointerDrag.dy, r + 16, H - r * 2.6 - 12)
+    };
+    state.maxAction.walkOffsetX = 0;
+    state.maxAction.walkOffsetY = 0;
+    state.maxAction.walkTargetX = 0;
+    state.maxAction.walkTargetY = 0;
+    event.preventDefault();
+  }, true);
+  function stopAvatarDrag(event) {
+    if (avatarPointerDrag && (!event || event.pointerId === avatarPointerDrag.pointerId)) avatarPointerDrag = null;
+  }
+  window.addEventListener("pointerup", stopAvatarDrag, true);
+  window.addEventListener("pointercancel", stopAvatarDrag, true);
+
+  /* =========================================================
+     Look, outfit, mood & idle controls
+     ========================================================= */
+  function syncLookInputs() {
+    for (const key in lookInputs) {
+      const el = lookInputs[key];
+      if (!el) continue;
+      if (el.type === "checkbox") el.checked = !!look[key];
+      else el.value = look[key];
+    }
+  }
+
+  for (const key in lookInputs) {
+    const el = lookInputs[key];
+    if (!el) continue;
+    const evt = el.type === "color" || el.type === "checkbox" ? "input" : "change";
+    el.addEventListener(evt, () => {
+      look[key] = el.type === "checkbox" ? el.checked : el.value;
+      if (key === "gender") {
+        look.hair = genderMod().hairDefault;
+        syncLookInputs();
+        if (voiceGenderSel && (look.gender === "male" || look.gender === "female")) {
+          voiceGenderSel.value = look.gender;
+          applyGenderPitch();
+          populateVoices();
+        }
+        setStatus(
+          look.gender === "male"
+            ? "Male look: broader jaw, straighter brows, boyish build."
+            : "Female look: softer jaw, arched brows, lashes and blush."
+        );
+      }
+      syncLook();
+    });
+  }
+  syncLookInputs();
+
+  if (moodSel) moodSel.addEventListener("change", () => { state.expression = moodSel.value; });
+  if (turnInput) turnInput.addEventListener("input", () => { state.turn = Number(turnInput.value); });
+  if (tiltInput) tiltInput.addEventListener("input", () => { state.tilt = Number(tiltInput.value); });
+
+  const idleBlinkEl = $("idleBlink");
+  const idleLookEl = $("idleLook");
+  const idleBreathEl = $("idleBreath");
+  const idleFloatEl = $("idleFloat");
+  if (idleBlinkEl) idleBlinkEl.addEventListener("change", (e) => { state.idle.blink = e.target.checked; });
+  if (idleLookEl) idleLookEl.addEventListener("change", (e) => { state.idle.look = e.target.checked; });
+  if (idleBreathEl) idleBreathEl.addEventListener("change", (e) => { state.idle.breath = e.target.checked; });
+  if (idleFloatEl) idleFloatEl.addEventListener("change", (e) => { state.idle.float = e.target.checked; });
+
+  /* =========================================================
+     Face landmarks + multi-cue spectacle & feature detection
+     ========================================================= */
+  const TEX_W = 480, TEX_H = 616;
+  let faceLandmarkerPromise = null;
+
+  async function getFaceLandmarker() {
+    if (faceLandmarkerPromise) return faceLandmarkerPromise;
+    faceLandmarkerPromise = (async () => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
+      try {
+        const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
+        const { FaceLandmarker, FilesetResolver } = vision;
+        const fileset = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        return await FaceLandmarker.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath:
+              "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+            delegate: "GPU"
+          },
+          runningMode: "IMAGE",
+          numFaces: 1
+        });
+      } catch (_err) {
+        return null;
+      }
+    })();
+    return faceLandmarkerPromise;
+  }
+
+  function makeFaceTexture(img) {
+    const c = document.createElement("canvas");
+    c.width = TEX_W; c.height = TEX_H;
+    const x = c.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    const s = Math.max(TEX_W / img.width, TEX_H / img.height);
+    const dw = img.width * s, dh = img.height * s;
+    x.drawImage(img, (TEX_W - dw) / 2, (TEX_H - dh) / 2, dw, dh);
+    x.globalCompositeOperation = "destination-in";
+    const ry = TEX_H / 2;
+    x.save();
+    x.translate(TEX_W / 2, ry);
+    x.scale((TEX_W / 2) / ry, 1);
+    const g = x.createRadialGradient(0, 0, ry * 0.78, 0, 0, ry);
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, ry, 0, TAU); x.fill();
+    x.restore();
+    return c;
+  }
+
+  function makeCartoonLikenessLayer(img, skinHex) {
+    const c = document.createElement("canvas");
+    c.width = TEX_W; c.height = TEX_H;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.imageSmoothingQuality = "high";
+    const s = Math.max(TEX_W / img.width, TEX_H / img.height);
+    const dw = img.width * s, dh = img.height * s;
+    x.drawImage(img, (TEX_W - dw) / 2, (TEX_H - dh) / 2, dw, dh);
+
+    const frame = x.getImageData(0, 0, TEX_W, TEX_H);
+    const d = frame.data, skinRgb = hexToRgb(skinHex || look.skin);
+
+    for (let i = 0; i < d.length; i += 4) {
+      const r0 = d[i], g0 = d[i + 1], b0 = d[i + 2];
+      const L = (0.299 * r0 + 0.587 * g0 + 0.114 * b0) / 255;
+      const shade = 0.78 + (Math.round(L * 5) / 5) * 0.32;
+      d[i] = clamp(Math.round((r0 * 0.45 + skinRgb.r * 0.55) * shade), 0, 255);
+      d[i + 1] = clamp(Math.round((g0 * 0.45 + skinRgb.g * 0.55) * shade), 0, 255);
+      d[i + 2] = clamp(Math.round((b0 * 0.45 + skinRgb.b * 0.55) * shade), 0, 255);
+    }
+    x.putImageData(frame, 0, 0);
+
+    x.globalCompositeOperation = "destination-in";
+    const ry = TEX_H * 0.47;
+    x.save();
+    x.translate(TEX_W / 2, TEX_H * 0.50);
+    x.scale((TEX_W * 0.43) / ry, 1);
+    const g = x.createRadialGradient(0, 0, ry * 0.52, 0, 0, ry);
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.75, "rgba(0,0,0,0.65)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, ry, 0, TAU); x.fill();
+    x.restore();
+    x.globalCompositeOperation = "source-over";
+    return c;
+  }
+
+  function detectSpectaclesMultiCue(iw, ih, data, skinC, eyeGeometry) {
+    const skinL = Math.max(18, lum(skinC));
+    const pxAt = (x, y) => {
+      const ix = clamp(Math.round(x), 0, iw - 1), iy = clamp(Math.round(y), 0, ih - 1);
+      const i = (iy * iw + ix) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      return { r, g, b, l: 0.299 * r + 0.587 * g + 0.114 * b };
+    };
+
+    const {
+      lCenter, rCenter, rx, ry,
+      bridgeStartX, bridgeEndX, bridgeY,
+      lTempleStartX, lTempleEndX, rTempleStartX, rTempleEndX,
+      templeY, eyeRatioYX
+    } = eyeGeometry;
+
+    const safeRx = Math.max(6, rx), safeRy = Math.max(5, ry);
+    let rimEdgeHits = 0, rimSamples = 0, maxCornerAspect = 0;
+
+    for (const ec of [lCenter, rCenter]) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let a = 0; a < TAU; a += Math.PI / 18) {
+        const cosA = Math.cos(a), sinA = Math.sin(a);
+        const px = ec.x + cosA * safeRx, py = ec.y + sinA * safeRy;
+        const pInner = pxAt(px - cosA * 3.2, py - sinA * 3.2);
+        const pOuter = pxAt(px + cosA * 3.2, py + sinA * 3.2);
+        const pMid = pxAt(px, py);
+        const grad = Math.max(Math.abs(pOuter.l - pInner.l), Math.abs(pMid.l - pInner.l), Math.abs(pOuter.l - pMid.l));
+        rimSamples++;
+        if (grad > Math.max(14, skinL * 0.19) || pMid.l < skinL * 0.62 || (pMid.l > skinL * 1.24 && pMid.l > 165)) {
+          rimEdgeHits++;
+          if (px < minX) minX = px; if (px > maxX) maxX = px;
+          if (py < minY) minY = py; if (py > maxY) maxY = py;
+        }
+      }
+      if (maxX > minX && maxY > minY) {
+        maxCornerAspect = Math.max(maxCornerAspect, (maxY - minY) / Math.max(1, maxX - minX));
+      }
+    }
+    const rimDensity = rimSamples ? rimEdgeHits / rimSamples : 0;
+
+    const bX0 = Math.min(bridgeStartX, bridgeEndX), bX1 = Math.max(bridgeStartX, bridgeEndX);
+    let bestBridgeScore = 0;
+    if (bX1 - bX0 >= 3) {
+      for (let yOff = -safeRy * 0.55; yOff <= safeRy * 0.45; yOff += 2) {
+        const yCur = bridgeY + yOff;
+        let hits = 0, total = 0;
+        for (let x = bX0; x <= bX1; x += 2) {
+          const cur = pxAt(x, yCur), above = pxAt(x, yCur - 3.5), below = pxAt(x, yCur + 3.5);
+          total++;
+          const vertContrast = Math.max(Math.abs(cur.l - above.l), Math.abs(cur.l - below.l));
+          if (vertContrast > Math.max(12, skinL * 0.16) || cur.l < skinL * 0.68 || cur.l > skinL * 1.22) hits++;
+        }
+        if (total > 0) bestBridgeScore = Math.max(bestBridgeScore, hits / total);
+      }
+    }
+
+    const evalTempleArm = (xStart, xEnd) => {
+      const x0 = Math.min(xStart, xEnd), x1 = Math.max(xStart, xEnd);
+      if (x1 - x0 < 3) return 0;
+      let bestScore = 0;
+      for (let yOff = -safeRy * 0.45; yOff <= safeRy * 0.45; yOff += 2) {
+        const yCur = templeY + yOff;
+        let hits = 0, total = 0;
+        for (let x = x0; x <= x1; x += 2) {
+          const cur = pxAt(x, yCur), above = pxAt(x, yCur - 3.5), below = pxAt(x, yCur + 3.5);
+          total++;
+          const armContrast = Math.max(Math.abs(cur.l - above.l), Math.abs(cur.l - below.l));
+          if (armContrast > Math.max(12, skinL * 0.16) || cur.l < skinL * 0.68 || cur.l > skinL * 1.22) hits++;
+        }
+        if (total > 0) bestScore = Math.max(bestScore, hits / total);
+      }
+      return bestScore;
+    };
+    const lTempleScore = evalTempleArm(lTempleStartX, lTempleEndX);
+    const rTempleScore = evalTempleArm(rTempleStartX, rTempleEndX);
+    const templeContinuity = Math.max(lTempleScore, rTempleScore) * 0.7 + ((lTempleScore + rTempleScore) * 0.5) * 0.3;
+
+    let darkLensHits = 0, glareHits = 0, lensSamples = 0;
+    for (const ec of [lCenter, rCenter]) {
+      for (let dy = -safeRy * 0.55; dy <= safeRy * 0.55; dy += 2) {
+        for (let dx = -safeRx * 0.55; dx <= safeRx * 0.55; dx += 2) {
+          if ((dx * dx) / (safeRx * safeRx * 0.45) + (dy * dy) / (safeRy * safeRy * 0.45) > 1.25) continue;
+          const p = pxAt(ec.x + dx, ec.y + dy);
+          lensSamples++;
+          if (p.l < skinL * 0.46 && p.l < 85) darkLensHits++;
+          if (p.l > Math.max(195, skinL * 1.32)) glareHits++;
+        }
+      }
+    }
+    const darkLensRatio = lensSamples ? darkLensHits / lensSamples : 0;
+    const glareRatio = lensSamples ? glareHits / lensSamples : 0;
+    const cueScore = rimDensity * 0.45 + bestBridgeScore * 0.25 + templeContinuity * 0.20 + Math.min(1, glareRatio * 2.6 + darkLensRatio * 1.4) * 0.10;
+
+    if (darkLensRatio > 0.42) return "sun";
+    const hasGlasses =
+      cueScore >= 0.34 ||
+      (rimDensity >= 0.36 && (bestBridgeScore >= 0.28 || templeContinuity >= 0.28)) ||
+      (rimDensity >= 0.28 && glareRatio >= 0.08 && (bestBridgeScore >= 0.24 || templeContinuity >= 0.24));
+
+    if (!hasGlasses) return "none";
+    const roundnessScore = (eyeRatioYX || 0.35) + (maxCornerAspect > 0.72 ? -0.06 : 0.05);
+    return roundnessScore > 0.38 ? "round" : "square";
+  }
+
+  function detectFacialFeatures(iw, ih, data, skinC, hairC, lm) {
+    const skinL = lum(skinC), hairL = lum(hairC);
+    const med = (arr) => {
+      if (!arr.length) return 0;
+      const cp = [...arr].sort((a, b) => a - b);
+      return cp[Math.floor(cp.length / 2)];
+    };
+    const pxAt = (x, y) => {
+      const ix = clamp(Math.round(x), 0, iw - 1), iy = clamp(Math.round(y), 0, ih - 1);
+      const i = (iy * iw + ix) * 4;
+      return { r: data[i], g: data[i + 1], b: data[i + 2], l: 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] };
+    };
+    const pt = (idx) => ({ x: clamp(lm[idx].x, 0, 1) * iw, y: clamp(lm[idx].y, 0, 1) * ih });
+
+    const topHead = pt(10), chin = pt(152), leftCheek = pt(234), rightCheek = pt(454);
+    const lOuter = pt(33), lInner = pt(133), lTop = pt(159), lBot = pt(145);
+    const rInner = pt(362), rOuter = pt(263), rTop = pt(386), rBot = pt(374);
+    const noseBridge = pt(6), noseTip = pt(4), noseLeft = pt(129), noseRight = pt(358);
+    const mouthLeft = pt(61), mouthRight = pt(291), mouthUpper = pt(13), mouthLower = pt(14);
+    const lEarTop = pt(71), lEarBot = pt(177), lEarOut = pt(127);
+    const rEarTop = pt(301), rEarBot = pt(401), rEarOut = pt(356);
+
+    const faceW = Math.max(12, Math.hypot(rightCheek.x - leftCheek.x, rightCheek.y - leftCheek.y));
+    const faceH = Math.max(12, Math.hypot(chin.x - topHead.x, chin.y - topHead.y));
+    const eyeSpanX = ((Math.hypot(lInner.x - lOuter.x, lInner.y - lOuter.y) + Math.hypot(rOuter.x - rInner.x, rOuter.y - rInner.y)) * 0.5);
+    const eyeOpenY = ((Math.hypot(lBot.x - lTop.x, lBot.y - lTop.y) + Math.hypot(rBot.x - rTop.x, rBot.y - rTop.y)) * 0.5);
+    const noseW = Math.max(4, Math.hypot(noseRight.x - noseLeft.x, noseRight.y - noseLeft.y));
+    const noseL = Math.max(5, Math.hypot(noseTip.x - noseBridge.x, noseTip.y - noseBridge.y));
+    const mouthW = Math.max(5, Math.hypot(mouthRight.x - mouthLeft.x, mouthRight.y - mouthLeft.y));
+    const lipThickPx = Math.max(1, Math.hypot(mouthLower.x - mouthUpper.x, mouthLower.y - mouthUpper.y));
+
+    const eyeRatioYX = eyeOpenY / Math.max(1, eyeSpanX), eyeRelW = eyeSpanX / faceW;
+    let eyes = "round";
+    if (eyeRatioYX > 0.50 || eyeRelW > 0.24) eyes = "wide";
+    else if (eyeRatioYX < 0.26) eyes = "almond";
+    else if (eyeRelW < 0.165) eyes = "small";
+    else if (eyeRatioYX < 0.31 && eyeOpenY < faceH * 0.032) eyes = "sleepy";
+
+    const noseRatioWN = noseW / Math.max(1, noseL), noseRelL = noseL / faceH;
+    let nose = "button";
+    if (noseRelL > 0.22 && noseRatioWN < 0.72) nose = "long";
+    else if (noseRatioWN > 0.96 || noseW > faceW * 0.28) nose = "wide";
+    else if (noseRelL < 0.155 && noseW < faceW * 0.21) nose = "small";
+    else if (noseTip.x > noseBridge.x + faceW * 0.035) nose = "hooked";
+
+    const mouthRelW = mouthW / faceW, mouthRatioHW = lipThickPx / Math.max(1, mouthW);
+    let mouth = "full";
+    if (mouthRelW > 0.42) mouth = "wide";
+    else if (mouthRelW < 0.29) mouth = "small";
+    else if (mouthRatioHW < 0.18) mouth = "thin";
+
+    const earH = Math.max(4, ((Math.hypot(lEarBot.x - lEarTop.x, lEarBot.y - lEarTop.y) + Math.hypot(rEarBot.x - rEarTop.x, rEarBot.y - rEarTop.y)) * 0.5));
+    const earSpread = Math.max(2, ((Math.abs(lEarOut.x - leftCheek.x) + Math.abs(rEarOut.x - rightCheek.x)) * 0.5));
+    const earRatioH = earH / faceH, earRatioS = earSpread / faceW;
+    let ears = "normal";
+    if (earRatioH > 0.23 || earRatioS > 0.085) ears = "big";
+    else if (earRatioH < 0.15 && earRatioS < 0.035) ears = "small";
+    else if (lEarTop.y < lEarOut.y - faceH * 0.03 && rEarTop.y < rEarOut.y - faceH * 0.03) ears = "pointy";
+
+    const lCenter = { x: (lOuter.x + lInner.x) * 0.5, y: (lTop.y + lBot.y) * 0.5 };
+    const rCenter = { x: (rOuter.x + rInner.x) * 0.5, y: (rTop.y + rBot.y) * 0.5 };
+    const glasses = detectSpectaclesMultiCue(iw, ih, data, skinC, {
+      lCenter, rCenter,
+      rx: Math.max(7, eyeSpanX * 0.68), ry: Math.max(6, Math.max(eyeOpenY * 1.45, eyeSpanX * 0.34)),
+      bridgeStartX: lInner.x, bridgeEndX: rInner.x, bridgeY: Math.min(noseBridge.y, (lCenter.y + rCenter.y) * 0.5),
+      lTempleStartX: lOuter.x, lTempleEndX: Math.max(2, leftCheek.x - faceW * 0.04),
+      rTempleStartX: rOuter.x, rTempleEndX: Math.min(iw - 2, rightCheek.x + faceW * 0.04),
+      templeY: (lCenter.y + rCenter.y) * 0.5, eyeRatioYX
+    });
+
+    const hairThresh = Math.min(skinL * 0.68, Math.max(45, hairL * 1.18));
+    let upperLipDark = 0, upperLipTotal = 0;
+    for (let y = mouthUpper.y - lipThickPx * 1.5; y <= mouthUpper.y - lipThickPx * 0.2; y += 2) {
+      for (let x = mouthLeft.x; x <= mouthRight.x; x += 2) {
+        upperLipTotal++; if (pxAt(x, y).l < hairThresh) upperLipDark++;
+      }
+    }
+    let chinDark = 0, chinTotal = 0;
+    for (let y = mouthLower.y + lipThickPx * 0.5; y <= chin.y + faceH * 0.03; y += 2) {
+      for (let x = mouthLeft.x * 0.9 + mouthRight.x * 0.1; x <= mouthLeft.x * 0.1 + mouthRight.x * 0.9; x += 2) {
+        chinTotal++; if (pxAt(x, y).l < hairThresh) chinDark++;
+      }
+    }
+    let jawSideDark = 0, jawSideTotal = 0;
+    for (let y = noseTip.y; y <= chin.y; y += 3) {
+      for (const side of [-1, 1]) {
+        const jx = side < 0 ? leftCheek.x + (mouthLeft.x - leftCheek.x) * 0.45 : mouthRight.x + (rightCheek.x - mouthRight.x) * 0.55;
+        jawSideTotal++; if (pxAt(jx, y).l < hairThresh) jawSideDark++;
+      }
+    }
+    const mRatio = upperLipTotal ? upperLipDark / upperLipTotal : 0;
+    const cRatio = chinTotal ? chinDark / chinTotal : 0;
+    const jRatio = jawSideTotal ? jawSideDark / jawSideTotal : 0;
+
+    let beard = "none";
+    if (jRatio > 0.44 && cRatio > 0.42 && mRatio > 0.34) beard = "full";
+    else if (jRatio > 0.36 && cRatio > 0.36) beard = "beard";
+    else if (cRatio > 0.38 && mRatio < 0.25) beard = "goatee";
+    else if (mRatio > 0.34) beard = "moustache";
+
+    let mole = false;
+    const moleZones = [
+      { x0: leftCheek.x + faceW * 0.06, x1: noseLeft.x - faceW * 0.02, y0: lBot.y + faceH * 0.02, y1: mouthLeft.y + faceH * 0.05 },
+      { x0: noseRight.x + faceW * 0.02, x1: rightCheek.x - faceW * 0.06, y0: rBot.y + faceH * 0.02, y1: mouthRight.y + faceH * 0.05 },
+      { x0: mouthLeft.x, x1: mouthRight.x, y0: mouthLower.y + faceH * 0.03, y1: chin.y - faceH * 0.03 }
+    ];
+    for (const mz of moleZones) {
+      for (let y = mz.y0; y <= mz.y1; y += 2) {
+        for (let x = mz.x0; x <= mz.x1; x += 2) {
+          const p = pxAt(x, y);
+          if (p.l < skinL * 0.45 && p.l < 70) {
+            let neighborsDark = 0;
+            for (const [ox, oy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) {
+              if (pxAt(x + ox, y + oy).l < skinL * 0.55) neighborsDark++;
+            }
+            if (neighborsDark >= 2) { mole = true; break; }
+          }
+        }
+        if (mole) break;
+      }
+      if (mole) break;
+    }
+
+    let crownDark = 0, crownTotal = 0;
+    for (let y = Math.max(2, topHead.y - faceH * 0.28); y <= topHead.y + faceH * 0.04; y += 3) {
+      for (let x = topHead.x - faceW * 0.45; x <= topHead.x + faceW * 0.45; x += 3) {
+        crownTotal++; if (pxAt(x, y).l < skinL * 0.68) crownDark++;
+      }
+    }
+    const crownRatio = crownTotal ? crownDark / crownTotal : 0;
+
+    let sideLongDark = 0, sideLongTotal = 0;
+    for (let y = noseTip.y; y <= chin.y + faceH * 0.14; y += 4) {
+      for (const side of [-1, 1]) {
+        const sx = side < 0 ? leftCheek.x - faceW * 0.14 : rightCheek.x + faceW * 0.14;
+        sideLongTotal++; if (pxAt(sx, y).l < skinL * 0.68) sideLongDark++;
+      }
+    }
+    const sideLongRatio = sideLongTotal ? sideLongDark / sideLongTotal : 0;
+
+    let bunPeakDark = 0, bunPeakTotal = 0;
+    for (let y = Math.max(2, topHead.y - faceH * 0.42); y <= Math.max(4, topHead.y - faceH * 0.18); y += 3) {
+      for (let x = topHead.x - faceW * 0.22; x <= topHead.x + faceW * 0.22; x += 3) {
+        bunPeakTotal++; if (pxAt(x, y).l < skinL * 0.68) bunPeakDark++;
+      }
+    }
+    const bunPeakRatio = bunPeakTotal ? bunPeakDark / bunPeakTotal : 0;
+
+    let outerCrownDark = 0, outerCrownTotal = 0;
+    for (let y = Math.max(2, topHead.y - faceH * 0.45); y <= topHead.y - faceH * 0.05; y += 3) {
+      for (const side of [-1, 1]) {
+        const ox = topHead.x + side * faceW * 0.58;
+        outerCrownTotal++; if (pxAt(ox, y).l < skinL * 0.68) outerCrownDark++;
+      }
+    }
+    const outerCrownRatio = outerCrownTotal ? outerCrownDark / outerCrownTotal : 0;
+
+    let hair = genderMod().hairDefault;
+    if (crownRatio < 0.18 && sideLongRatio < 0.18) hair = "bald";
+    else if (bunPeakRatio > 0.55 && crownRatio > 0.35) hair = bunPeakRatio > 0.72 && sideLongRatio < 0.25 ? "bun" : "ponytail";
+    else if (outerCrownRatio > 0.62 && sideLongRatio > 0.42) hair = "afro";
+    else if (sideLongRatio > 0.42 && faceH > 0) hair = "long";
+    else if (bunPeakRatio > 0.48 && crownRatio < 0.52) hair = "spiky";
+    else {
+      const sampleEdges = [];
+      for (let x = topHead.x - faceW * 0.4; x <= topHead.x + faceW * 0.4; x += 4) sampleEdges.push(pxAt(x, topHead.y - faceH * 0.12).l);
+      hair = med(sampleEdges) < hairL * 0.85 ? "curly" : "short";
+    }
+
+    return { glasses, beard, mole, eyes, ears, nose, mouth, hair };
+  }
+
+  function analyzeFaceFallback(source) {
+    const iw = source.videoWidth || source.width, ih = source.videoHeight || source.height;
+    if (!iw || !ih) return null;
+    const s = Math.min(1, 240 / Math.max(iw, ih));
+    const w = Math.max(16, Math.round(iw * s)), h = Math.max(16, Math.round(ih * s));
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(source, 0, 0, w, h);
+
+    let data;
+    try { data = g.getImageData(0, 0, w, h).data; } catch (_e) { return null; }
+
+    const skinMask = new Uint8Array(w * h), xs = [], ys = [];
+    let skinPix = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const r = data[i], gg = data[i + 1], b = data[i + 2];
+        const cb = 128 - 0.168736 * r - 0.331264 * gg + 0.5 * b;
+        const cr = 128 + 0.5 * r - 0.418688 * gg - 0.081312 * b;
+        if (cb >= 77 && cb <= 130 && cr >= 132 && cr <= 176 && r > 45 && r >= gg && gg >= b * 0.75) {
+          skinMask[y * w + x] = 1; skinPix++; xs.push(x); ys.push(y);
+        }
+      }
+    }
+
+    const sortNum = (a, b) => a - b;
+    xs.sort(sortNum); ys.sort(sortNum);
+    const pick = (arr, p) => arr[clamp(Math.round((arr.length - 1) * p), 0, arr.length - 1)];
+    let found = true, x0, y0, bw, bh;
+    if (skinPix < w * h * 0.02 || xs.length < 20) found = false;
+    else {
+      x0 = pick(xs, 0.05); const x1 = pick(xs, 0.95);
+      y0 = pick(ys, 0.05); const y1 = pick(ys, 0.95);
+      bw = x1 - x0; bh = y1 - y0;
+      if (bw < w * 0.10 || bh < h * 0.10) found = false;
+    }
+    if (!found) { x0 = w * 0.30; y0 = h * 0.14; bw = w * 0.40; bh = h * 0.58; }
+
+    function samplePixels(xa, xb, ya, yb, test) {
+      const rs = [], gs = [], bs = [];
+      const X0 = clamp(Math.round(xa), 0, w - 1), X1 = clamp(Math.round(xb), 0, w - 1);
+      const Y0 = clamp(Math.round(ya), 0, h - 1), Y1 = clamp(Math.round(yb), 0, h - 1);
+      for (let y = Y0; y <= Y1; y++) {
+        for (let x = X0; x <= X1; x++) {
+          const i = (y * w + x) * 4;
+          const r = data[i], g2 = data[i + 1], b = data[i + 2];
+          if (test && !test(r, g2, b, x, y)) continue;
+          rs.push(r); gs.push(g2); bs.push(b);
+        }
+      }
+      if (!rs.length) return null;
+      const med = (a) => { a.sort(sortNum); return a[Math.floor(a.length / 2)]; };
+      return { r: med(rs), g: med(gs), b: med(bs) };
+    }
+
+    const skinC = samplePixels(
+      x0 + bw * 0.20, x0 + bw * 0.80, y0 + bh * 0.20, y0 + bh * 0.58,
+      found ? (r, g2, b, x, y) => skinMask[y * w + x] === 1 : null
+    ) || { r: 226, g: 178, b: 146 };
+    const skinLum = lum(skinC);
+
+    const hairC = samplePixels(
+      x0 + bw * 0.05, x0 + bw * 0.95, Math.max(0, y0 - bh * 0.35), y0 + bh * 0.10,
+      (r, g2, b, x, y) => !skinMask[y * w + x]
+    ) || samplePixels(0, w, 0, Math.max(2, y0), (r, g2, b, x, y) => !skinMask[y * w + x]) || darken(skinC, 0.55);
+
+    const eyeC = samplePixels(
+      x0 + bw * 0.05, x0 + bw * 0.95, y0 + bh * 0.32, y0 + bh * 0.52,
+      (r, g2, b) => { const L = 0.299 * r + 0.587 * g2 + 0.114 * b; return L < skinLum * 0.82 && L > skinLum * 0.18; }
+    ) || { r: 78, g: 58, b: 48 };
+
+    const skinRed = skinC.r - (skinC.g + skinC.b) / 2;
+    const lipC = samplePixels(
+      x0 + bw * 0.22, x0 + bw * 0.78, y0 + bh * 0.60, y0 + bh * 0.86,
+      (r, g2, b) => r - (g2 + b) / 2 > skinRed + 10 && r > 50
+    ) || darken(skinC, 0.25);
+
+    const headRatio = clamp(bw / bh, 0.62, 1.02);
+    const eyeBandY = y0 + bh * 0.41;
+    const lCenterFb = { x: x0 + bw * 0.31, y: eyeBandY }, rCenterFb = { x: x0 + bw * 0.69, y: eyeBandY };
+    const rxFb = Math.max(6, bw * 0.14), ryFb = Math.max(5, bh * 0.085);
+    const fbGlasses = detectSpectaclesMultiCue(w, h, data, skinC, {
+      lCenter: lCenterFb, rCenter: rCenterFb, rx: rxFb, ry: ryFb,
+      bridgeStartX: x0 + bw * 0.43, bridgeEndX: x0 + bw * 0.57, bridgeY: eyeBandY - ryFb * 0.15,
+      lTempleStartX: x0 + bw * 0.17, lTempleEndX: Math.max(1, x0 - bw * 0.04),
+      rTempleStartX: x0 + bw * 0.83, rTempleEndX: Math.min(w - 1, x0 + bw * 1.04),
+      templeY: eyeBandY, eyeRatioYX: ryFb / Math.max(1, rxFb)
+    });
+
+    let iris = { ...eyeC };
+    const iL = lum(iris);
+    if (iL < 45) iris = lighten(iris, 0.30);
+    if (iL > 195) iris = darken(iris, 0.40);
+    if (Math.max(iris.r, iris.g, iris.b) - Math.min(iris.r, iris.g, iris.b) < 18) iris = mix(iris, { r: 110, g: 72, b: 52 }, 0.6);
+
+    let lipc = { ...lipC };
+    if (lipc.r - (lipc.g + lipc.b) / 2 < 12) lipc = mix(lipc, { r: 190, g: 95, b: 105 }, 0.5);
+
+    return { found, headRatio, skin: skinC, hair: hairC, iris, lip: lipc, proportions: null, features: { glasses: fbGlasses } };
+  }
+
+  async function analyzeFaceWithLandmarks(source) {
+    const fallback = analyzeFaceFallback(source);
+    const iw = source.videoWidth || source.width, ih = source.videoHeight || source.height;
+    if (!iw || !ih) return fallback;
+
+    const landmarker = await getFaceLandmarker();
+    if (!landmarker) return fallback;
+
+    try {
+      const res = landmarker.detect(source);
+      const lm = res && res.faceLandmarks && res.faceLandmarks[0];
+      if (!lm || lm.length < 400) return fallback;
+
+      const c = document.createElement("canvas"); c.width = iw; c.height = ih;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(source, 0, 0, iw, ih);
+      const data = g.getImageData(0, 0, iw, ih).data;
+
+      const pt = (idx) => ({ x: clamp(lm[idx].x, 0, 1) * iw, y: clamp(lm[idx].y, 0, 1) * ih });
+      const sampleAt = (p, radius = 3) => {
+        const rs = [], gs = [], bs = [];
+        for (let dy = -radius; dy <= radius; dy++) {
+          for (let dx = -radius; dx <= radius; dx++) {
+            const x = clamp(Math.round(p.x + dx), 0, iw - 1), y = clamp(Math.round(p.y + dy), 0, ih - 1);
+            const i = (y * iw + x) * 4;
+            rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]);
+          }
+        }
+        const med = (arr) => { arr.sort((a, b) => a - b); return arr[Math.floor(arr.length / 2)]; };
+        return { r: med(rs), g: med(gs), b: med(bs) };
+      };
+
+      const topHead = pt(10), chin = pt(152), leftCheek = pt(234), rightCheek = pt(454);
+      const leftJaw = pt(172), rightJaw = pt(397);
+      const lOuter = pt(33), lInner = pt(133), lTop = pt(159), lBot = pt(145);
+      const rInner = pt(362), rOuter = pt(263), rTop = pt(386), rBot = pt(374);
+      const lBrowMid = pt(105), rBrowMid = pt(334), lBrowIn = pt(107), rBrowIn = pt(336);
+      const noseBridge = pt(6), noseTip = pt(4), noseLeft = pt(129), noseRight = pt(358);
+      const mouthLeft = pt(61), mouthRight = pt(291), mouthUpper = pt(13), mouthLower = pt(14);
+      const lIrisC = lm[468] ? pt(468) : { x: (lOuter.x + lInner.x) / 2, y: (lTop.y + lBot.y) / 2 };
+      const rIrisC = lm[473] ? pt(473) : { x: (rOuter.x + rInner.x) / 2, y: (rTop.y + rBot.y) / 2 };
+
+      const faceW = Math.max(10, Math.hypot(rightCheek.x - leftCheek.x, rightCheek.y - leftCheek.y));
+      const faceH = Math.max(10, Math.hypot(chin.x - topHead.x, chin.y - topHead.y));
+      const jawW = Math.max(8, Math.hypot(rightJaw.x - leftJaw.x, rightJaw.y - leftJaw.y));
+
+      const lEyeC = { x: (lOuter.x + lInner.x) * 0.5, y: (lTop.y + lBot.y) * 0.5 };
+      const rEyeC = { x: (rOuter.x + rInner.x) * 0.5, y: (rTop.y + rBot.y) * 0.5 };
+      const eyeMid = { x: (lEyeC.x + rEyeC.x) * 0.5, y: (lEyeC.y + rEyeC.y) * 0.5 };
+      const faceMid = { x: (leftCheek.x + rightCheek.x) * 0.5, y: (topHead.y + chin.y) * 0.5 };
+
+      const interEye = Math.max(6, Math.hypot(rEyeC.x - lEyeC.x, rEyeC.y - lEyeC.y));
+      const eyeSpanX = ((Math.hypot(lInner.x - lOuter.x, lInner.y - lOuter.y) + Math.hypot(rOuter.x - rInner.x, rOuter.y - rInner.y)) * 0.5);
+      const eyeOpenY = ((Math.hypot(lBot.x - lTop.x, lBot.y - lTop.y) + Math.hypot(rBot.x - rTop.x, rBot.y - rTop.y)) * 0.5);
+      const noseW = Math.max(4, Math.hypot(noseRight.x - noseLeft.x, noseRight.y - noseLeft.y));
+      const noseL = Math.max(6, Math.hypot(noseTip.x - noseBridge.x, noseTip.y - noseBridge.y));
+      const mouthW = Math.max(6, Math.hypot(mouthRight.x - mouthLeft.x, mouthRight.y - mouthLeft.y));
+      const browYAvg = (lBrowMid.y + rBrowMid.y) * 0.5, browInYAvg = (lBrowIn.y + rBrowIn.y) * 0.5;
+
+      const skinC = sampleAt({ x: (leftCheek.x + lOuter.x) * 0.5, y: (lEyeC.y + noseTip.y) * 0.5 }, 4) || fallback?.skin || { r: 234, g: 180, b: 138 };
+      const hairC = sampleAt({ x: topHead.x, y: clamp(topHead.y - faceH * 0.14, 2, ih - 2) }, 5) || fallback?.hair || darken(skinC, 0.6);
+      const irisC = sampleAt(lIrisC, 2) || sampleAt(rIrisC, 2) || fallback?.iris || { r: 107, g: 74, b: 53 };
+      const lipC = sampleAt({ x: (mouthLeft.x + mouthRight.x) * 0.5, y: (mouthUpper.y + mouthLower.y) * 0.5 }, 2) || fallback?.lip || { r: 192, g: 90, b: 98 };
+
+      const headRatio = clamp(faceW / faceH, 0.62, 1.02);
+      const eyeSpread = clamp((interEye / faceW) * 0.78, 0.30, 0.50);
+      const eyeSizeX = clamp(eyeSpanX / (faceW * 0.22), 0.78, 1.28);
+      const eyeSizeY = clamp(eyeOpenY / (faceH * 0.045), 0.72, 1.35);
+      const browHeight = clamp(((browYAvg - faceMid.y) / (faceH * 0.5)) * 0.85, -0.44, -0.18);
+      const browArch = clamp(((browInYAvg - browYAvg) / faceH) * 2.4, -0.04, 0.06);
+      const noseWidth = clamp(noseW / (faceW * 0.24), 0.78, 1.30);
+      const noseLength = clamp(noseL / (faceH * 0.19), 0.80, 1.28);
+      const mouthWidth = clamp(mouthW / (faceW * 0.36), 0.76, 1.32);
+      const jawAdjust = clamp(jawW / Math.max(1, faceW * 0.80), 0.82, 1.20);
+      const eyeOffsetShiftX = clamp((eyeMid.x - faceMid.x) / Math.max(1, faceW), -0.08, 0.08);
+      const eyeOffsetShiftY = clamp((eyeMid.y - faceMid.y) / Math.max(1, faceH), -0.08, 0.08);
+
+      const features = detectFacialFeatures(iw, ih, data, skinC, hairC, lm);
+
+      return {
+        found: true, headRatio, skin: skinC, hair: hairC, iris: irisC, lip: lipC, features,
+        proportions: {
+          eyeSpread: clamp(eyeSpread + eyeOffsetShiftX * 0.3, 0.30, 0.50),
+          eyeSizeX, eyeSizeY,
+          browHeight: clamp(browHeight + eyeOffsetShiftY * 0.4, -0.44, -0.18),
+          browArch, noseWidth, noseLength, mouthWidth, jawAdjust
+        }
+      };
+    } catch (_e) {
+      return fallback;
+    }
+  }
+
+  function pickFaceType(ratio) {
+    let best = "oval", bestD = Infinity;
+    for (const key in FACE_RATIO) {
+      const d = Math.abs(FACE_RATIO[key] - ratio);
+      if (d < bestD) { bestD = d; best = key; }
+    }
+    return best;
+  }
+
+  async function applyImage(source, kind) {
+    face.texture = makeFaceTexture(source);
+    face.source = kind;
+    setStatus("Detecting facial features, spectacles & landmarks…");
+    const result = await analyzeFaceWithLandmarks(source);
+    if (result) {
+      look.skin = rgbToHex(result.skin);
+      look.hairColor = rgbToHex(result.hair);
+      look.beardColor = look.hairColor; look.browColor = look.hairColor; look.lashColor = look.hairColor;
+      look.iris = rgbToHex(result.iris); look.lip = rgbToHex(result.lip);
+      look.face = pickFaceType(result.headRatio);
+
+      if (result.features) {
+        if (result.features.glasses) look.glasses = result.features.glasses;
+        if (result.features.beard) look.beard = result.features.beard;
+        if (typeof result.features.mole === "boolean") look.mole = result.features.mole;
+        if (result.features.eyes) look.eyes = result.features.eyes;
+        if (result.features.ears) look.ears = result.features.ears;
+        if (result.features.nose) look.nose = result.features.nose;
+        if (result.features.mouth) look.mouth = result.features.mouth;
+        if (result.features.hair) look.hair = result.features.hair;
+      }
+
+      if (result.proportions) Object.assign(proportions, result.proportions);
+      else look.eyes = result.headRatio < 0.76 ? "almond" : "round";
+
+      syncLook(); syncLookInputs();
+      face.likenessLayer = makeCartoonLikenessLayer(source, look.skin);
+      setStatus(result.found
+        ? `Detected ${look.hair} hair, ${look.eyes} eyes, ${look.nose} nose, ${look.mouth} mouth${look.glasses !== "none" ? `, ${look.glasses} spectacles` : ""}${look.beard !== "none" ? `, ${look.beard}` : ""}${look.mole ? ", mole" : ""}.`
+        : `${look.glasses !== "none" ? `Detected ${look.glasses} spectacles; ` : ""}approximate colours & features applied.`);
+    } else {
+      face.likenessLayer = makeCartoonLikenessLayer(source, look.skin);
+      setStatus("Photo loaded, but colours could not be sampled.");
+    }
+    faceMode = "cartoon";
+    updateFaceButtons();
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    if (!file.type || !file.type.startsWith("image/")) { setStatus("Please choose an image file."); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); applyImage(img, "upload"); };
+    img.onerror = () => { URL.revokeObjectURL(url); setStatus("Could not read that image."); };
+    img.src = url;
+  }
+
+  /* =========================================================
+     Camera & Face Mode Controls
+     ========================================================= */
+  const modal = $("cameraModal"), video = $("cameraVideo"), cameraError = $("cameraError");
+  let cameraStream = null;
+
+  function showCameraError(message) {
+    if (cameraError) { cameraError.textContent = message; cameraError.hidden = false; }
+  }
+
+  async function openCamera() {
+    if (cameraError) cameraError.hidden = true;
+    if (modal) modal.hidden = false;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showCameraError("Camera API not available. It needs HTTPS or localhost.");
+      return;
+    }
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false
+      });
+      if (video) { video.srcObject = cameraStream; await video.play(); }
+    } catch (err) {
+      const name = err && err.name;
+      let reason = "Could not start the camera.";
+      if (name === "NotAllowedError") reason = "Camera permission was denied.";
+      else if (name === "NotFoundError") reason = "No camera was found.";
+      else if (name === "NotReadableError") reason = "The camera is in use by another app.";
+      if (!window.isSecureContext) reason += " Camera access needs HTTPS or localhost.";
+      showCameraError(reason);
+    }
+  }
+
+  function closeCamera() {
+    if (cameraStream) { cameraStream.getTracks().forEach((t) => t.stop()); cameraStream = null; }
+    if (video) video.srcObject = null;
+    if (modal) modal.hidden = true;
+  }
+
+  function captureFrame() {
+    if (!cameraStream || !video || video.videoWidth === 0) return;
+    const c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight;
+    const x = c.getContext("2d");
+    x.translate(c.width, 0); x.scale(-1, 1);
+    x.drawImage(video, 0, 0, c.width, c.height);
+    closeCamera(); applyImage(c, "camera");
+  }
+
+  const btnModeCartoon = $("btnModeCartoon"), btnModePhoto = $("btnModePhoto");
+  const btnUpload = $("btnUpload"), btnCamera = $("btnCamera"), faceFileEl = $("faceFile");
+  const btnCapture = $("btnCapture"), btnCancelCamera = $("btnCancelCamera");
+
+  function updateFaceButtons() {
+    if (btnModePhoto) {
+      btnModePhoto.disabled = !face.texture;
+      btnModePhoto.classList.toggle("active", faceMode === "photo");
+      btnModePhoto.setAttribute("aria-pressed", String(faceMode === "photo"));
+    }
+    if (btnModeCartoon) {
+      btnModeCartoon.disabled = false;
+      btnModeCartoon.classList.toggle("active", faceMode === "cartoon");
+      btnModeCartoon.setAttribute("aria-pressed", String(faceMode === "cartoon"));
+    }
+    if (btnUpload) btnUpload.classList.toggle("active", !!face.texture && face.source === "upload");
+    if (btnCamera) btnCamera.classList.toggle("active", !!face.texture && face.source === "camera");
+  }
+
+  if (likenessBlendEl) {
+    likenessBlendEl.addEventListener("input", () => {
+      const pct = clamp(Number(likenessBlendEl.value) || 0, 0, 85);
+      face.likenessBlend = pct / 100;
+      if (blendValEl) blendValEl.textContent = `${pct}%`;
+    });
+    likenessBlendEl.value = "0";
+  }
+  face.likenessBlend = 0;
+  if (blendValEl) blendValEl.textContent = "0%";
+
+  if (btnUpload && faceFileEl) {
+    btnUpload.addEventListener("click", () => faceFileEl.click());
+    faceFileEl.addEventListener("change", (e) => { handleFile(e.target.files?.[0]); e.target.value = ""; });
+  }
+  if (btnCamera) btnCamera.addEventListener("click", openCamera);
+  if (btnCancelCamera) btnCancelCamera.addEventListener("click", closeCamera);
+  if (btnCapture) btnCapture.addEventListener("click", captureFrame);
+  if (btnModeCartoon) btnModeCartoon.addEventListener("click", () => { faceMode = "cartoon"; updateFaceButtons(); });
+  if (btnModePhoto) btnModePhoto.addEventListener("click", () => { if (face.texture) { faceMode = "photo"; updateFaceButtons(); } });
+
+  if (modal) modal.addEventListener("click", (e) => { if (e.target === modal) closeCamera(); });
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && modal && !modal.hidden) closeCamera(); });
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("drop", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#pptxDropzone")) return;
+    e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    if (file && file.type && file.type.startsWith("image/")) handleFile(file);
+  });
+
+  updateFaceButtons();
+
+  /* =========================================================
+     Drawing — Body, Fly, Realistic Hair, Beard, Photo & Cartoon Head
+     ========================================================= */
+  function getFlyPosition(t, cx, cy, headR) {
+    return {
+      x: cx - headR * 2.1 + Math.sin(t * 2.3) * headR * 1.45 + Math.cos(t * 5.1) * headR * 0.28,
+      y: cy - headR * 0.55 + Math.sin(t * 3.7) * headR * 0.65 + Math.cos(t * 6.4) * headR * 0.18
+    };
+  }
+
+  function drawBuzzingFly(t, cx, cy, headR) {
+    if (!ctx) return;
+    const pos = getFlyPosition(t, cx, cy, headR);
+    const wingFlap = Math.sin(t * 55) * 0.55;
+    const r = Math.max(3, headR * 0.085);
+
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+
+    ctx.strokeStyle = "rgba(140, 165, 205, 0.28)";
+    ctx.lineWidth = Math.max(1, r * 0.22);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-Math.cos(t * 2.3) * r * 3.2, -Math.sin(t * 3.7) * r * 2.4);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(235, 245, 255, 0.72)";
+    ctx.strokeStyle = "rgba(110, 130, 160, 0.55)";
+    ctx.lineWidth = 1;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.rotate(side * (0.45 + wingFlap));
+      ctx.beginPath();
+      ctx.ellipse(side * r * 0.55, -r * 0.55, r * 0.75, r * 0.36, side * -0.3, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.95, r * 0.72, 0, 0, TAU);
+    ctx.fillStyle = "#262c38";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(r * 0.45, -r * 0.12, r * 0.28, 0, TAU);
+    ctx.fillStyle = "#d94848";
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawSmallBody(headR, turnN, t, isMovingActive) {
+    if (!ctx) return;
+    const P = palette, mod = genderMod(), bodyScale = 0.72;
+    const bw = headR * 0.68 * bodyScale * mod.widthMul;
+    const topY = headR * 0.94, torsoH = headR * 0.78 * bodyScale;
+    const hipY = topY + torsoH, legH = headR * 0.72 * bodyScale;
+    const strokeW = Math.max(1.2, headR * 0.015), shiftX = turnN * bw * 0.16;
+
+    const isSteppingAction = isMovingActive && (state.maxAction.type === "walk" || state.maxAction.type === "march");
+    const stepRate = state.maxAction.type === "march" ? 9.5 : 7.2;
+    const armSwing = isSteppingAction
+      ? Math.sin(t * stepRate) * 0.38
+      : (state.speaking ? Math.sin(t * 5.2) * 0.14 : Math.sin(t * 1.3) * 0.04);
+    const legSwing = isSteppingAction
+      ? Math.sin(t * stepRate) * (state.maxAction.type === "march" ? 0.36 : 0.24)
+      : (state.speaking ? Math.sin(t * 3.4) * 0.05 : 0);
+
+    ctx.save(); ctx.translate(shiftX, 0);
+
+    const isLongSleeve = look.top === "hoodie" || look.top === "jacket";
+    const sleeveLen = isLongSleeve ? torsoH * 0.78 : torsoH * 0.42;
+    const armLen = torsoH * 0.88, armThick = bw * 0.25;
+
+    for (const s of [-1, 1]) {
+      ctx.save();
+      ctx.translate(s * (bw * 0.96), topY + torsoH * 0.14);
+
+      if (isMovingActive && state.maxAction.pointStrength > 0.02 && s === -1) {
+        const pStr = state.maxAction.pointStrength;
+        const pointAngle = -Math.PI * 0.44 + Math.sin(t * 6) * 0.06;
+        const baseAngle = s * (0.28 + armSwing);
+        ctx.rotate(baseAngle + (pointAngle - baseAngle) * pStr);
+
+        const extArmLen = armLen * (1 + 0.28 * pStr);
+        const skinArmPath = roundRectPath(-armThick * 0.5, 0, armThick, extArmLen, armThick * 0.5);
+        ctx.fillStyle = rgba(P.skin); ctx.fill(skinArmPath);
+        ctx.strokeStyle = rgba(P.skinDark, 0.6); ctx.lineWidth = strokeW; ctx.stroke(skinArmPath);
+
+        const sleevePath = roundRectPath(-armThick * 0.58, -armThick * 0.2, armThick * 1.16, sleeveLen, armThick * 0.52);
+        ctx.fillStyle = rgba(P.top); ctx.fill(sleevePath);
+        ctx.strokeStyle = rgba(P.topDark, 0.65); ctx.stroke(sleevePath);
+
+        ctx.beginPath(); ctx.arc(0, extArmLen + armThick * 0.35, armThick * 0.54, 0, TAU);
+        ctx.fillStyle = rgba(P.skin); ctx.fill();
+        ctx.strokeStyle = rgba(P.skinDark, 0.6); ctx.lineWidth = strokeW; ctx.stroke();
+
+        const fingerPath = roundRectPath(-armThick * 0.20, extArmLen + armThick * 0.65, armThick * 0.40, armThick * 0.85 * pStr, armThick * 0.2);
+        ctx.fillStyle = rgba(P.skin); ctx.fill(fingerPath);
+        ctx.stroke(fingerPath);
+      } else {
+        ctx.rotate(s * (0.28 + armSwing));
+        const skinArmPath = roundRectPath(-armThick * 0.5, 0, armThick, armLen, armThick * 0.5);
+        ctx.fillStyle = rgba(P.skin); ctx.fill(skinArmPath);
+        ctx.strokeStyle = rgba(P.skinDark, 0.6); ctx.lineWidth = strokeW; ctx.stroke(skinArmPath);
+
+        const sleevePath = roundRectPath(-armThick * 0.58, -armThick * 0.2, armThick * 1.16, sleeveLen, armThick * 0.52);
+        ctx.fillStyle = rgba(P.top); ctx.fill(sleevePath);
+        ctx.strokeStyle = rgba(P.topDark, 0.65); ctx.stroke(sleevePath);
+
+        if (look.top === "jacket") {
+          ctx.strokeStyle = rgba(P.topLight, 0.5); ctx.lineWidth = Math.max(1, headR * 0.01);
+          ctx.beginPath(); ctx.moveTo(0, sleeveLen * 0.25); ctx.lineTo(0, sleeveLen * 0.85); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(0, armLen + armThick * 0.35, armThick * 0.56, 0, TAU);
+        ctx.fillStyle = rgba(P.skin); ctx.fill();
+        ctx.strokeStyle = rgba(P.skinDark, 0.6); ctx.lineWidth = strokeW; ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const legGap = bw * 0.36, legThick = bw * 0.32;
+    const pantLen = look.bottom === "shorts" ? legH * 0.46 : legH * 0.92;
+
+    for (const s of [-1, 1]) {
+      ctx.save();
+      ctx.translate(s * legGap, hipY);
+      ctx.rotate(-s * legSwing);
+      if (isSteppingAction) {
+        const lift = Math.max(0, Math.sin(t * stepRate + (s > 0 ? 0 : Math.PI))) * headR * 0.07;
+        ctx.translate(0, -lift);
+      }
+
+      const legSkinPath = roundRectPath(-legThick * 0.46, 0, legThick * 0.92, legH, legThick * 0.45);
+      ctx.fillStyle = rgba(P.skin); ctx.fill(legSkinPath);
+      ctx.strokeStyle = rgba(P.skinDark, 0.6); ctx.lineWidth = strokeW; ctx.stroke(legSkinPath);
+
+      if (look.bottom === "pants" || look.bottom === "shorts") {
+        const botPath = roundRectPath(-legThick * 0.54, -legThick * 0.15, legThick * 1.08, pantLen, legThick * 0.35);
+        ctx.fillStyle = rgba(P.bottom); ctx.fill(botPath);
+        ctx.strokeStyle = rgba(P.bottomDark, 0.65); ctx.stroke(botPath);
+      }
+
+      const shoeW = legThick * 1.38, shoeH = look.shoe === "boots" ? headR * 0.22 : headR * 0.15;
+      const shoeY = legH - shoeH * 0.35, shoeX = s > 0 ? -shoeW * 0.38 : -shoeW * 0.62;
+      const shoePath = roundRectPath(shoeX, shoeY, shoeW, shoeH, shoeH * 0.45);
+      ctx.fillStyle = rgba(P.shoe); ctx.fill(shoePath);
+      ctx.strokeStyle = rgba(P.shoeDark, 0.7); ctx.lineWidth = strokeW; ctx.stroke(shoePath);
+
+      if (look.shoe === "sneakers") {
+        ctx.fillStyle = rgba(P.shoeLight, 0.85);
+        ctx.fillRect(shoeX + 1, shoeY + shoeH * 0.68, shoeW - 2, shoeH * 0.25);
+      } else if (look.shoe === "sandals") {
+        ctx.strokeStyle = rgba(P.shoeDark, 0.8);
+        ctx.beginPath();
+        ctx.moveTo(shoeX + shoeW * 0.25, shoeY); ctx.lineTo(shoeX + shoeW * 0.25, shoeY + shoeH);
+        ctx.moveTo(shoeX + shoeW * 0.72, shoeY); ctx.lineTo(shoeX + shoeW * 0.72, shoeY + shoeH);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (look.bottom === "skirt") {
+      const skirtH = legH * 0.56, skirtP = new Path2D();
+      skirtP.moveTo(-bw * 0.76, hipY - headR * 0.02); skirtP.lineTo(bw * 0.76, hipY - headR * 0.02);
+      skirtP.lineTo(bw * 1.04, hipY + skirtH); skirtP.lineTo(-bw * 1.04, hipY + skirtH); skirtP.closePath();
+      ctx.fillStyle = rgba(P.bottom); ctx.fill(skirtP);
+      ctx.strokeStyle = rgba(P.bottomDark, 0.65); ctx.lineWidth = strokeW; ctx.stroke(skirtP);
+    }
+
+    const torsoW = look.top === "tank" ? bw * 0.78 : bw * 0.96;
+    const torsoPath = roundRectPath(-torsoW, topY, torsoW * 2, torsoH, torsoW * 0.35);
+    ctx.fillStyle = rgba(P.top); ctx.fill(torsoPath);
+    ctx.strokeStyle = rgba(P.topDark, 0.65); ctx.lineWidth = strokeW; ctx.stroke(torsoPath);
+
+    if (look.top === "hoodie") {
+      ctx.strokeStyle = rgba(P.topDark, 0.75); ctx.lineWidth = strokeW;
+      ctx.beginPath(); ctx.arc(0, topY + torsoH * 0.08, torsoW * 0.42, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    } else if (look.top === "jacket") {
+      ctx.strokeStyle = rgba(P.topDark, 0.7); ctx.lineWidth = strokeW;
+      ctx.beginPath(); ctx.moveTo(0, topY + torsoH * 0.12); ctx.lineTo(0, hipY - torsoH * 0.05); ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawPhotoHead(headR, turnN) {
+    if (!ctx || !face.texture) return;
+    const tw = headR * 1.60, th = headR * 2.02, shift = turnN * headR * 0.10;
+    ctx.drawImage(face.texture, -tw / 2 + shift, -th / 2, tw, th);
+
+    if (state.blink > 0.02) {
+      ctx.fillStyle = rgba(palette.skin);
+      for (const sign of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(sign * headR * 0.30 + shift * 0.5, -headR * 0.08, headR * 0.15, headR * 0.10 * state.blink, 0, 0, TAU);
+        ctx.fill();
+      }
+    }
+    if (state.speaking || state.expression === "surprised") {
+      const open = state.speaking ? Math.max(0.08, state.mouth) : 0.6;
+      ctx.beginPath();
+      ctx.ellipse(shift * 0.5, headR * 0.36, headR * 0.17, headR * (0.02 + open * 0.14), 0, 0, TAU);
+      ctx.fillStyle = rgba(palette.lipDark); ctx.fill();
+    }
+  }
+
+  function drawEars(hw, hh) {
+    if (!ctx) return;
+    const P = palette, scale = { normal: 1, big: 1.45, small: 0.7, pointy: 1.05 }[look.ears] || 1;
+    for (const s of [-1, 1]) {
+      const ex = s * hw * 0.94, ey = hh * 0.06;
+      const rx = Math.max(1, hw * 0.13 * scale), ry = Math.max(1, hh * 0.17 * scale);
+      ctx.beginPath();
+      if (look.ears === "pointy") {
+        ctx.moveTo(s * hw * 0.90, ey + ry * 0.9);
+        ctx.quadraticCurveTo(s * (hw * 0.90 + rx * 2.0), ey - ry * 0.4, s * hw * 0.90, ey - ry * 1.25);
+        ctx.quadraticCurveTo(s * hw * 0.86, ey - ry * 0.1, s * hw * 0.90, ey + ry * 0.9);
+        ctx.closePath();
+      } else {
+        ctx.ellipse(ex, ey, rx, ry, s * 0.18, 0, TAU);
+      }
+      ctx.fillStyle = rgba(P.skin); ctx.fill();
+      ctx.lineWidth = Math.max(1, hh * 0.014); ctx.strokeStyle = rgba(P.skinDark, 0.6); ctx.stroke();
+    }
+  }
+
+  function drawBeard(faceP, hw, hh) {
+    if (!ctx || look.beard === "none") return;
+    const P = palette;
+    const m = MOUTH_SIZES[look.mouth] || MOUTH_SIZES.full;
+    const mw = hw * m.w * proportions.mouthWidth;
+    const my = hh * 0.50;
+
+    ctx.save();
+    if (faceP) ctx.clip(faceP);
+
+    const isFull = look.beard === "full";
+    const beardGrad = ctx.createLinearGradient(0, -hh * 0.15, 0, hh * 1.12);
+    beardGrad.addColorStop(0, rgba(P.beardLight, isFull ? 0.96 : 0.90));
+    beardGrad.addColorStop(0.5, rgba(P.beard, isFull ? 0.99 : 0.94));
+    beardGrad.addColorStop(1, rgba(P.beardDark, 1.0));
+
+    if (look.beard === "beard" || look.beard === "full") {
+      // Sideburn start at ear/temple level down along jawline to chin
+      const sideburnTopY = isFull ? -hh * 0.16 : hh * 0.02;
+      const cheekInX = isFull ? 0.72 : 0.94;
+      const jawOutX = isFull ? 1.12 : 0.98;
+      const jawDropY = isFull ? 0.78 : 0.64;
+      const chinDropY = isFull ? 1.08 : 0.96;
+      const chinHalfW = isFull ? 0.44 : 0.30;
+
+      const beardPath = new Path2D();
+      beardPath.moveTo(-hw * 1.04, sideburnTopY);
+      beardPath.quadraticCurveTo(-hw * cheekInX, hh * 0.24, -hw * jawOutX, hh * jawDropY);
+      beardPath.quadraticCurveTo(-hw * chinHalfW, hh * chinDropY, 0, hh * chinDropY);
+      beardPath.quadraticCurveTo(hw * chinHalfW, hh * chinDropY, hw * jawOutX, hh * jawDropY);
+      beardPath.quadraticCurveTo(hw * cheekInX, hh * 0.24, hw * 1.04, sideburnTopY);
+      beardPath.lineTo(hw * 1.15, hh * 1.25);
+      beardPath.lineTo(-hw * 1.15, hh * 1.25);
+      beardPath.closePath();
+
+      ctx.fillStyle = beardGrad;
+      ctx.fill(beardPath);
+
+      // More hair texture & fuller strands on Full beard vs lighter trim on Beard
+      ctx.strokeStyle = rgba(P.beardDark, isFull ? 0.48 : 0.28);
+      ctx.lineWidth = Math.max(1, hh * (isFull ? 0.015 : 0.010));
+      const strandCount = isFull ? 6 : 3;
+      for (const side of [-1, 1]) {
+        for (let i = 1; i <= strandCount; i++) {
+          const frac = i / (strandCount + 1);
+          ctx.beginPath();
+          ctx.moveTo(
+            side * hw * (isFull ? (0.36 + frac * 0.56) : (0.52 + frac * 0.38)),
+            hh * (sideburnTopY / hh + 0.12 + frac * 0.22)
+          );
+          ctx.quadraticCurveTo(
+            side * hw * (isFull ? (0.32 + frac * 0.34) : (0.42 + frac * 0.22)),
+            hh * (0.54 + frac * 0.22),
+            side * hw * (0.08 + frac * (isFull ? 0.16 : 0.10)),
+            hh * (0.80 + frac * 0.12)
+          );
+          ctx.stroke();
+        }
+      }
+    }
+
+    if (look.beard === "goatee") {
+      ctx.fillStyle = beardGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, hh * 0.82, hw * 0.32, hh * 0.20, 0, 0, TAU);
+      ctx.fill();
+    }
+
+    if (look.beard !== "full") {
+      ctx.fillStyle = rgba(P.beard, 0.96);
+      ctx.beginPath();
+      ctx.moveTo(-mw * 1.28, my - hh * 0.045);
+      ctx.quadraticCurveTo(-mw * 0.55, my - hh * 0.165, 0, my - hh * 0.085);
+      ctx.quadraticCurveTo(mw * 0.55, my - hh * 0.165, mw * 1.28, my - hh * 0.045);
+      ctx.quadraticCurveTo(mw * 0.62, my + hh * 0.025, 0, my + hh * 0.015);
+      ctx.quadraticCurveTo(-mw * 0.62, my + hh * 0.025, -mw * 1.28, my - hh * 0.045);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawEyes(hw, hh, blink, expr) {
+    if (!ctx) return;
+    const P = palette, mod = genderMod(), type = look.eyes, sz = EYE_SIZES[type] || EYE_SIZES.round;
+    let ex = hw * sz.x * mod.eyeSizeMul * proportions.eyeSizeX;
+    let ey = hh * sz.y * mod.eyeSizeMul * proportions.eyeSizeY;
+    if (expr === "surprised") { ex *= 1.08; ey *= 1.12; }
+    if (expr === "sad") ey *= 0.94;
+    if (expr === "smile") ey *= 0.92;
+
+    const eyeX = hw * proportions.eyeSpread, eyeY = -hh * 0.05;
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.translate(s * eyeX, eyeY); ctx.scale(1, Math.max(0.05, 1 - blink * 0.95));
+      ctx.beginPath(); ctx.ellipse(0, 0, ex, ey, 0, 0, TAU); ctx.fillStyle = "#fffaf7"; ctx.fill();
+
+      ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, ex, ey, 0, 0, TAU); ctx.clip();
+      const lx = state.lookX * ex * 0.40, ly = state.lookY * ey * 0.40;
+      const ir = Math.max(1, Math.min(ex * 0.92, ey * 1.05));
+      ctx.beginPath(); ctx.arc(lx, ly, ir, 0, TAU); ctx.fillStyle = rgba(P.iris); ctx.fill();
+      ctx.beginPath(); ctx.arc(lx, ly, ir * 0.99, 0, TAU); ctx.lineWidth = Math.max(1, ir * 0.13); ctx.strokeStyle = rgba(P.irisDark, 0.65); ctx.stroke();
+      ctx.beginPath(); ctx.arc(lx, ly, ir * 0.45, 0, TAU); ctx.fillStyle = "#15121a"; ctx.fill();
+      ctx.beginPath(); ctx.arc(lx - ir * 0.32, ly - ir * 0.34, ir * 0.26, 0, TAU); ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fill();
+      if (type === "sleepy") { ctx.fillStyle = rgba(P.skin); ctx.fillRect(-ex, -ey, ex * 2, ey * 0.92); }
+      ctx.restore();
+
+      ctx.beginPath(); ctx.ellipse(0, 0, ex, ey, 0, 0, TAU); ctx.lineWidth = Math.max(1, hh * 0.015); ctx.strokeStyle = rgba(P.hairDark, 0.5); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 0, ex, ey, 0, Math.PI * 1.03, Math.PI * 1.97);
+      ctx.lineWidth = Math.max(1.5, hh * 0.022); ctx.lineCap = "round"; ctx.strokeStyle = rgba(darken(P.hair, 0.2)); ctx.stroke();
+
+      if (look.lash !== "none") {
+        const count = look.lash === "dramatic" ? 5 : look.lash === "long" ? 4 : 2;
+        const length = look.lash === "dramatic" ? 1.55 : look.lash === "long" ? 1.25 : 0.72;
+        ctx.lineWidth = Math.max(1, hh * (look.lash === "dramatic" ? 0.018 : 0.012)); ctx.lineCap = "round"; ctx.strokeStyle = rgba(P.lash, 0.96);
+        for (let k = 0; k < count; k++) {
+          const u = k / Math.max(1, count - 1), ox = s * ex * (0.28 + u * 0.66), oy = -ey * (0.82 + Math.sin(u * Math.PI) * 0.12);
+          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo(ox + s * ex * 0.12, oy - ey * 0.36 * length, ox + s * ex * 0.20, oy - ey * length); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawBrows(hw, hh, expr) {
+    if (!ctx) return;
+    const P = palette, mod = genderMod(), base = hh * proportions.browHeight;
+    const browWidth = look.brow === "thick" ? 0.072 : look.brow === "soft" ? 0.026 : 0.043;
+    ctx.lineWidth = Math.max(1.2, hh * browWidth * mod.browThick); ctx.strokeStyle = rgba(P.browDark); ctx.lineCap = "round";
+
+    for (const s of [-1, 1]) {
+      let inner = base, outer = base;
+      if (expr === "surprised") { inner = base - hh * 0.06; outer = base - hh * 0.04; }
+      else if (expr === "sad") { inner = base - hh * 0.05; outer = base + hh * 0.03; }
+      else if (expr === "thinking") {
+        if (s === -1) { inner = base - hh * 0.07; outer = base + hh * 0.01; }
+        else { inner = base + hh * 0.01; outer = base - hh * 0.03; }
+      } else if (expr === "smile") { inner = base - hh * 0.01; outer = base + hh * 0.01; }
+
+      const archBase = look.brow === "straight" ? 0.005 : look.brow === "arched" ? 0.105 : look.brow === "soft" ? 0.025 : 0.05;
+      ctx.beginPath(); ctx.moveTo(s * hw * 0.70, outer);
+      ctx.quadraticCurveTo(s * hw * 0.44, base - hh * (archBase * mod.browArch + proportions.browArch), s * hw * 0.17, inner);
+      ctx.stroke();
+    }
+  }
+
+  function drawNose(hw, hh) {
+    if (!ctx) return;
+    const P = palette, mod = genderMod();
+    ctx.save(); ctx.scale(mod.noseScale * proportions.noseWidth, mod.noseScale * proportions.noseLength);
+    ctx.strokeStyle = rgba(darken(P.skin, 0.40), 0.7); ctx.fillStyle = rgba(darken(P.skin, 0.22));
+    ctx.lineWidth = Math.max(1, hh * 0.030); ctx.lineCap = "round";
+
+    switch (look.nose) {
+      case "small":
+        ctx.beginPath(); ctx.moveTo(0, hh * 0.04); ctx.quadraticCurveTo(-hw * 0.05, hh * 0.13, hw * 0.02, hh * 0.16); ctx.stroke();
+        break;
+      case "long":
+        ctx.beginPath(); ctx.moveTo(-hw * 0.02, hh * 0.00); ctx.quadraticCurveTo(-hw * 0.09, hh * 0.18, 0, hh * 0.28);
+        ctx.quadraticCurveTo(hw * 0.07, hh * 0.30, hw * 0.06, hh * 0.26); ctx.stroke();
+        break;
+      case "wide":
+        ctx.beginPath(); ctx.moveTo(-hw * 0.20, hh * 0.24); ctx.quadraticCurveTo(-hw * 0.10, hh * 0.11, 0, hh * 0.13);
+        ctx.quadraticCurveTo(hw * 0.10, hh * 0.11, hw * 0.20, hh * 0.24); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-hw * 0.11, hh * 0.235, Math.max(1, hh * 0.022), 0, TAU);
+        ctx.arc(hw * 0.11, hh * 0.235, Math.max(1, hh * 0.022), 0, TAU); ctx.fill();
+        break;
+      case "hooked":
+        ctx.beginPath(); ctx.moveTo(-hw * 0.02, hh * 0.02); ctx.quadraticCurveTo(-hw * 0.05, hh * 0.16, hw * 0.06, hh * 0.22);
+        ctx.quadraticCurveTo(hw * 0.13, hh * 0.25, hw * 0.15, hh * 0.20); ctx.stroke();
+        break;
+      default:
+        ctx.beginPath(); ctx.ellipse(0, hh * 0.17, Math.max(1, hw * 0.085), Math.max(1, hh * 0.055), 0, 0, TAU);
+        ctx.fill(); ctx.stroke();
+        break;
+    }
+    ctx.restore();
+  }
+
+  function drawMouth(hw, hh, expr, open, wide) {
+    if (!ctx) return;
+    const P = palette, mod = genderMod(), m = MOUTH_SIZES[look.mouth] || MOUTH_SIZES.full;
+    const mw = hw * m.w * proportions.mouthWidth, my = hh * 0.50, thick = hh * m.t * mod.lipThick;
+
+    if (expr === "surprised" || open > 0.10) {
+      const o = expr === "surprised" ? Math.max(open, 0.65) : open;
+      const rx = Math.max(1, mw * (0.80 + 0.25 * (1 - o)) * (0.92 + 0.16 * wide));
+      const ry = Math.max(1, hh * (0.045 + 0.28 * o));
+
+      ctx.beginPath(); ctx.ellipse(0, my, rx, ry, 0, 0, TAU); ctx.fillStyle = rgba(P.lipDark); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.ellipse(0, my, rx, ry, 0, 0, TAU); ctx.clip();
+      ctx.fillStyle = "#3a1018"; ctx.fillRect(-rx, my - ry, rx * 2, ry * 2);
+      ctx.beginPath(); ctx.ellipse(0, my - ry * 0.62, rx * 0.80, ry * 0.30, 0, 0, TAU); ctx.fillStyle = "#fff8f2"; ctx.fill();
+      if (o > 0.32) { ctx.beginPath(); ctx.ellipse(0, my + ry * 0.66, rx * 0.62, ry * 0.45, 0, 0, TAU); ctx.fillStyle = "#c85f70"; ctx.fill(); }
+      ctx.restore();
+
+      ctx.beginPath(); ctx.ellipse(0, my, rx, ry, 0, 0, TAU); ctx.lineWidth = Math.max(1, thick * 0.7); ctx.strokeStyle = rgba(P.lipDark); ctx.stroke();
+      return;
+    }
+
+    ctx.lineCap = "round"; ctx.strokeStyle = rgba(P.lipDark); ctx.lineWidth = Math.max(1.5, thick);
+    if (expr === "smile") {
+      ctx.beginPath(); ctx.moveTo(-mw, my - hh * 0.02); ctx.quadraticCurveTo(0, my + hh * 0.17, mw, my - hh * 0.02);
+      ctx.quadraticCurveTo(0, my + hh * 0.07, -mw, my - hh * 0.02); ctx.fillStyle = rgba(P.lip, 0.9); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-mw, my - hh * 0.02); ctx.quadraticCurveTo(0, my + hh * 0.17, mw, my - hh * 0.02); ctx.stroke();
+    } else if (expr === "sad") {
+      ctx.beginPath(); ctx.moveTo(-mw * 0.85, my + hh * 0.05); ctx.quadraticCurveTo(0, my - hh * 0.12, mw * 0.85, my + hh * 0.05); ctx.stroke();
+    } else if (expr === "thinking") {
+      ctx.beginPath(); ctx.moveTo(-mw * 0.75, my + hh * 0.02); ctx.quadraticCurveTo(-mw * 0.10, my + hh * 0.07, mw * 0.72, my - hh * 0.04); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(-mw * 0.78, my); ctx.quadraticCurveTo(0, my + hh * 0.035, mw * 0.78, my); ctx.stroke();
+    }
+  }
+
+  function drawGlasses(hw, hh) {
+    if (!ctx || look.glasses === "none") return;
+    const eyeX = hw * proportions.eyeSpread, eyeY = -hh * 0.05;
+    const rx = Math.max(1, hw * 0.30 * proportions.eyeSizeX), ry = Math.max(1, hh * 0.185 * proportions.eyeSizeY);
+    ctx.lineWidth = Math.max(1.5, hh * 0.024); ctx.strokeStyle = "rgba(40, 42, 56, 0.95)";
+    if (look.glasses === "sun") ctx.fillStyle = "rgba(28, 30, 44, 0.88)";
+
+    for (const s of [-1, 1]) {
+      const cx = s * eyeX;
+      if (look.glasses === "round" || look.glasses === "sun") {
+        ctx.beginPath(); ctx.ellipse(cx, eyeY, rx, ry, 0, 0, TAU);
+        if (look.glasses === "sun") ctx.fill();
+        ctx.stroke();
+      } else {
+        const p = roundRectPath(cx - rx, eyeY - ry * 0.85, rx * 2, ry * 1.7, hh * 0.06);
+        if (look.glasses === "sun") ctx.fill(p);
+        ctx.stroke(p);
+      }
+    }
+
+    ctx.beginPath(); ctx.moveTo(-eyeX + rx, eyeY - ry * 0.15); ctx.quadraticCurveTo(0, eyeY - ry * 0.50, eyeX - rx, eyeY - ry * 0.15); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-eyeX - rx, eyeY - ry * 0.20); ctx.lineTo(-hw * 1.02, eyeY - ry * 0.05); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(eyeX + rx, eyeY - ry * 0.20); ctx.lineTo(hw * 1.02, eyeY - ry * 0.05); ctx.stroke();
+
+    if (look.glasses === "sun") {
+      ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = Math.max(1, hh * 0.018);
+      for (const s of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(s * eyeX - rx * 0.45, eyeY + ry * 0.30); ctx.lineTo(s * eyeX + rx * 0.10, eyeY - ry * 0.40); ctx.stroke();
+      }
+    }
+  }
+
+  function drawJewellery(hw, hh) {
+    if (!ctx) return;
+    const metal = "#d8dce6";
+    if (look.earring !== "none") for (const side of [-1, 1]) {
+      const x = side * hw * 0.96, y = hh * 0.22;
+      ctx.strokeStyle = metal; ctx.fillStyle = metal; ctx.lineWidth = Math.max(1.5, hh * 0.018);
+      if (look.earring === "studs") { ctx.beginPath(); ctx.arc(x, y, Math.max(2, hh * 0.025), 0, TAU); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(x, y + hh * 0.075, hh * 0.075, 0, TAU); ctx.stroke(); }
+    }
+    if (look.noseRing !== "none") {
+      ctx.strokeStyle = metal; ctx.fillStyle = metal; ctx.lineWidth = Math.max(1.5, hh * 0.018);
+      if (look.noseRing === "stud") { ctx.beginPath(); ctx.arc(hw * 0.075, hh * 0.205, Math.max(2, hh * 0.022), 0, TAU); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(hw * 0.09, hh * 0.235, hh * 0.055, 0.15, Math.PI * 1.75); ctx.stroke(); }
+    }
+  }
+
+  function drawHairBack(hw, hh, t, turnN) {
+    if (!ctx || look.hair === "bald") return;
+    const type = look.hair, P = palette;
+    const sway = Math.sin(t * 1.1) * 0.014 + turnN * 0.035;
+    ctx.save();
+    ctx.rotate(sway);
+
+    const backGrad = ctx.createLinearGradient(0, -hh * 1.15, 0, hh * 0.85);
+    backGrad.addColorStop(0, rgba(P.hair));
+    backGrad.addColorStop(1, rgba(P.hairDark));
+    ctx.fillStyle = backGrad;
+
+    if (type === "long") {
+      const longP = new Path2D();
+      longP.moveTo(-hw * 1.06, -hh * 0.52);
+      longP.bezierCurveTo(-hw * 1.24, -hh * 0.05, -hw * 1.20, hh * 0.58, -hw * 0.92, hh * 0.92);
+      longP.quadraticCurveTo(-hw * 0.72, hh * 0.84, -hw * 0.66, hh * 0.45);
+      longP.lineTo(hw * 0.66, hh * 0.45);
+      longP.quadraticCurveTo(hw * 0.72, hh * 0.84, hw * 0.92, hh * 0.92);
+      longP.bezierCurveTo(hw * 1.20, hh * 0.58, hw * 1.24, -hh * 0.05, hw * 1.06, -hh * 0.52);
+      longP.closePath();
+      ctx.fill(longP);
+      ctx.strokeStyle = rgba(P.hairDark, 0.55);
+      ctx.lineWidth = Math.max(1, hh * 0.014);
+      ctx.stroke(longP);
+    } else if (type === "afro") {
+      ctx.beginPath();
+      ctx.ellipse(0, -hh * 0.24, hw * 1.32, hh * 1.12, 0, 0, TAU);
+      ctx.fill();
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * TAU;
+        const px = Math.cos(a) * hw * 1.02;
+        const py = -hh * 0.24 + Math.sin(a) * hh * 0.86;
+        ctx.beginPath();
+        ctx.arc(px, py, hw * 0.42, 0, TAU);
+        ctx.fill();
+      }
+    } else if (type === "bun") {
+      const bunX = turnN * hw * 0.08;
+      const bunY = -hh * 1.18;
+      const bunR = Math.max(4, hw * 0.36);
+      ctx.beginPath();
+      ctx.arc(bunX, bunY, bunR, 0, TAU);
+      ctx.fillStyle = rgba(P.hair);
+      ctx.fill();
+      ctx.strokeStyle = rgba(P.hairDark, 0.65);
+      ctx.lineWidth = Math.max(1, hh * 0.015);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(bunX, bunY + bunR * 0.78, bunR * 0.72, bunR * 0.16, 0, 0, TAU);
+      ctx.fillStyle = rgba(P.hairDark);
+      ctx.fill();
+    } else if (type === "ponytail") {
+      const tieX = hw * 0.76 - turnN * hw * 0.16;
+      const tieY = -hh * 0.72;
+      ctx.beginPath();
+      ctx.moveTo(tieX - hw * 0.12, tieY - hh * 0.08);
+      ctx.bezierCurveTo(
+        tieX + hw * 0.58, tieY - hh * 0.22,
+        tieX + hw * 0.76, tieY + hh * 0.55,
+        tieX + hw * 0.34, tieY + hh * 1.24
+      );
+      ctx.quadraticCurveTo(
+        tieX + hw * 0.12, tieY + hh * 0.85,
+        tieX + hw * 0.06, tieY + hh * 0.18
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = rgba(P.hairDark, 0.55);
+      ctx.lineWidth = Math.max(1, hh * 0.014);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(tieX, tieY, Math.max(2.5, hw * 0.12), 0, TAU);
+      ctx.fillStyle = rgba(P.hairDark);
+      ctx.fill();
+    } else if (type === "curly") {
+      ctx.beginPath();
+      ctx.ellipse(0, -hh * 0.22, hw * 1.16, hh * 0.96, 0, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawHairFront(hw, hh, t, turnN) {
+    if (!ctx || look.hair === "bald") return;
+    const type = look.hair, P = palette, hy = hh * (HAIRLINE[type] ?? -0.56);
+    const tiltHair = Math.sin(t * 1.1) * 0.012 + turnN * 0.032;
+
+    ctx.save();
+    ctx.rotate(tiltHair);
+
+    const crownGrad = ctx.createLinearGradient(0, -hh * 1.24, 0, hy + hh * 0.25);
+    crownGrad.addColorStop(0, rgba(lighten(P.hair, 0.10)));
+    crownGrad.addColorStop(0.55, rgba(P.hair));
+    crownGrad.addColorStop(1, rgba(P.hairDark));
+
+    if (type === "spiky") {
+      const cap = hairCapPath(hw, hh, hy);
+      ctx.fillStyle = crownGrad;
+      ctx.fill(cap);
+
+      const spikeCount = 9;
+      for (let i = 0; i < spikeCount; i++) {
+        const u = i / (spikeCount - 1);
+        const bx = -hw * 0.94 + u * hw * 1.88;
+        const archLift = Math.sin(u * Math.PI);
+        const tipX = bx + (u - 0.5) * hw * 0.26 + Math.sin(t * 2.2 + i) * hw * 0.02;
+        const tipY = -hh * (0.98 + archLift * 0.34) - (i % 2 === 0 ? hh * 0.07 : 0);
+        const halfW = hw * (0.14 + archLift * 0.05);
+
+        ctx.beginPath();
+        ctx.moveTo(bx - halfW, hy + hh * 0.04);
+        ctx.quadraticCurveTo(bx - halfW * 0.35, (hy + tipY) * 0.55, tipX, tipY);
+        ctx.quadraticCurveTo(bx + halfW * 0.35, (hy + tipY) * 0.55, bx + halfW, hy + hh * 0.04);
+        ctx.closePath();
+        ctx.fillStyle = i % 2 === 0 ? rgba(P.hair) : rgba(lighten(P.hair, 0.07));
+        ctx.fill();
+        ctx.strokeStyle = rgba(P.hairDark, 0.55);
+        ctx.lineWidth = Math.max(1, hh * 0.014);
+        ctx.stroke();
+      }
+    } else if (type === "curly") {
+      const cap = hairCapPath(hw, hh, hy);
+      ctx.fillStyle = crownGrad;
+      ctx.fill(cap);
+
+      const curlR = Math.max(3, hw * 0.155);
+      for (let i = 0; i < 8; i++) {
+        const u = i / 7;
+        const cxCurl = -hw * 0.92 + u * hw * 1.84;
+        const cyCurl = hy + hh * 0.04 + Math.sin(u * Math.PI) * hh * 0.06 + Math.cos(i * 2.1) * hh * 0.025;
+        ctx.beginPath();
+        ctx.arc(cxCurl, cyCurl, curlR * (0.88 + Math.sin(i * 1.5) * 0.14), 0, TAU);
+        ctx.fillStyle = i % 2 === 0 ? rgba(P.hair) : rgba(lighten(P.hair, 0.08));
+        ctx.fill();
+        ctx.strokeStyle = rgba(P.hairDark, 0.45);
+        ctx.lineWidth = Math.max(1, hh * 0.012);
+        ctx.stroke();
+      }
+      for (let i = 0; i <= 7; i++) {
+        const a = Math.PI * 1.05 + (i / 7) * Math.PI * 0.9;
+        const cxCrown = Math.cos(a) * hw * 0.96;
+        const cyCrown = -hh * 0.46 + Math.sin(a) * hh * 0.64;
+        ctx.beginPath();
+        ctx.arc(cxCrown, cyCrown, curlR * 1.05, 0, TAU);
+        ctx.fillStyle = rgba(P.hair);
+        ctx.fill();
+      }
+    } else {
+      const cap = hairCapPath(hw, hh, hy);
+      ctx.fillStyle = crownGrad;
+      ctx.fill(cap);
+      ctx.lineWidth = Math.max(1, hh * 0.015);
+      ctx.strokeStyle = rgba(P.hairDark, 0.55);
+      ctx.stroke(cap);
+
+      ctx.strokeStyle = rgba(P.hairDark, 0.42);
+      ctx.lineWidth = Math.max(1, hh * 0.015);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-hw * 0.42, hy + hh * 0.04);
+      ctx.quadraticCurveTo(-hw * 0.16, hy + hh * 0.20, hw * 0.06, hy + hh * 0.11);
+      ctx.moveTo(hw * 0.24, hy + hh * 0.05);
+      ctx.quadraticCurveTo(hw * 0.48, hy + hh * 0.16, hw * 0.68, hy + hh * 0.04);
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.56, hy - hh * 0.34);
+    ctx.quadraticCurveTo(-hw * 0.06, hy - hh * 0.62, hw * 0.44, hy - hh * 0.30);
+    ctx.lineWidth = Math.max(1.2, hh * 0.042);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = rgba(P.hairLight, 0.32);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawCartoonHead(headR, turnN, t) {
+    if (!ctx) return;
+    const P = palette, mod = genderMod(), faceType = look.face;
+    const hw = headR * (FACE_RATIO[faceType] || 0.8), hh = headR;
+    const shift = turnN * hw * 0.14;
+    const faceP = buildFacePath(hw, hh, faceType, look.gender);
+
+    drawHairBack(hw, hh, t, turnN); drawEars(hw, hh);
+
+    const grad = ctx.createLinearGradient(0, -hh, 0, hh);
+    grad.addColorStop(0, rgba(lighten(P.skin, 0.10))); grad.addColorStop(0.62, rgba(P.skin)); grad.addColorStop(1, rgba(darken(P.skin, 0.10)));
+    ctx.fillStyle = grad; ctx.fill(faceP);
+    ctx.lineWidth = Math.max(1, hh * 0.018); ctx.strokeStyle = rgba(P.skinDark, 0.6); ctx.stroke(faceP);
+
+    ctx.save(); ctx.clip(faceP);
+    if (face.likenessLayer && face.likenessBlend > 0.01) {
+      ctx.save(); ctx.globalAlpha = face.likenessBlend * 0.65;
+      ctx.drawImage(face.likenessLayer, -headR * 0.80 + shift * 0.7, -headR * 1.01, headR * 1.60, headR * 2.02);
+      ctx.restore();
+    }
+
+    const sh = ctx.createRadialGradient(0, -hh * 0.15, hh * 0.15, 0, 0, hh * 1.3);
+    sh.addColorStop(0, "rgba(255,255,255,0.10)"); sh.addColorStop(0.72, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,0.16)");
+    ctx.fillStyle = sh; ctx.fillRect(-hw * 1.3, -hh * 1.3, hw * 2.6, hh * 2.8);
+
+    for (const s of [-1, 1]) {
+      const bx = s * hw * 0.62, by = hh * 0.30;
+      const bg = ctx.createRadialGradient(bx, by, 0, bx, by, hw * 0.32);
+      bg.addColorStop(0, rgba(P.blush, mod.blushAlpha)); bg.addColorStop(1, rgba(P.blush, 0));
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, hw * 0.32, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+
+    drawBeard(faceP, hw, hh);
+    ctx.save(); ctx.translate(shift, 0);
+    drawEyes(hw, hh, clamp01(state.blink), state.expression);
+    drawBrows(hw, hh, state.expression);
+    drawNose(hw, hh);
+    drawMouth(hw, hh, state.expression, clamp01(state.mouth), state.lipWide);
+    drawGlasses(hw, hh);
+    drawJewellery(hw, hh);
+    ctx.restore();
+
+    if (look.mole) {
+      ctx.beginPath(); ctx.arc(hw * 0.52 + shift, hh * 0.40, Math.max(1.5, hh * 0.022), 0, TAU);
+      ctx.fillStyle = "#6b4a3a"; ctx.fill();
+    }
+    drawHairFront(hw, hh, t, turnN);
+  }
+
+  /* =========================================================
+     Avatar Movement Actions (Walk, March, Point, Fly)
+     ========================================================= */
+  const MOVE_ACTIONS = ["walk", "march", "point", "lookSlide", "watchFly"];
+
+  function updateMovementAction(t, baseR, floatingCenter, isPresenterMaximized) {
+    const act = state.maxAction;
+    const canMove = state.allowMovement && !avatarPointerDrag;
+
+    if (!canMove) {
+      act.type = "idle";
+      act.walkTargetX = 0;
+      act.walkTargetY = 0;
+      act.walkOffsetX += (0 - act.walkOffsetX) * 0.16;
+      act.walkOffsetY += (0 - act.walkOffsetY) * 0.16;
+      act.pointTargetStrength = 0;
+      act.pointStrength += (0 - act.pointStrength) * 0.18;
+      return;
+    }
+
+    if (t >= act.nextSwitchAt) {
+      const candidates = MOVE_ACTIONS.filter((m) => m !== act.type);
+      act.type = candidates[Math.floor(Math.random() * candidates.length)];
+      act.nextSwitchAt = t + 2.4 + Math.random() * 2.4;
+
+      if (act.type === "walk") {
+        const minX = baseR + 24;
+        const maxX = Math.max(minX + 40, isPresenterMaximized ? W * 0.72 : W - baseR - 24);
+        const minY = baseR + 24;
+        const maxY = Math.max(minY + 40, H - baseR * 2.6 - 20);
+        const desiredX = minX + Math.random() * (maxX - minX);
+        const desiredY = minY + Math.random() * (maxY - minY);
+        const anchorX = isPresenterMaximized ? floatingCenter.x : W / 2;
+        const anchorY = isPresenterMaximized ? floatingCenter.y : H / 2 - 52;
+        act.walkTargetX = desiredX - anchorX;
+        act.walkTargetY = desiredY - anchorY;
+      } else {
+        act.walkTargetX = act.walkOffsetX;
+        act.walkTargetY = act.walkOffsetY;
+      }
+
+      act.pointTargetStrength = act.type === "point" ? 1 : 0;
+    }
+
+    act.walkOffsetX += (act.walkTargetX - act.walkOffsetX) * 0.045;
+    act.walkOffsetY += (act.walkTargetY - act.walkOffsetY) * 0.045;
+    act.pointStrength += (act.pointTargetStrength - act.pointStrength) * 0.12;
+  }
+
+  /* =========================================================
+     Main Animation Loop: draw(now)
+     ========================================================= */
+  function draw(now) {
+    const ts = typeof now === "number" && !Number.isNaN(now) ? now : performance.now();
+    const t = ts / 1000;
+
+    const isPresenterMaximized = document.body.classList.contains("presenter-maximized");
+    const isMovingActive = state.allowMovement && !avatarPointerDrag;
+
+    let blink = 0;
+    if (state.idle.blink) {
+      if (state.blinkStart < 0 && t > state.nextBlinkAt) {
+        state.blinkStart = t; state.nextBlinkAt = t + 2 + Math.random() * 3.5;
+      }
+      if (state.blinkStart >= 0) {
+        const p = (t - state.blinkStart) / 0.16;
+        if (p >= 1) state.blinkStart = -1;
+        else blink = Math.sin(p * Math.PI);
+      }
+    } else {
+      state.blinkStart = -1;
+    }
+    state.blink = blink;
+
+    const baseR = Math.min(W, H) * (isPresenterMaximized ? 0.085 : 0.165);
+    const defaultFloatingCenter = { x: W - baseR - 38, y: H - baseR * 2.1 - 24 };
+    const floatingCenter = avatarFloatingCenter || defaultFloatingCenter;
+    updateMovementAction(t, baseR, floatingCenter, isPresenterMaximized);
+
+    const cxPreview = isPresenterMaximized
+      ? floatingCenter.x + state.maxAction.walkOffsetX + state.turn * 0.25
+      : W / 2 + state.turn * 0.8 + state.maxAction.walkOffsetX;
+    const cyPreview = isPresenterMaximized
+      ? floatingCenter.y + state.maxAction.walkOffsetY
+      : H / 2 - 52 + state.maxAction.walkOffsetY;
+
+    if (isMovingActive && state.maxAction.type === "watchFly") {
+      const flyPos = getFlyPosition(t, cxPreview, cyPreview, baseR);
+      state.lookTargetX = clamp((flyPos.x - cxPreview) / (baseR * 1.4), -1, 1);
+      state.lookTargetY = clamp((flyPos.y - cyPreview) / (baseR * 1.1), -0.8, 0.8);
+    } else if (isMovingActive && (state.maxAction.type === "lookSlide" || state.maxAction.type === "point")) {
+      state.lookTargetX = -0.85 + Math.sin(t * 2.1) * 0.15;
+      state.lookTargetY = -0.15 + Math.cos(t * 1.7) * 0.12;
+    } else if (state.idle.look) {
+      if (t > state.nextLookAt) {
+        state.lookTargetX = Math.random() * 2 - 1;
+        state.lookTargetY = Math.random() * 1.4 - 0.7;
+        state.nextLookAt = t + 1.3 + Math.random() * 2.2;
+      }
+    } else {
+      state.lookTargetX = 0; state.lookTargetY = 0;
+    }
+    state.lookX += (state.lookTargetX - state.lookX) * 0.10;
+    state.lookY += (state.lookTargetY - state.lookY) * 0.10;
+
+    let targetOpen = 0;
+    if (state.speaking) {
+      const since = ts - lip.lastBoundary;
+      const pulse = 0.55 + 0.45 * Math.exp(-since / 180);
+      const osc = 0.5 + 0.5 * Math.sin(t * 17 + Math.sin(t * 6.3) * 1.6);
+      targetOpen = clamp01((0.12 + 0.88 * osc) * pulse);
+      state.lipWide = 0.5 + 0.5 * Math.sin(t * 9.1 + 1.3);
+    } else {
+      state.lipWide += (0.5 - state.lipWide) * 0.2;
+    }
+    state.mouth += (targetOpen - state.mouth) * 0.40;
+
+    if (ctx) {
+      const isSteppingAction = isMovingActive && (state.maxAction.type === "walk" || state.maxAction.type === "march");
+      const bobAmp = state.maxAction.type === "march" ? 6.5 : 4.2;
+      const actionBobY = isSteppingAction ? -Math.abs(Math.sin(t * (state.maxAction.type === "march" ? 9.5 : 7.2))) * bobAmp : 0;
+      const actionTilt = isMovingActive
+        ? (state.maxAction.type === "walk" || state.maxAction.type === "march"
+          ? Math.sin(t * 7.2) * 3.2
+          : state.maxAction.type === "watchFly"
+            ? Math.sin(t * 4.5) * 4.5
+            : state.maxAction.type === "lookSlide"
+              ? -2.8
+              : 0)
+        : 0;
+
+      const breathScale = state.idle.breath ? 1 + Math.sin(t * 1.7) * 0.012 : 1;
+      const floatY = state.idle.float ? Math.sin(t * 1.1) * 8 : 0;
+      const swayX = state.speaking ? Math.sin(t * 2.6) * 2 : 0;
+      const nodY = state.speaking ? Math.sin(t * 5.2) * 1.5 : 0;
+      const speakTilt = state.speaking ? Math.sin(t * 3.4) * 1.2 : 0;
+
+      const headR = baseR * breathScale;
+      const actionTurnOffset = isMovingActive
+        ? (state.maxAction.type === "lookSlide" || state.maxAction.type === "point" ? -8 : 0)
+        : 0;
+      const turnN = clamp((state.turn + actionTurnOffset) / 30, -1, 1);
+
+      const cx = isPresenterMaximized
+        ? floatingCenter.x + state.maxAction.walkOffsetX + state.turn * 0.25 + swayX * 0.35
+        : W / 2 + state.turn * 0.8 + state.maxAction.walkOffsetX + swayX;
+      const cy = isPresenterMaximized
+        ? floatingCenter.y + state.maxAction.walkOffsetY + floatY * 0.35 + nodY * 0.35 + actionBobY
+        : H / 2 - 52 + state.maxAction.walkOffsetY + floatY + nodY + actionBobY;
+
+      ctx.clearRect(0, 0, W, H);
+
+      const glow = ctx.createRadialGradient(cx, cy + headR * 0.7, 0, cx, cy + headR * 0.7, headR * 2.6);
+      glow.addColorStop(0, "rgba(94, 146, 255, 0.16)"); glow.addColorStop(0.55, "rgba(70, 110, 200, 0.06)"); glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy + headR * 0.7, headR * 2.6, 0, TAU); ctx.fill();
+
+      ctx.save(); ctx.translate(cx, cy + headR * 2.06); ctx.scale(1, 0.26);
+      const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, headR * 0.85);
+      sh.addColorStop(0, "rgba(0, 0, 0, 0.34)"); sh.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, headR * 0.85, 0, TAU); ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(((state.tilt + speakTilt + actionTilt) * Math.PI) / 180);
+      ctx.scale(1 - Math.abs(turnN) * 0.12, 1);
+
+      drawSmallBody(headR, turnN, t, isMovingActive);
+      if (faceMode === "photo" && face.texture) drawPhotoHead(headR, turnN);
+      else drawCartoonHead(headR, turnN, t);
+
+      ctx.restore();
+
+      if (isMovingActive) {
+        drawBuzzingFly(t, cx, cy, headR);
+      }
+    }
+
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  /* =========================================================
+     Speech, Lip Sync & Chunked Language Pair Translation
+     ========================================================= */
+  const hasSpeech = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  let speechToken = 0;
+  let navToken = 0;
+  let presenting = false;
+  let slideIndex = 0;
+  let voiceCache = [];
+
+  const LANGS = [
+    ["en-US", "English (US)"], ["en-GB", "English (UK)"], ["en-AU", "English (AU)"],
+    ["en-IN", "English (India)"], ["zh-CN", "中文 (简体)"], ["zh-TW", "中文 (繁體)"],
+    ["es-ES", "Español (ES)"], ["es-MX", "Español (MX)"], ["fr-FR", "Français"],
+    ["de-DE", "Deutsch"], ["it-IT", "Italiano"], ["pt-BR", "Português (BR)"],
+    ["pt-PT", "Português (PT)"], ["nl-NL", "Nederlands"], ["sv-SE", "Svenska"],
+    ["da-DK", "Dansk"], ["nb-NO", "Norsk"], ["fi-FI", "Suomi"],
+    ["pl-PL", "Polski"], ["cs-CZ", "Čeština"], ["sk-SK", "Slovenčina"],
+    ["hu-HU", "Magyar"], ["ro-RO", "Română"], ["tr-TR", "Türkçe"],
+    ["ru-RU", "Русский"], ["uk-UA", "Українська"], ["el-GR", "Ελληνικά"],
+    ["hi-IN", "हिन्दी"], ["bn-IN", "বাংলা"], ["ta-IN", "தமிழ்"],
+    ["te-IN", "తెలుగు"], ["mr-IN", "मराठी"], ["gu-IN", "ગુજરાતી"],
+    ["kn-IN", "ಕನ್ನಡ"], ["ml-IN", "മലയാളം"], ["pa-IN", "ਪੰਜਾਬੀ"],
+    ["ur-PK", "اردو"], ["ar-SA", "العربية"], ["he-IL", "עברית"],
+    ["fa-IR", "فارسی"], ["ja-JP", "日本語"], ["ko-KR", "한국어"],
+    ["th-TH", "ไทย"], ["vi-VN", "Tiếng Việt"], ["id-ID", "Bahasa Indonesia"],
+    ["ms-MY", "Bahasa Melayu"], ["tl-PH", "Filipino"], ["sw-KE", "Kiswahili"]
+  ];
+
+  const MALE_NAMES = new Set([
+    "david", "mark", "george", "james", "daniel", "alex", "fred", "tom", "thomas",
+    "oliver", "arthur", "guy", "ryan", "eric", "christopher", "brian", "matthew",
+    "joe", "josh", "justin", "kevin", "liam", "nathan", "paul", "peter", "richard",
+    "robert", "sam", "steve", "william", "xander", "aaron", "adam", "andrew", "ben",
+    "benjamin", "carl", "charlie", "chris", "connor", "edward", "frank", "gary",
+    "greg", "henry", "ian", "jack", "jacob", "jason", "john", "jonathan", "jordan",
+    "julian", "ken", "lee", "leo", "lucas", "luke", "martin", "max", "michael",
+    "miguel", "mike", "nick", "nicolas", "noah", "patrick", "philip", "raj", "ralph",
+    "roger", "ronan", "rory", "russell", "scott", "sean", "simon", "stephen",
+    "stuart", "ted", "tim", "tony", "tyler", "victor", "vincent", "walter", "wayne",
+    "yuri", "yunxi", "liang", "kangkang", "binbin", "zhiyu", "diego", "jorge",
+    "carlos", "luis", "pedro", "mateo", "hugo", "lorenzo", "marco", "andres"
+  ]);
+
+  const FEMALE_NAMES = new Set([
+    "samantha", "victoria", "karen", "moira", "tessa", "fiona", "allison", "ava",
+    "susan", "zira", "hazel", "catherine", "amy", "emma", "emily", "olivia", "sophia",
+    "isabella", "mia", "charlotte", "amelia", "harper", "evelyn", "abigail", "ella",
+    "elizabeth", "camila", "luna", "sofia", "avery", "mila", "aria", "scarlett",
+    "penelope", "layla", "chloe", "nora", "lily", "eleanor", "hannah", "lillian",
+    "addison", "aubrey", "ellie", "stella", "natalie", "zoe", "leah", "audrey",
+    "claire", "skylar", "lucy", "paisley", "everly", "anna", "caroline", "kennedy",
+    "maya", "sarah", "alice", "madelyn", "adeline", "alexa", "sienna", "ariana",
+    "grace", "alexandra", "paige", "madison", "siri", "kyoko", "tingting", "sinji",
+    "meijia", "yaoyao", "lili", "huihui", "xiaoxiao", "xiaoyi", "monica", "paulina",
+    "luciana", "joana", "ines", "catarina", "maria", "ana", "laura", "elena",
+    "giulia", "chiara", "amelie", "juliette", "lea", "lena", "hanna", "ingrid",
+    "moira", "kathy", "karen", "nora", "veena", "rishi", "kalpana", "swara"
+  ]);
+
+  function guessVoiceGender(v) {
+    const text = `${v.name || ""} ${v.voiceURI || ""}`.toLowerCase();
+    if (/\b(female|woman|girl|lady|fem)\b/.test(text)) return "female";
+    if (/\b(male|man|boy|guy|masc)\b/.test(text)) return "male";
+    const words = text.replace(/[^a-z\s]/g, " ").split(/\s+/);
+    for (const w of words) {
+      if (FEMALE_NAMES.has(w)) return "female";
+      if (MALE_NAMES.has(w)) return "male";
+    }
+    return "unknown";
+  }
+
+  const GENDER_PITCH = { any: 1.0, male: 0.82, female: 1.16 };
+
+  function updatePitchLabel() {
+    if (pitchVal && voicePitch) pitchVal.textContent = Number(voicePitch.value).toFixed(2);
+  }
+  function applyGenderPitch() {
+    if (!voiceGenderSel || !voicePitch) return;
+    voicePitch.value = String(GENDER_PITCH[voiceGenderSel.value] ?? 1);
+    updatePitchLabel();
+  }
+
+  function initLangSelect() {
+    if (voiceLangSel) {
+      voiceLangSel.innerHTML = "";
+      for (const [code, name] of LANGS) {
+        const o = document.createElement("option");
+        o.value = code; o.textContent = `${name} — ${code}`;
+        voiceLangSel.appendChild(o);
+      }
+      voiceLangSel.value = "en-US";
+    }
+    if (translateLangSel) {
+      translateLangSel.innerHTML = "";
+      for (const [code, name] of LANGS) {
+        const to = document.createElement("option");
+        to.value = code; to.textContent = `${name} — ${code}`;
+        translateLangSel.appendChild(to);
+      }
+      translateLangSel.value = "zh-CN";
+    }
+  }
+  initLangSelect();
+
+  function populateVoices() {
+    if (!voiceLangSel || !voiceSelect || !voiceGenderSel) return;
+    const lang = voiceLangSel.value || "en-US", prefix = lang.split("-")[0].toLowerCase(), want = voiceGenderSel.value || "any";
+    const byLang = voiceCache.filter((v) => String(v.lang || "").replace("_", "-").toLowerCase().startsWith(prefix));
+    const base = byLang.length ? byLang : voiceCache;
+    let pool = base, note = "";
+
+    if (want !== "any") {
+      const matched = base.filter((v) => guessVoiceGender(v) === want);
+      if (matched.length) pool = matched;
+      else note = `No ${want} voice installed for this language — showing all voices. Pitch is shifted instead.`;
+    }
+
+    const prev = voiceSelect.value;
+    voiceSelect.innerHTML = "";
+    const def = document.createElement("option");
+    def.value = "__default"; def.textContent = pool.length ? "Default voice" : "Default (no match)";
+    voiceSelect.appendChild(def);
+
+    for (const v of pool) {
+      const o = document.createElement("option");
+      o.value = v.voiceURI;
+      const g = guessVoiceGender(v), mark = g === "female" ? " ♀" : g === "male" ? " ♂" : "";
+      o.textContent = `${v.name} (${v.lang})${mark}`;
+      voiceSelect.appendChild(o);
+    }
+
+    const prevValid = prev && [...voiceSelect.options].some((o) => o.value === prev);
+    if (prevValid) voiceSelect.value = prev;
+    else if (want !== "any" && pool !== base && pool.length) voiceSelect.value = pool[0].voiceURI;
+
+    if (voiceHintEl) { voiceHintEl.textContent = note; voiceHintEl.classList.toggle("warn", !!note); }
+  }
+
+  function loadVoices() {
+    if (!hasSpeech) return;
+    try { voiceCache = window.speechSynthesis.getVoices() || []; } catch (_e) { voiceCache = []; }
+    populateVoices();
+  }
+
+  if (hasSpeech) {
+    loadVoices();
+    if (typeof window.speechSynthesis.addEventListener === "function") {
+      window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+    }
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  } else {
+    setStatus("Speech synthesis is unavailable; visual controls still work.");
+  }
+
+  if (voiceLangSel) voiceLangSel.addEventListener("change", populateVoices);
+  if (voiceGenderSel) {
+    voiceGenderSel.addEventListener("change", () => {
+      applyGenderPitch(); populateVoices();
+      const g = voiceGenderSel.value;
+      setStatus(g !== "any" ? `Voice set to ${g}. Pitch adjusted to ${GENDER_PITCH[g].toFixed(2)}.` : "Voice gender set to any.");
+    });
+  }
+  if (voicePitch) voicePitch.addEventListener("input", updatePitchLabel);
+  updatePitchLabel();
+
+  function currentVoice() {
+    if (!voiceSelect) return null;
+    return voiceCache.find((v) => v.voiceURI === voiceSelect.value) || null;
+  }
+
+  function speak(text, opts = {}) {
+    if (!hasSpeech) { setStatus("Speech synthesis is unavailable in this browser."); return false; }
+    const clean = String(text || "").trim();
+    if (!clean) { setStatus("Nothing to say yet."); return false; }
+
+    const token = ++speechToken;
+    try { window.speechSynthesis.cancel(); } catch (_e) { /* ignore */ }
+
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = opts.lang || (voiceLangSel && voiceLangSel.value) || "en-US";
+    u.rate = opts.rate || 0.95;
+    u.pitch = opts.pitch != null ? opts.pitch : (Number(voicePitch && voicePitch.value) || 1);
+    u.volume = 1;
+    if (opts.voice) u.voice = opts.voice;
+
+    u.onstart = () => {
+      if (token !== speechToken) return;
+      state.speaking = true; lip.lastBoundary = performance.now(); setStatus("Speaking…");
+    };
+    u.onboundary = () => {
+      if (token !== speechToken) return;
+      lip.lastBoundary = performance.now();
+    };
+    u.onend = () => {
+      if (token !== speechToken) return;
+      state.speaking = false; state.mouth = 0;
+      if (opts.onend) opts.onend(); else setStatus("Ready");
+    };
+    u.onerror = (event) => {
+      if (token !== speechToken) return;
+      state.speaking = false; state.mouth = 0;
+      if (opts.onerror) opts.onerror(event); else setStatus(`Speech error: ${(event && event.error) || "unknown"}`);
+    };
+
+    state.speaking = true; lip.lastBoundary = performance.now();
+    try { window.speechSynthesis.speak(u); }
+    catch (_e) { state.speaking = false; setStatus("Speech failed to start."); return false; }
+    return true;
+  }
+
+  function stopSpeech() {
+    speechToken++;
+    if (hasSpeech) { try { window.speechSynthesis.cancel(); } catch (_e) { /* ignore */ } }
+    state.speaking = false; state.mouth = 0;
+  }
+
+  if (btnSpeak) {
+    btnSpeak.addEventListener("click", () => speak(ttsText ? ttsText.value : "", {
+      voice: currentVoice(), lang: voiceLangSel ? voiceLangSel.value : "en-US"
+    }));
+  }
+  if (btnStopSpeak) {
+    btnStopSpeak.addEventListener("click", () => { navToken++; presenting = false; stopSpeech(); setStatus("Stopped."); });
+  }
+
+  function toMyMemoryLangTag(locale) {
+    const clean = String(locale || "").trim();
+    if (!clean || clean.toLowerCase() === "auto") return "autodetect";
+    const lower = clean.toLowerCase();
+    if (lower === "zh-tw" || lower === "zh-hk" || lower === "zh-mo") return "zh-TW";
+    if (lower === "zh-cn" || lower === "zh-sg") return "zh-CN";
+    return clean.split("-")[0].toLowerCase();
+  }
+
+  function splitTextIntoTranslationChunks(text, maxLen = 280) {
+    const clean = String(text || "").trim();
+    if (!clean) return [];
+    if (clean.length <= maxLen) return [clean];
+    const parts = clean.match(/[^.!?。！？\n]+[.!?。！？\n]*|.{1,280}/g) || [clean];
+    const chunks = [];
+    let current = "";
+    for (const part of parts) {
+      const p = part.trim();
+      if (!p) continue;
+      if (!current) current = p;
+      else if (current.length + p.length + 1 <= maxLen) current += " " + p;
+      else { chunks.push(current); current = p; }
+    }
+    if (current) chunks.push(current);
+    return chunks.length ? chunks : [clean];
+  }
+
+  async function fetchSingleChunkTranslation(chunk, langPair, timeoutMs = 12000) {
+    const endpoint = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(langPair)}`;
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const resp = await fetch(endpoint, controller ? { signal: controller.signal } : undefined);
+      if (!resp.ok) throw new Error(`Translation service returned HTTP ${resp.status}.`);
+      const payload = await resp.json();
+      const translated = payload && payload.responseData && typeof payload.responseData.translatedText === "string"
+        ? payload.responseData.translatedText.trim() : "";
+      const quotaExceeded = Boolean(
+        payload && typeof payload.responseDetails === "string" &&
+        /quota|limit|too many requests/i.test(payload.responseDetails)
+      );
+      if (!translated || quotaExceeded) {
+        throw new Error(quotaExceeded
+          ? "Translation quota reached — try again shortly or edit text directly."
+          : "Empty translation response received.");
+      }
+      return translated;
+    } catch (err) {
+      if (err && err.name === "AbortError") throw new Error("Translation timed out — please try again.");
+      throw err instanceof Error ? err : new Error("Translation failed.");
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function translateTextWithMyMemory(text, sourceLocale, targetLocale) {
+    const clean = String(text || "").trim();
+    if (!clean) throw new Error("Nothing to translate.");
+
+    const srcTag = toMyMemoryLangTag(sourceLocale), tgtTag = toMyMemoryLangTag(targetLocale);
+    if (srcTag !== "autodetect" && srcTag.toLowerCase() === tgtTag.toLowerCase()) return clean;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      throw new Error("Offline — translation requires an internet connection.");
+    }
+
+    const langPair = `${srcTag}|${tgtTag}`;
+    const chunks = splitTextIntoTranslationChunks(clean, 280);
+    const outChunks = [];
+
+    for (const chunk of chunks) {
+      try {
+        outChunks.push(await fetchSingleChunkTranslation(chunk, langPair, 12000));
+      } catch (firstErr) {
+        try {
+          outChunks.push(await fetchSingleChunkTranslation(chunk, langPair, 15000));
+        } catch (_secondErr) {
+          throw firstErr;
+        }
+      }
+    }
+    return outChunks.join(" ").trim();
+  }
+
+  function getSourceTextForTranslation() {
+    if (translateSourceSel && translateSourceSel.value === "slide") {
+      const activeSlide = slides[slideIndex] || slides[0];
+      return getNarrationTextForSlide(activeSlide).trim();
+    }
+    return ttsText ? String(ttsText.value || "").trim() : "";
+  }
+
+  function resolveSourceLocaleForTranslation() {
+    const mode = (translateFromLangSel && translateFromLangSel.value) || "auto";
+    if (mode === "voice") return (voiceLangSel && voiceLangSel.value) || "en-US";
+    return mode;
+  }
+
+  async function handleTranslateAction(shouldSpeakAfter) {
+    const sourceText = getSourceTextForTranslation();
+    if (!sourceText) {
+      const isSlideMode = translateSourceSel && translateSourceSel.value === "slide";
+      setStatus(isSlideMode
+        ? "Nothing to translate — check Read from slide or Read from note on a slide with text."
+        : "Nothing to translate.");
+      return;
+    }
+
+    const sourceLocale = resolveSourceLocaleForTranslation();
+    const targetLocale = (translateLangSel && translateLangSel.value) || "zh-CN";
+    const targetOption = translateLangSel && translateLangSel.selectedOptions && translateLangSel.selectedOptions[0];
+    const targetLabel = targetOption ? targetOption.textContent : targetLocale;
+
+    if (btnTranslate) btnTranslate.disabled = true;
+    if (btnTranslateSpeak) btnTranslateSpeak.disabled = true;
+    setStatus(`Translating to ${targetLabel}…`);
+
+    try {
+      const translated = await translateTextWithMyMemory(sourceText, sourceLocale, targetLocale);
+      if (ttsText) ttsText.value = translated;
+
+      let effectiveLang = (voiceLangSel && voiceLangSel.value) || "en-US";
+      if (syncVoiceLangEl && syncVoiceLangEl.checked && voiceLangSel) {
+        voiceLangSel.value = targetLocale;
+        populateVoices();
+        effectiveLang = targetLocale;
+      }
+
+      if (shouldSpeakAfter) speak(translated, { voice: currentVoice(), lang: effectiveLang });
+      else setStatus(`Translated to ${targetLabel}.`);
+    } catch (err) {
+      const msg = (err && err.message) || "Translation unavailable.";
+      setStatus(`${msg} Keeping original text.`);
+      if (shouldSpeakAfter) speak(sourceText, { voice: currentVoice(), lang: (voiceLangSel && voiceLangSel.value) || "en-US" });
+    } finally {
+      if (btnTranslate) btnTranslate.disabled = false;
+      if (btnTranslateSpeak) btnTranslateSpeak.disabled = false;
+    }
+  }
+
+  if (btnTranslate) btnTranslate.addEventListener("click", () => handleTranslateAction(false));
+  if (btnTranslateSpeak) btnTranslateSpeak.addEventListener("click", () => handleTranslateAction(true));
+
+  /* =========================================================
+     High-res Slide Rasterizer & PPTX (.pptx only) Presenter
+     ========================================================= */
+  const pptxDropzone = $("pptxDropzone"), pptxInput = $("pptxInput"), pptxFileNameEl = $("pptxFileName");
+  const videoInput = $("videoInput"), audioInput = $("audioInput");
+  const btnLoadVideo = $("btnLoadVideo"), btnLoadAudio = $("btnLoadAudio"), btnClearMedia = $("btnClearMedia");
+  const mediaLabelEl = $("mediaLabel"), videoQueueListEl = $("videoQueueList");
+  const presenterVideoEl = $("presenterVideo"), presenterAudioEl = $("presenterAudio");
+
+  const uploadedVideos = [];
+  let activeAudioUrl = null, loadedSlideBlobUrls = [], totalPptxVideoSlots = 0;
+
+  const SCHEME_FALLBACK = {
+    dk1: "#111827", lt1: "#f8fafc", dk2: "#1e293b", lt2: "#e2e8f0",
+    accent1: "#4c78d6", accent2: "#22c55e", accent3: "#f59e0b",
+    accent4: "#ec4899", accent5: "#8b5cf6", accent6: "#06b6d4",
+    hlink: "#60a5fa", folHlink: "#c084fc"
+  };
+
+  function revokeSlideBlobUrls() {
+    for (const u of loadedSlideBlobUrls) { try { URL.revokeObjectURL(u); } catch (_e) { /* ignore */ } }
+    loadedSlideBlobUrls = [];
+  }
+
+  function getVideoForSlot(slotIdx) {
+    if (!uploadedVideos.length) return null;
+    return slotIdx < uploadedVideos.length ? uploadedVideos[slotIdx] : uploadedVideos[uploadedVideos.length - 1];
+  }
+
+  function computeSlideVideoMapping() {
+    const mapBySlideIndex = new Map();
+    let videoSequenceIndex = 0;
+    for (let sIdx = 0; sIdx < slides.length; sIdx++) {
+      const slideVids = (slides[sIdx].media || []).filter((m) => m.type === "video");
+      if (!slideVids.length) { mapBySlideIndex.set(sIdx, []); continue; }
+      mapBySlideIndex.set(sIdx, slideVids.map((m, localIdx) => {
+        const seqNum = ++videoSequenceIndex;
+        const uv = getVideoForSlot(seqNum - 1);
+        return {
+          sequenceNumber: seqNum, slideNumber: sIdx + 1, localSlot: localIdx + 1,
+          placeholderName: m.name, url: uv ? uv.url : m.url, displayName: uv ? uv.name : m.name,
+          mappedFromUpload: !!uv,
+          xPct: m.xPct != null ? m.xPct : 5, yPct: m.yPct != null ? m.yPct : 10,
+          wPct: m.wPct != null ? m.wPct : 90, hPct: m.hPct != null ? m.hPct : 80
+        };
+      }));
+    }
+    return mapBySlideIndex;
+  }
+
+  function renderVideoQueue() {
+    if (!videoQueueListEl) return;
+    videoQueueListEl.innerHTML = "";
+    if (!uploadedVideos.length) return;
+    const mapBySlide = computeSlideVideoMapping(), targetSlidesBySeq = [];
+    for (let sIdx = 0; sIdx < slides.length; sIdx++) {
+      for (const item of mapBySlide.get(sIdx) || []) targetSlidesBySeq.push(`Slide ${item.slideNumber}`);
+    }
+    uploadedVideos.forEach((v, idx) => {
+      const row = document.createElement("div"); row.className = "video-queue-item";
+      const labelSpan = document.createElement("span"); labelSpan.textContent = `${idx + 1}. ${v.name}`;
+      const badgeSpan = document.createElement("span"); badgeSpan.className = "video-queue-badge";
+      badgeSpan.textContent = targetSlidesBySeq[idx] ? `→ ${targetSlidesBySeq[idx]}` : "→ Unmapped (no video slide)";
+      row.appendChild(labelSpan); row.appendChild(badgeSpan);
+      videoQueueListEl.appendChild(row);
+    });
+  }
+
+  function loadImageElement(src) {
+    return new Promise((resolve) => {
+      if (!src) return resolve(null);
+      const im = new Image();
+      im.onload = () => resolve(im); im.onerror = () => resolve(null);
+      im.src = src;
+    });
+  }
+
+  async function rasterizeSlideToHighResImage(slideData, wEmu, hEmu) {
+    const outW = 1920;
+    const ratio = (wEmu > 0 && hEmu > 0) ? (hEmu / wEmu) : (9 / 16);
+    const outH = Math.max(480, Math.round(outW * ratio));
+    const off = document.createElement("canvas"); off.width = outW; off.height = outH;
+    const g = off.getContext("2d");
+
+    g.fillStyle = slideData.bgColor || "#141e33"; g.fillRect(0, 0, outW, outH);
+    if (slideData.bgImageUrl) {
+      const bgImg = await loadImageElement(slideData.bgImageUrl);
+      if (bgImg) g.drawImage(bgImg, 0, 0, outW, outH);
+    }
+
+    for (const bgEl of slideData.layoutImages || []) {
+      const im = await loadImageElement(bgEl.src);
+      if (im && im.naturalWidth > 0 && im.naturalHeight > 0) {
+        g.drawImage(im, (bgEl.xPct / 100) * outW, (bgEl.yPct / 100) * outH, (bgEl.wPct / 100) * outW, (bgEl.hPct / 100) * outH);
+      }
+    }
+
+    const hotspots = [];
+    for (const el of slideData.elements || []) {
+      const x = (el.xPct / 100) * outW, y = (el.yPct / 100) * outH;
+      const w = (el.wPct / 100) * outW, h = (el.hPct / 100) * outH;
+      if (el.fillColor) { g.fillStyle = el.fillColor; g.fillRect(x, y, w, h); }
+
+      if (el.kind === "image" && el.src) {
+        const im = await loadImageElement(el.src);
+        if (im && im.naturalWidth > 0 && im.naturalHeight > 0) {
+          const scale = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+          const dw = im.naturalWidth * scale, dh = im.naturalHeight * scale;
+          g.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        }
+        if (el.link) hotspots.push({ xPct: el.xPct, yPct: el.yPct, wPct: el.wPct, hPct: el.hPct, link: el.link });
+      } else if (el.kind === "text") {
+        const padX = w * 0.03, padY = h * 0.03;
+        let curY = y + padY;
+        const basePt = el.fontSizePt || 16, pxPerPt = outW / 720;
+
+        for (const para of el.paragraphs || []) {
+          const pPt = (para.runs && para.runs[0] && para.runs[0].sizePt) || basePt;
+          const linePx = Math.max(14, pPt * pxPerPt * 1.28);
+          let curX = x + padX;
+
+          for (const run of para.runs || []) {
+            if (!run.text) continue;
+            if (run.text === "\n") { curY += linePx; curX = x + padX; continue; }
+            const rPt = run.sizePt || basePt, rPx = Math.max(12, rPt * pxPerPt);
+            const weight = (run.bold || el.bold) ? "700" : "400";
+            const style = run.italic ? "italic " : "";
+            const fam = run.fontFamily || el.fontFamily || "system-ui, sans-serif";
+            g.font = `${style}${weight} ${rPx}px ${fam}`;
+            const rColor = run.color || (run.link ? "#7cc4ff" : (el.color || "#f1f5ff"));
+            g.fillStyle = rColor; g.textBaseline = "top";
+
+            const maxRight = x + w - padX;
+            for (const token of run.text.split(/(\s+)/)) {
+              if (!token) continue;
+              const tw = g.measureText(token).width;
+              if (curX > x + padX && curX + tw > maxRight) { curY += linePx; curX = x + padX; }
+              if (curY > y + h - padY) break;
+              g.fillText(token, curX, curY);
+              if (run.link || run.underline) {
+                g.save(); g.strokeStyle = rColor; g.lineWidth = Math.max(1.5, rPx * 0.06);
+                g.beginPath(); g.moveTo(curX, curY + rPx * 1.12); g.lineTo(curX + tw, curY + rPx * 1.12); g.stroke(); g.restore();
+              }
+              if (run.link && token.trim()) {
+                hotspots.push({
+                  xPct: (curX / outW) * 100, yPct: (curY / outH) * 100,
+                  wPct: Math.max(2, (tw / outW) * 100), hPct: Math.max(2, ((rPx * 1.2) / outH) * 100),
+                  link: run.link
+                });
+              }
+              curX += tw;
+            }
+          }
+          curY += linePx * 1.15;
+        }
+      }
+    }
+
+    return { pageImageUrl: off.toDataURL("image/png"), hotspots };
+  }
+
+  function extractSlideSpeechText(slide) {
+    if (slide && slide.speechText) return slide.speechText;
+    const parts = [];
+    for (const el of slide.elements || []) {
+      if (el.kind !== "text") continue;
+      for (const p of el.paragraphs || []) {
+        const line = (p.runs || []).map((r) => r.text || "").join("").trim();
+        if (line) parts.push(line);
+      }
+    }
+    return parts.join(". ");
+  }
+
+  function extractSlideNoteText(slide) {
+    return (slide && slide.noteText ? slide.noteText : "").trim();
+  }
+
+  function getNarrationTextForSlide(slide) {
+    const chunks = [];
+    if (readFromSlideEl && readFromSlideEl.checked) {
+      const sText = extractSlideSpeechText(slide);
+      if (sText) chunks.push(sText);
+    }
+    if (readFromNoteEl && readFromNoteEl.checked) {
+      const nText = extractSlideNoteText(slide);
+      if (nText) chunks.push(nText);
+    }
+    return chunks.join(". ");
+  }
+
+  function renderSlide() {
+    if (!slideCanvasInnerEl || !slideStageEl) return;
+    const slide = slides[slideIndex] || slides[0];
+    if (slideIndexEl) slideIndexEl.textContent = `${slideIndex + 1} / ${slides.length}`;
+    slideStageEl.style.aspectRatio = `${deckWidthEmu} / ${deckHeightEmu}`;
+    slideCanvasInnerEl.innerHTML = "";
+    slideCanvasInnerEl.style.background = slide.bgColor || "#141e33";
+
+    const pageImg = document.createElement("img");
+    pageImg.className = "pptx-page-img"; pageImg.alt = `Slide ${slideIndex + 1}`;
+    if (slide.pageImageUrl) {
+      pageImg.src = slide.pageImageUrl;
+    } else {
+      const tempCanvas = document.createElement("canvas"); tempCanvas.width = 1920; tempCanvas.height = 1080;
+      const g = tempCanvas.getContext("2d");
+      g.fillStyle = slide.bgColor || "#141e33"; g.fillRect(0, 0, 1920, 1080);
+      for (const el of slide.elements || []) {
+        if (el.kind !== "text") continue;
+        g.fillStyle = el.color || "#f1f5ff";
+        g.font = `${el.bold ? "700" : "400"} ${Math.round((el.fontSizePt || 18) * 2.5)}px system-ui, sans-serif`;
+        g.textBaseline = "top";
+        const line = (el.paragraphs?.[0]?.runs || []).map((r) => r.text || "").join("");
+        g.fillText(line, (el.xPct / 100) * 1920, (el.yPct / 100) * 1080);
+      }
+      pageImg.src = tempCanvas.toDataURL("image/png");
+    }
+    slideCanvasInnerEl.appendChild(pageImg);
+
+    for (const hs of slide.hotspots || []) {
+      const a = document.createElement("a");
+      a.className = "pptx-hyperlink-hotspot"; a.href = hs.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = hs.link;
+      a.style.left = `${hs.xPct}%`; a.style.top = `${hs.yPct}%`; a.style.width = `${hs.wPct}%`; a.style.height = `${hs.hPct}%`;
+      slideCanvasInnerEl.appendChild(a);
+    }
+
+    const mappedVideos = computeSlideVideoMapping().get(slideIndex) || [];
+    for (const sv of mappedVideos) {
+      const vid = document.createElement("video");
+      vid.className = "pptx-prop-video"; vid.controls = true; vid.playsinline = true;
+      vid.style.left = `${sv.xPct}%`; vid.style.top = `${sv.yPct}%`; vid.style.width = `${sv.wPct}%`; vid.style.height = `${sv.hPct}%`;
+      vid.title = `Video #${sv.sequenceNumber} (${sv.placeholderName}) → ${sv.displayName}`;
+      if (sv.url) vid.src = sv.url;
+      vid.dataset.sequenceNumber = String(sv.sequenceNumber);
+      vid.dataset.displayName = sv.displayName;
+      vid.addEventListener("play", () => { if (state.speaking) stopSpeech(); setStatus(`Playing video #${sv.sequenceNumber}: ${sv.displayName}`); });
+      slideCanvasInnerEl.appendChild(vid);
+    }
+
+    const slideAudios = (slide.media || []).filter((m) => m.type === "audio");
+    if (slideAudios.length) {
+      const audioStrip = document.createElement("div"); audioStrip.className = "pptx-audio-strip";
+      for (const m of slideAudios) {
+        const tag = document.createElement("div"); tag.className = "pptx-media-tag"; tag.textContent = `Slide Audio: ${m.name}`;
+        audioStrip.appendChild(tag);
+        const aud = document.createElement("audio"); aud.controls = true; aud.src = m.url;
+        aud.addEventListener("play", () => { if (state.speaking) stopSpeech(); setStatus(`Playing slide audio: ${m.name}`); });
+        audioStrip.appendChild(aud);
+      }
+      slideCanvasInnerEl.appendChild(audioStrip);
+    }
+  }
+
+  function advancePresentationAfterCurrent() {
+    if (!presenting) { setStatus("Ready"); return; }
+    if (slideIndex < slides.length - 1) {
+      const nextToken = ++navToken;
+      setTimeout(() => {
+        if (!presenting || nextToken !== navToken) return;
+        slideIndex++; renderSlide(); runCurrentSlidePresentation(nextToken);
+      }, 320);
+    } else {
+      presenting = false; setStatus("Presentation finished.");
+    }
+  }
+
+  function playSlideVideosSequentially(autoAdvanceWhenDone) {
+    if (!slideCanvasInnerEl) return false;
+    const vidEls = [...slideCanvasInnerEl.querySelectorAll("video.pptx-prop-video")].filter((v) => !!v.src);
+    if (!vidEls.length) return false;
+    stopSpeech();
+    let idx = 0;
+    const playAt = (i) => {
+      if (i >= vidEls.length) {
+        if (autoAdvanceWhenDone && presenting) advancePresentationAfterCurrent();
+        else setStatus("Slide videos finished.");
+        return;
+      }
+      const vEl = vidEls[i], label = vEl.dataset.displayName || `Video ${i + 1}`, seqNum = vEl.dataset.sequenceNumber || String(i + 1);
+      vEl.currentTime = 0;
+      const onEnded = () => { vEl.removeEventListener("ended", onEnded); playAt(i + 1); };
+      vEl.addEventListener("ended", onEnded);
+      vEl.play().then(() => setStatus(`Playing video #${seqNum} (${i + 1}/${vidEls.length}): ${label}`))
+        .catch(() => setStatus(`Video #${seqNum} ready: ${label} (click play if blocked)`));
+    };
+    playAt(idx);
+    return true;
+  }
+
+  async function prepareNarrationForPlayback(slide, token) {
+    const rawText = (
+      translateSourceSel && translateSourceSel.value === "slide"
+        ? getNarrationTextForSlide(slide)
+        : (ttsText ? ttsText.value : getNarrationTextForSlide(slide))
+    ).trim();
+
+    if (!rawText) {
+      return { text: "", lang: (voiceLangSel && voiceLangSel.value) || "en-US" };
+    }
+
+    const sourceLocale = resolveSourceLocaleForTranslation();
+    const targetLocale = (translateLangSel && translateLangSel.value) || "";
+    const targetOption = translateLangSel && translateLangSel.selectedOptions && translateLangSel.selectedOptions[0];
+    const targetLabel = targetOption ? targetOption.textContent : targetLocale;
+
+    const srcTag = toMyMemoryLangTag(sourceLocale);
+    const tgtTag = toMyMemoryLangTag(targetLocale);
+
+    if (!tgtTag || tgtTag === "autodetect" || (srcTag !== "autodetect" && srcTag.toLowerCase() === tgtTag.toLowerCase())) {
+      return { text: rawText, lang: (voiceLangSel && voiceLangSel.value) || "en-US" };
+    }
+
+    setStatus(`Translating to ${targetLabel}…`);
+    try {
+      const translated = await translateTextWithMyMemory(rawText, sourceLocale, targetLocale);
+      if (token !== navToken) return null;
+
+      if (ttsText) ttsText.value = translated;
+      let effectiveLang = (voiceLangSel && voiceLangSel.value) || "en-US";
+      if (syncVoiceLangEl && syncVoiceLangEl.checked && voiceLangSel) {
+        voiceLangSel.value = targetLocale;
+        populateVoices();
+        effectiveLang = targetLocale;
+      }
+      return { text: translated, lang: effectiveLang };
+    } catch (err) {
+      if (token !== navToken) return null;
+      const msg = (err && err.message) || "Translation unavailable.";
+      setStatus(`${msg} Using original text.`);
+      return { text: rawText, lang: (voiceLangSel && voiceLangSel.value) || "en-US" };
+    }
+  }
+
+  async function runCurrentSlidePresentation(token = ++navToken) {
+    const slide = slides[slideIndex];
+    const hasPlayableSlideVids = slideCanvasInnerEl
+      ? [...slideCanvasInnerEl.querySelectorAll("video.pptx-prop-video")].some((v) => !!v.src)
+      : false;
+
+    const prepared = await prepareNarrationForPlayback(slide, token);
+    if (!prepared || token !== navToken) return;
+
+    if (prepared.text) {
+      if (!hasSpeech) {
+        if (hasPlayableSlideVids) playSlideVideosSequentially(true);
+        else { presenting = false; setStatus("Speech synthesis is unavailable in this browser."); }
+        return;
+      }
+      const started = speak(prepared.text, {
+        voice: currentVoice(),
+        lang: prepared.lang,
+        onend: () => {
+          if (token !== navToken || !presenting) { setStatus("Ready"); return; }
+          if (hasPlayableSlideVids) playSlideVideosSequentially(true);
+          else advancePresentationAfterCurrent();
+        },
+        onerror: () => {
+          if (token !== navToken || !presenting) return;
+          if (hasPlayableSlideVids) playSlideVideosSequentially(true);
+          else advancePresentationAfterCurrent();
+        }
+      });
+      if (!started) presenting = false;
+      return;
+    }
+
+    if (hasPlayableSlideVids) { playSlideVideosSequentially(true); return; }
+
+    const noneChecked = !(readFromSlideEl && readFromSlideEl.checked) && !(readFromNoteEl && readFromNoteEl.checked);
+    setStatus(noneChecked
+      ? "No narration source checked (check Read from slide or Read from note)."
+      : `Slide ${slideIndex + 1} has no text for the selected source.`);
+
+    if (presenting && slideIndex < slides.length - 1) {
+      setTimeout(() => {
+        if (token !== navToken || !presenting) return;
+        slideIndex++; renderSlide(); runCurrentSlidePresentation(token);
+      }, 700);
+    } else {
+      presenting = false;
+    }
+  }
+
+  function goToSlide(nextIndex, speakIt) {
+    const token = ++navToken;
+    slideIndex = nextIndex;
+    renderSlide();
+    stopSpeech();
+
+    const hasPlayableSlideVids = slideCanvasInnerEl
+      ? [...slideCanvasInnerEl.querySelectorAll("video.pptx-prop-video")].some((v) => !!v.src)
+      : false;
+
+    if (speakIt) {
+      runCurrentSlidePresentation(token);
+    } else if (hasPlayableSlideVids) {
+      playSlideVideosSequentially(false);
+    } else {
+      prepareNarrationForPlayback(slides[slideIndex], token).then((res) => {
+        if (!res || token !== navToken) return;
+        setStatus(res.text ? "Ready (translated)" : "Ready");
+      });
+    }
+  }
+
+  const prevBtn = $("prev"), nextBtn = $("next"), presentBtn = $("present"), stopBtn = $("stop");
+  if (prevBtn) prevBtn.addEventListener("click", () => goToSlide((slideIndex - 1 + slides.length) % slides.length, presenting));
+  if (nextBtn) nextBtn.addEventListener("click", () => goToSlide((slideIndex + 1) % slides.length, presenting));
+  if (presentBtn) {
+    presentBtn.addEventListener("click", () => {
+      const token = ++navToken;
+      presenting = true;
+      stopSpeech();
+      runCurrentSlidePresentation(token);
+    });
+  }
+  if (stopBtn) {
+    stopBtn.addEventListener("click", () => {
+      navToken++; presenting = false; stopSpeech();
+      if (presenterVideoEl && !presenterVideoEl.hidden) presenterVideoEl.pause();
+      if (presenterAudioEl && !presenterAudioEl.hidden) presenterAudioEl.pause();
+      if (slideCanvasInnerEl) slideCanvasInnerEl.querySelectorAll("video, audio").forEach((el) => el.pause());
+      setStatus("Stopped.");
+    });
+  }
+
+  function parseZipEntries(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer), view = new DataView(arrayBuffer), entries = new Map();
+    let eocdOffset = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+    }
+    if (eocdOffset < 0) throw new Error("Invalid archive structure");
+
+    const totalEntries = view.getUint16(eocdOffset + 10, true);
+    let cdOffset = view.getUint32(eocdOffset + 16, true);
+    const decoder = new TextDecoder("utf-8");
+
+    for (let idx = 0; idx < totalEntries; idx++) {
+      if (cdOffset + 46 > bytes.length || view.getUint32(cdOffset, true) !== 0x02014b50) break;
+      const compression = view.getUint16(cdOffset + 10, true);
+      const compSize = view.getUint32(cdOffset + 20, true), uncompSize = view.getUint32(cdOffset + 24, true);
+      const nameLen = view.getUint16(cdOffset + 28, true), extraLen = view.getUint16(cdOffset + 30, true), commentLen = view.getUint16(cdOffset + 32, true);
+      const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+      const name = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen)).replace(/^\//, "");
+      entries.set(name, { compression, compSize, uncompSize, localHeaderOffset });
+      cdOffset += 46 + nameLen + extraLen + commentLen;
+    }
+
+    async function readEntryBytes(name) {
+      const normalized = String(name || "").replace(/^\/+/, "");
+      const info = entries.get(normalized) || entries.get(normalized.toLowerCase());
+      if (!info) return null;
+      const lh = info.localHeaderOffset;
+      if (lh + 30 > bytes.length || view.getUint32(lh, true) !== 0x04034b50) return null;
+      const dataStart = lh + 30 + view.getUint16(lh + 26, true) + view.getUint16(lh + 28, true);
+      const slice = bytes.subarray(dataStart, dataStart + info.compSize);
+      if (info.compression === 0) return slice;
+      if (info.compression === 8 && typeof DecompressionStream === "function") {
+        const ds = new DecompressionStream("deflate-raw");
+        const writer = ds.writable.getWriter();
+        writer.write(slice); writer.close();
+        return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      }
+      throw new Error("Unsupported compression method in .pptx");
+    }
+
+    return {
+      names: [...entries.keys()],
+      async getText(name) { const raw = await readEntryBytes(name); return raw ? new TextDecoder("utf-8").decode(raw) : null; },
+      async getBytes(name) { return await readEntryBytes(name); }
+    };
+  }
+
+  function resolveTargetPath(baseDir, target) {
+    let clean = String(target || "").replace(/^\/+/, "");
+    if (/^ppt\//i.test(clean)) {
+      const out = [];
+      for (const seg of clean.split("/")) {
+        if (!seg || seg === ".") continue;
+        if (seg === "..") out.pop(); else out.push(seg);
+      }
+      return out.join("/");
+    }
+    const baseParts = baseDir.split("/").filter(Boolean);
+    for (const seg of clean.split("/")) {
+      if (!seg || seg === ".") continue;
+      if (seg === "..") baseParts.pop(); else baseParts.push(seg);
+    }
+    return baseParts.join("/");
+  }
+
+  function getRelIdAttr(node, localName) {
+    if (!node) return null;
+    for (const attr of [...node.attributes]) if (attr.localName === localName) return attr.value;
+    return null;
+  }
+
+  function mimeFromPath(path) {
+    const ext = (path.split(".").pop() || "").toLowerCase();
+    if (ext === "png") return "image/png";
+    if (ext === "gif") return "image/gif";
+    if (ext === "webp") return "image/webp";
+    if (ext === "svg") return "image/svg+xml";
+    if (ext === "mp4" || ext === "m4v") return "video/mp4";
+    if (ext === "webm") return "video/webm";
+    if (ext === "mp3") return "audio/mpeg";
+    if (ext === "wav") return "audio/wav";
+    if (ext === "m4a" || ext === "aac") return "audio/mp4";
+    if (ext === "ogg") return "audio/ogg";
+    return "image/jpeg";
+  }
+
+  function extractHexColorFromNode(node) {
+    if (!node) return null;
+    const A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
+    const srgb = node.getElementsByTagNameNS(A_NS, "srgbClr")[0];
+    if (srgb && srgb.getAttribute("val")) return "#" + srgb.getAttribute("val").replace(/^#/, "");
+    const schemeClr = node.getElementsByTagNameNS(A_NS, "schemeClr")[0];
+    if (schemeClr && SCHEME_FALLBACK[schemeClr.getAttribute("val")]) return SCHEME_FALLBACK[schemeClr.getAttribute("val")];
+    return null;
+  }
+
+  function extractFontFamilyFromRPr(rPr) {
+    if (!rPr) return null;
+    const A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
+    const tf = (rPr.getElementsByTagNameNS(A_NS, "latin")[0]?.getAttribute("typeface")) ||
+      (rPr.getElementsByTagNameNS(A_NS, "ea")[0]?.getAttribute("typeface")) ||
+      (rPr.getElementsByTagNameNS(A_NS, "cs")[0]?.getAttribute("typeface"));
+    if (!tf || tf.startsWith("+")) return null;
+    return `"${tf.replace(/"/g, "")}", system-ui, sans-serif`;
+  }
+
+  function extractXfrmRect(spPr, slideW, slideH) {
+    const A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
+    const xfrm = spPr?.getElementsByTagNameNS(A_NS, "xfrm")[0];
+    const off = xfrm?.getElementsByTagNameNS(A_NS, "off")[0], ext = xfrm?.getElementsByTagNameNS(A_NS, "ext")[0];
+    if (!off || !ext) return null;
+    return {
+      xPct: (Number(off.getAttribute("x") || 0) / slideW) * 100,
+      yPct: (Number(off.getAttribute("y") || 0) / slideH) * 100,
+      wPct: Math.max(2, (Number(ext.getAttribute("cx") || 0) / slideW) * 100),
+      hPct: Math.max(2, (Number(ext.getAttribute("cy") || 0) / slideH) * 100)
+    };
+  }
+
+  async function extractNotesTextFromXml(notesXml, parser) {
+    if (!notesXml) return "";
+    const A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
+    const doc = parser.parseFromString(notesXml, "application/xml");
+    const lines = [];
+    for (const pNode of [...doc.getElementsByTagNameNS(A_NS, "p")]) {
+      const line = [...pNode.getElementsByTagNameNS(A_NS, "t")].map((t) => t.textContent || "").join("").trim();
+      if (line && !/^\d+$/.test(line)) lines.push(line);
+    }
+    return lines.join(". ");
+  }
+
+  async function parsePptxFile(file) {
+    const zip = parseZipEntries(await file.arrayBuffer());
+    const parser = new DOMParser();
+    const P_NS = "http://schemas.openxmlformats.org/presentationml/2006/main";
+    const A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
+
+    const presXml = await zip.getText("ppt/presentation.xml");
+    if (presXml) {
+      const sldSz = parser.parseFromString(presXml, "application/xml").getElementsByTagNameNS(P_NS, "sldSz")[0];
+      if (sldSz && Number(sldSz.getAttribute("cx")) > 0 && Number(sldSz.getAttribute("cy")) > 0) {
+        deckWidthEmu = Number(sldSz.getAttribute("cx"));
+        deckHeightEmu = Number(sldSz.getAttribute("cy"));
+      }
+    }
+
+    const slidePaths = zip.names.filter((n) => /^ppt\/slides\/slide\d+\.xml$/i.test(n)).sort((a, b) =>
+      parseInt(a.match(/slide(\d+)\.xml/i)[1], 10) - parseInt(b.match(/slide(\d+)\.xml/i)[1], 10)
+    );
+    if (!slidePaths.length) throw new Error("No slide pages found inside .pptx file.");
+
+    const parsedSlides = [];
+    let totalImageCount = 0, vidSlotCount = 0;
+
+    for (let i = 0; i < slidePaths.length; i++) {
+      const slidePath = slidePaths[i], slideNum = i + 1;
+      const doc = parser.parseFromString(await zip.getText(slidePath), "application/xml");
+      const relMap = new Map();
+      const relsText = await zip.getText(slidePath.replace("ppt/slides/", "ppt/slides/_rels/") + ".rels");
+      let notesTargetPath = null;
+
+      if (relsText) {
+        const relsDoc = parser.parseFromString(relsText, "application/xml");
+        for (const relNode of [...relsDoc.getElementsByTagName("Relationship")]) {
+          const id = relNode.getAttribute("Id"), target = relNode.getAttribute("Target") || "", type = relNode.getAttribute("Type") || "";
+          if (id) relMap.set(id, { target, targetMode: relNode.getAttribute("TargetMode") || "Internal", type });
+          if (/relationship\/notesSlide$/i.test(type) && target) notesTargetPath = resolveTargetPath("ppt/slides", target);
+        }
+      }
+      if (!notesTargetPath) {
+        const fallbackNote = `ppt/notesSlides/notesSlide${slideNum}.xml`;
+        if (await zip.getText(fallbackNote)) notesTargetPath = fallbackNote;
+      }
+      const noteText = await extractNotesTextFromXml(notesTargetPath ? await zip.getText(notesTargetPath) : null, parser);
+
+      let bgColor = "#141e33", bgImageUrl = null;
+      const bgNode = doc.getElementsByTagNameNS(P_NS, "sld")[0]?.getElementsByTagNameNS(P_NS, "bg")[0];
+      if (bgNode) {
+        const bgHex = extractHexColorFromNode(bgNode);
+        if (bgHex) bgColor = bgHex;
+        const bgBlip = bgNode.getElementsByTagNameNS(A_NS, "blip")[0];
+        const bgRel = relMap.get(getRelIdAttr(bgBlip, "embed") || getRelIdAttr(bgBlip, "link"));
+        if (bgRel && bgRel.target && !/^https?:/i.test(bgRel.target)) {
+          const bgPath = resolveTargetPath("ppt/slides", bgRel.target);
+          const bgBytes = await zip.getBytes(bgPath);
+          if (bgBytes && bgBytes.byteLength) {
+            bgImageUrl = URL.createObjectURL(new Blob([bgBytes], { type: mimeFromPath(bgPath) }));
+            loadedSlideBlobUrls.push(bgImageUrl);
+          }
+        }
+      }
+
+      const elements = [], layoutImages = [], media = [], speechLines = [];
+
+      async function collectNode(node, parentOffX, parentOffY, parentScaleX, parentScaleY) {
+        if (!node || node.nodeType !== 1) return;
+        const local = node.localName;
+
+        if (local === "grpSp") {
+          const xfrm = node.getElementsByTagNameNS(P_NS, "grpSpPr")[0]?.getElementsByTagNameNS(A_NS, "xfrm")[0];
+          const off = xfrm?.getElementsByTagNameNS(A_NS, "off")[0], ext = xfrm?.getElementsByTagNameNS(A_NS, "ext")[0];
+          const chOff = xfrm?.getElementsByTagNameNS(A_NS, "chOff")[0], chExt = xfrm?.getElementsByTagNameNS(A_NS, "chExt")[0];
+          const gx = Number(off?.getAttribute("x") || 0), gy = Number(off?.getAttribute("y") || 0);
+          const gw = Number(ext?.getAttribute("cx") || deckWidthEmu), gh = Number(ext?.getAttribute("cy") || deckHeightEmu);
+          const cgx = Number(chOff?.getAttribute("x") || gx), cgy = Number(chOff?.getAttribute("y") || gy);
+          const cgw = Number(chExt?.getAttribute("cx") || gw), cgh = Number(chExt?.getAttribute("cy") || gh);
+          const sx = parentScaleX * (gw / Math.max(1, cgw)), sy = parentScaleY * (gh / Math.max(1, cgh));
+          for (const gChild of [...node.childNodes]) {
+            await collectNode(gChild, parentOffX + gx - cgx * (gw / Math.max(1, cgw)), parentOffY + gy - cgy * (gh / Math.max(1, cgh)), sx, sy);
+          }
+          return;
+        }
+
+        function mapRect(spPr) {
+          const xfrm = spPr?.getElementsByTagNameNS(A_NS, "xfrm")[0];
+          const off = xfrm?.getElementsByTagNameNS(A_NS, "off")[0], ext = xfrm?.getElementsByTagNameNS(A_NS, "ext")[0];
+          if (!off || !ext) return null;
+          return {
+            xPct: ((parentOffX + Number(off.getAttribute("x") || 0) * parentScaleX) / deckWidthEmu) * 100,
+            yPct: ((parentOffY + Number(off.getAttribute("y") || 0) * parentScaleY) / deckHeightEmu) * 100,
+            wPct: Math.max(2, ((Number(ext.getAttribute("cx") || 0) * parentScaleX) / deckWidthEmu) * 100),
+            hPct: Math.max(2, ((Number(ext.getAttribute("cy") || 0) * parentScaleY) / deckHeightEmu) * 100)
+          };
+        }
+
+        if (local === "sp") {
+          const spPr = node.getElementsByTagNameNS(P_NS, "spPr")[0];
+          const rect = mapRect(spPr), fillHex = extractHexColorFromNode(spPr);
+          const pNodes = [...(node.getElementsByTagNameNS(P_NS, "txBody")[0]?.getElementsByTagNameNS(A_NS, "p") || [])];
+          const paragraphs = [];
+          let firstFontPt = null, firstFontFamily = null, firstBold = false, firstColor = null;
+
+          for (const pNode of pNodes) {
+            const algn = pNode.getElementsByTagNameNS(A_NS, "pPr")[0]?.getAttribute("algn");
+            const align = algn === "ctr" ? "center" : algn === "r" ? "right" : algn === "just" ? "justify" : null;
+            const runs = [], lineParts = [];
+
+            for (const pChild of [...pNode.childNodes]) {
+              if (pChild.nodeType !== 1) continue;
+              if (pChild.localName === "r" || pChild.localName === "fld") {
+                const text = pChild.getElementsByTagNameNS(A_NS, "t")[0]?.textContent || "";
+                if (!text) continue;
+                lineParts.push(text);
+                const rPr = pChild.getElementsByTagNameNS(A_NS, "rPr")[0];
+                const szRaw = Number(rPr?.getAttribute("sz") || 0);
+                const sizePt = szRaw > 0 ? szRaw / 100 : null;
+                const fontFamily = extractFontFamilyFromRPr(rPr);
+                const bold = rPr?.getAttribute("b") === "1";
+                const italic = rPr?.getAttribute("i") === "1";
+                const underline = !!(rPr?.getAttribute("u") && rPr.getAttribute("u") !== "none");
+                const color = extractHexColorFromNode(rPr);
+                const hlinkRel = rPr ? relMap.get(getRelIdAttr(rPr.getElementsByTagNameNS(A_NS, "hlinkClick")[0], "id")) : null;
+                if (firstFontPt == null && sizePt) firstFontPt = sizePt;
+                if (!firstFontFamily && fontFamily) firstFontFamily = fontFamily;
+                if (!firstBold && bold) firstBold = true;
+                if (!firstColor && color) firstColor = color;
+                runs.push({ text, sizePt, fontFamily, bold, italic, underline, color, link: hlinkRel?.target || null });
+              } else if (pChild.localName === "br") {
+                runs.push({ text: "\n" });
+              }
+            }
+            const joinedLine = lineParts.join("").trim();
+            if (joinedLine) speechLines.push(joinedLine);
+            if (runs.length) paragraphs.push({ align, runs });
+          }
+
+          if (paragraphs.length) {
+            elements.push({
+              kind: "text",
+              xPct: rect ? rect.xPct : 6, yPct: rect ? rect.yPct : 10,
+              wPct: rect ? rect.wPct : 88, hPct: rect ? rect.hPct : 20,
+              fontSizePt: firstFontPt || 15, fontFamily: firstFontFamily || "system-ui, sans-serif",
+              bold: firstBold, color: firstColor || "#f1f5ff", fillColor: fillHex, paragraphs
+            });
+          }
+        }
+
+        if (local === "pic") {
+          const spPr = node.getElementsByTagNameNS(P_NS, "spPr")[0], rect = mapRect(spPr);
+          const blip = node.getElementsByTagNameNS(P_NS, "blipFill")[0]?.getElementsByTagNameNS(A_NS, "blip")[0];
+          const imgRId = getRelIdAttr(blip, "embed") || getRelIdAttr(blip, "link");
+          const nvPr = node.getElementsByTagNameNS(P_NS, "nvPicPr")[0]?.getElementsByTagNameNS(P_NS, "nvPr")[0];
+          const audioNode = nvPr?.getElementsByTagNameNS(A_NS, "audioFile")[0];
+          const videoNode = nvPr?.getElementsByTagNameNS(A_NS, "videoFile")[0];
+          const cNvPr = node.getElementsByTagNameNS(P_NS, "nvPicPr")[0]?.getElementsByTagNameNS(P_NS, "cNvPr")[0];
+          const picLink = relMap.get(getRelIdAttr(cNvPr?.getElementsByTagNameNS(A_NS, "hlinkClick")[0], "id"))?.target || null;
+
+          if (videoNode) {
+            const vRel = relMap.get(getRelIdAttr(videoNode, "link") || getRelIdAttr(videoNode, "embed"));
+            let url = null, name = `media${vidSlotCount + 1}`;
+            if (vRel && vRel.target) {
+              const mediaPath = resolveTargetPath("ppt/slides", vRel.target);
+              name = mediaPath.split("/").pop() || name;
+              const mBytes = await zip.getBytes(mediaPath);
+              if (mBytes && mBytes.byteLength) {
+                url = URL.createObjectURL(new Blob([mBytes], { type: mimeFromPath(mediaPath) }));
+                loadedSlideBlobUrls.push(url);
+              }
+            }
+            vidSlotCount++;
+            media.push({
+              type: "video", name, url,
+              xPct: rect ? rect.xPct : 5, yPct: rect ? rect.yPct : 10, wPct: rect ? rect.wPct : 90, hPct: rect ? rect.hPct : 80
+            });
+          }
+
+          if (audioNode) {
+            const aRel = relMap.get(getRelIdAttr(audioNode, "link") || getRelIdAttr(audioNode, "embed"));
+            if (aRel && aRel.target) {
+              const mediaPath = resolveTargetPath("ppt/slides", aRel.target);
+              const mBytes = await zip.getBytes(mediaPath);
+              if (mBytes && mBytes.byteLength) {
+                const url = URL.createObjectURL(new Blob([mBytes], { type: mimeFromPath(mediaPath) }));
+                loadedSlideBlobUrls.push(url);
+                media.push({ type: "audio", name: mediaPath.split("/").pop(), url });
+              }
+            }
+          }
+
+          if (imgRId) {
+            const iRel = relMap.get(imgRId);
+            if (iRel && iRel.target && !/^https?:/i.test(iRel.target)) {
+              const mediaPath = resolveTargetPath("ppt/slides", iRel.target);
+              const imgBytes = await zip.getBytes(mediaPath);
+              if (imgBytes && imgBytes.byteLength) {
+                const url = URL.createObjectURL(new Blob([imgBytes], { type: mimeFromPath(mediaPath) }));
+                loadedSlideBlobUrls.push(url); totalImageCount++;
+                elements.push({
+                  kind: "image", name: mediaPath.split("/").pop(), src: url, link: picLink,
+                  xPct: rect ? rect.xPct : 10, yPct: rect ? rect.yPct : 15, wPct: rect ? rect.wPct : 40, hPct: rect ? rect.hPct : 40
+                });
+              }
+            }
+          }
+        }
+      }
+
+      const spTree = doc.getElementsByTagNameNS(P_NS, "spTree")[0];
+      if (spTree) {
+        for (const child of [...spTree.childNodes]) await collectNode(child, 0, 0, 1, 1);
+      }
+
+      for (const rel of relMap.values()) {
+        if (!rel.target || /^https?:/i.test(rel.target)) continue;
+        if (/relationship\/slideLayout$/i.test(rel.type)) {
+          const layoutPath = resolveTargetPath("ppt/slides", rel.target);
+          const layoutXml = await zip.getText(layoutPath);
+          const layoutRelsXml = await zip.getText(layoutPath.replace(/\/([^/]+)$/, "/_rels/$1.rels"));
+          if (layoutXml && layoutRelsXml) {
+            const lDoc = parser.parseFromString(layoutXml, "application/xml");
+            const lrDoc = parser.parseFromString(layoutRelsXml, "application/xml");
+            const lRelMap = new Map();
+            for (const lr of [...lrDoc.getElementsByTagName("Relationship")]) {
+              if (lr.getAttribute("Id")) lRelMap.set(lr.getAttribute("Id"), lr.getAttribute("Target") || "");
+            }
+            for (const pic of [...lDoc.getElementsByTagNameNS(P_NS, "pic")]) {
+              const r = extractXfrmRect(pic.getElementsByTagNameNS(P_NS, "spPr")[0], deckWidthEmu, deckHeightEmu);
+              const tgt = lRelMap.get(getRelIdAttr(pic.getElementsByTagNameNS(A_NS, "blip")[0], "embed"));
+              if (tgt && r && !/^https?:/i.test(tgt)) {
+                const mPath = resolveTargetPath("ppt/slideLayouts", tgt);
+                const bytesImg = await zip.getBytes(mPath);
+                if (bytesImg && bytesImg.byteLength) {
+                  const u = URL.createObjectURL(new Blob([bytesImg], { type: mimeFromPath(mPath) }));
+                  loadedSlideBlobUrls.push(u); layoutImages.push({ src: u, ...r });
+                }
+              }
+            }
+          }
+        }
+
+        const isAudioRel = /relationship\/audio$/i.test(rel.type);
+        const isVideoRel = /relationship\/video$/i.test(rel.type) || /relationship\/movie$/i.test(rel.type);
+        if (!isAudioRel && !isVideoRel) continue;
+        const mediaPath = resolveTargetPath("ppt/slides", rel.target), name = mediaPath.split("/").pop();
+        if (media.some((m) => m.name === name)) continue;
+        const mBytes = await zip.getBytes(mediaPath);
+        if (mBytes && mBytes.byteLength) {
+          const url = URL.createObjectURL(new Blob([mBytes], { type: mimeFromPath(mediaPath) }));
+          loadedSlideBlobUrls.push(url);
+          if (isVideoRel) vidSlotCount++;
+          media.push({ type: isVideoRel ? "video" : "audio", name, url, xPct: 5, yPct: 10, wPct: 90, hPct: 80 });
+        }
+      }
+
+      const { pageImageUrl, hotspots } = await rasterizeSlideToHighResImage({ bgColor, bgImageUrl, layoutImages, elements }, deckWidthEmu, deckHeightEmu);
+      parsedSlides.push({ bgColor, pageImageUrl, speechText: speechLines.join(". "), noteText, elements, hotspots, media });
+    }
+
+    totalPptxVideoSlots = vidSlotCount;
+    return { parsedSlides, totalImageCount };
+  }
+
+  async function handlePptxFile(file) {
+    if (!file) return;
+    if (!/\.pptx$/i.test(file.name || "")) { setStatus("Only PowerPoint (.pptx) files are supported here."); return; }
+    try {
+      setStatus(`Rendering ${file.name} pages to high-res images…`);
+      const { parsedSlides, totalImageCount } = await parsePptxFile(file);
+      navToken++; presenting = false; stopSpeech(); revokeSlideBlobUrls();
+      slides.length = 0; slides.push(...parsedSlides); slideIndex = 0;
+      if (pptxFileNameEl) {
+        pptxFileNameEl.textContent = `${file.name} (${slides.length} slide${slides.length === 1 ? "" : "s"}, ${totalImageCount} img, ${totalPptxVideoSlots} vid slides)`;
+      }
+      updateMediaUI(); renderSlide();
+      setStatus(`Loaded ${slides.length} slide${slides.length === 1 ? "" : "s"} (${totalImageCount} image${totalImageCount === 1 ? "" : "s"}, ${totalPptxVideoSlots} video slide${totalPptxVideoSlots === 1 ? "" : "s"}).`);
+    } catch (err) {
+      setStatus(`Could not read .pptx: ${(err && err.message) || "parse error"}`);
+    }
+  }
+
+  const btnBrowsePptx = $("btnBrowsePptx");
+  if (btnBrowsePptx && pptxInput) {
+    btnBrowsePptx.addEventListener("click", () => pptxInput.click());
+    pptxInput.addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; handlePptxFile(f); });
+  }
+  if (pptxDropzone) {
+    pptxDropzone.addEventListener("dragover", (e) => { e.preventDefault(); pptxDropzone.classList.add("drag-over"); });
+    pptxDropzone.addEventListener("dragleave", () => pptxDropzone.classList.remove("drag-over"));
+    pptxDropzone.addEventListener("drop", (e) => {
+      e.preventDefault(); e.stopPropagation(); pptxDropzone.classList.remove("drag-over");
+      handlePptxFile(e.dataTransfer?.files?.[0]);
+    });
+  }
+
+  function updateMediaUI() {
+    const hasVid = uploadedVideos.length > 0;
+    const hasAud = !!(presenterAudioEl && !presenterAudioEl.hidden && presenterAudioEl.src);
+    if (btnClearMedia) btnClearMedia.disabled = !hasVid && !hasAud;
+    if (mediaLabelEl) {
+      if (!hasVid && !hasAud) mediaLabelEl.textContent = "No extra video or audio loaded";
+      else if (hasVid && !hasAud) mediaLabelEl.textContent = `${uploadedVideos.length} video${uploadedVideos.length === 1 ? "" : "s"} in list`;
+      else if (!hasVid && hasAud) mediaLabelEl.textContent = "Audio loaded";
+      else mediaLabelEl.textContent = `${uploadedVideos.length} video(s) + audio loaded`;
+    }
+    renderVideoQueue();
+  }
+
+  function attachVideoFiles(fileList) {
+    if (!fileList || !fileList.length) return;
+    let added = 0;
+    for (const file of [...fileList]) {
+      if (!file) continue;
+      uploadedVideos.push({ name: file.name || `Video ${uploadedVideos.length + 1}`, url: URL.createObjectURL(file) });
+      added++;
+    }
+    if (added > 0 && presenterVideoEl) {
+      presenterVideoEl.src = uploadedVideos[uploadedVideos.length - 1].url;
+      presenterVideoEl.hidden = false;
+      updateMediaUI(); renderSlide();
+      setStatus(`Added ${added} video${added === 1 ? "" : "s"} (${uploadedVideos.length} total in list).`);
+    }
+  }
+
+  function attachAudioFile(file) {
+    if (!file || !presenterAudioEl) return;
+    if (activeAudioUrl) URL.revokeObjectURL(activeAudioUrl);
+    activeAudioUrl = URL.createObjectURL(file);
+    presenterAudioEl.src = activeAudioUrl; presenterAudioEl.hidden = false;
+    updateMediaUI(); setStatus(`Loaded audio "${file.name}".`);
+  }
+
+  if (btnLoadVideo && videoInput) {
+    btnLoadVideo.addEventListener("click", () => videoInput.click());
+    videoInput.addEventListener("change", (e) => { attachVideoFiles(e.target.files); e.target.value = ""; });
+  }
+  if (btnLoadAudio && audioInput) {
+    btnLoadAudio.addEventListener("click", () => audioInput.click());
+    audioInput.addEventListener("change", (e) => { attachAudioFile(e.target.files?.[0]); e.target.value = ""; });
+  }
+  if (btnClearMedia) {
+    btnClearMedia.addEventListener("click", () => {
+      if (presenterVideoEl) { presenterVideoEl.pause(); presenterVideoEl.removeAttribute("src"); presenterVideoEl.hidden = true; }
+      for (const v of uploadedVideos) { try { URL.revokeObjectURL(v.url); } catch (_e) { /* ignore */ } }
+      uploadedVideos.length = 0;
+      if (presenterAudioEl) { presenterAudioEl.pause(); presenterAudioEl.removeAttribute("src"); presenterAudioEl.hidden = true; }
+      if (activeAudioUrl) { URL.revokeObjectURL(activeAudioUrl); activeAudioUrl = null; }
+      updateMediaUI(); renderSlide(); setStatus("Cleared presenter media.");
+    });
+  }
+  if (presenterVideoEl) presenterVideoEl.addEventListener("play", () => { if (state.speaking) stopSpeech(); setStatus("Playing presenter video…"); });
+  if (presenterAudioEl) presenterAudioEl.addEventListener("play", () => { if (state.speaking) stopSpeech(); setStatus("Playing presenter audio…"); });
+
+  renderSlide();
+})();
+</script>
+</body>
+</html>
