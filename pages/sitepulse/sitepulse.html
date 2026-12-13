@@ -68,6 +68,41 @@
             background-image: radial-gradient(circle at 50% 50%, #f5f9ff 0%, #cbdced 100%);
         }
 
+        /* Bottom-left X, Y, Z direction indicator inside the 3D area */
+        #axis-indicator {
+            position: fixed;
+            left: 20px;
+            bottom: 16px;
+            z-index: 12;
+            width: 96px;
+            height: 96px;
+            border-radius: 10px;
+            background: rgba(10, 14, 25, 0.82);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #axis-indicator svg {
+            width: 92px;
+            height: 92px;
+            overflow: visible;
+        }
+
+        .axis-label {
+            font-size: 11px;
+            font-weight: 700;
+            user-select: none;
+            paint-order: stroke;
+            stroke: rgba(5, 7, 10, 0.9);
+            stroke-width: 3px;
+            stroke-linejoin: round;
+        }
+
         .location-marker {
             position: relative;
             display: block;
@@ -246,7 +281,7 @@
         }
 
         #ground-map-layers {
-            left: 10px;
+            left: 126px;
             max-width: 46vw;
         }
 
@@ -1984,6 +2019,22 @@
 <body hidden>
 
     <div id="canvas-container"></div>
+
+    <!-- Bottom-left X, Y, Z direction indicator in the 3D area -->
+    <div id="axis-indicator" aria-label="3D X, Y, Z direction indicator" title="X (red), Y (green), Z (blue) world axes">
+        <svg viewBox="-46 -46 92 92" role="img" aria-label="X, Y, Z axes">
+            <circle cx="0" cy="0" r="3" fill="#e0e6ed" opacity="0.65" />
+            <line id="axis-x-line" x1="0" y1="0" x2="26" y2="0" stroke="#ff3b5c" stroke-width="2.4" stroke-linecap="round" />
+            <text id="axis-x-label" x="32" y="4" fill="#ff3b5c" class="axis-label" text-anchor="middle">X</text>
+
+            <line id="axis-y-line" x1="0" y1="0" x2="0" y2="-26" stroke="#00ff88" stroke-width="2.4" stroke-linecap="round" />
+            <text id="axis-y-label" x="0" y="-32" fill="#00ff88" class="axis-label" text-anchor="middle">Y</text>
+
+            <line id="axis-z-line" x1="0" y1="0" x2="-16" y2="16" stroke="#00f0ff" stroke-width="2.4" stroke-linecap="round" />
+            <text id="axis-z-label" x="-22" y="24" fill="#00f0ff" class="axis-label" text-anchor="middle">Z</text>
+        </svg>
+    </div>
+
     <div id="interactive-ground-map" role="region" aria-label="Interactive Leaflet ground map" hidden></div>
     <div id="map-tile-source" aria-hidden="true" inert></div>
     <div id="ground-map-layers" class="ground-map-controls" role="group" aria-label="Ground map layers" hidden>
@@ -2795,6 +2846,44 @@
         controls.target.set(0, 10, 0);
         controls.update();
 
+        // Bottom-left X, Y, Z direction indicator updater
+        const axisXLine = document.getElementById('axis-x-line');
+        const axisYLine = document.getElementById('axis-y-line');
+        const axisZLine = document.getElementById('axis-z-line');
+        const axisXLabel = document.getElementById('axis-x-label');
+        const axisYLabel = document.getElementById('axis-y-label');
+        const axisZLabel = document.getElementById('axis-z-label');
+        const axisVecX = new THREE.Vector3();
+        const axisVecY = new THREE.Vector3();
+        const axisVecZ = new THREE.Vector3();
+        const axisInvQuat = new THREE.Quaternion();
+
+        function updateAxisIndicator() {
+            if (!axisXLine || !axisYLine || !axisZLine) return;
+            axisInvQuat.copy(camera.quaternion).invert();
+            const len = 25;
+            const labelDist = 33;
+
+            axisVecX.set(1, 0, 0).applyQuaternion(axisInvQuat);
+            axisVecY.set(0, 1, 0).applyQuaternion(axisInvQuat);
+            axisVecZ.set(0, 0, 1).applyQuaternion(axisInvQuat);
+
+            axisXLine.setAttribute('x2', (axisVecX.x * len).toFixed(1));
+            axisXLine.setAttribute('y2', (-axisVecX.y * len).toFixed(1));
+            axisXLabel.setAttribute('x', (axisVecX.x * labelDist).toFixed(1));
+            axisXLabel.setAttribute('y', (-axisVecX.y * labelDist + 4).toFixed(1));
+
+            axisYLine.setAttribute('x2', (axisVecY.x * len).toFixed(1));
+            axisYLine.setAttribute('y2', (-axisVecY.y * len).toFixed(1));
+            axisYLabel.setAttribute('x', (axisVecY.x * labelDist).toFixed(1));
+            axisYLabel.setAttribute('y', (-axisVecY.y * labelDist + 4).toFixed(1));
+
+            axisZLine.setAttribute('x2', (axisVecZ.x * len).toFixed(1));
+            axisZLine.setAttribute('y2', (-axisVecZ.y * len).toFixed(1));
+            axisZLabel.setAttribute('x', (axisVecZ.x * labelDist).toFixed(1));
+            axisZLabel.setAttribute('y', (-axisVecZ.y * labelDist + 4).toFixed(1));
+        }
+
         // Render at reduced resolution while the camera moves (zoom/orbit/pan), then restore when idle.
         const basePixelRatio = Math.min(window.devicePixelRatio, 1.5);
         const interactivePixelRatio = Math.max(0.5, basePixelRatio * 0.6);
@@ -3331,7 +3420,6 @@
                 showToast('Load the ground map and select an IFC element first.', 'error');
                 return;
             }
-            // World bounds include IFC placement, model recentering and any model movement.
             const bounds = new THREE.Box3().setFromObject(mesh);
             const center = bounds.getCenter(new THREE.Vector3());
             if (bounds.isEmpty() || ![center.x, center.y, center.z].every(Number.isFinite)) {
@@ -3391,7 +3479,7 @@
             const btn = document.getElementById('btn-play-anim');
             if (isPlaying) {
                 btn.innerHTML = '<span class="tb-icon">⏸️</span><span class="label">Pause</span>';
-                btn.classList.add('active'); // Changes background color to indicate active state
+                btn.classList.add('active');
             } else {
                 btn.innerHTML = '<span class="tb-icon">▶️</span><span class="label">Play</span>';
                 btn.classList.remove('active');
@@ -3402,18 +3490,15 @@
             if (animChunks.length === 0) return showToast("Load an IFC model first.", "error");
            
             if (isPlaying) {
-                // PAUSE ACTION
                 isPlaying = false;
                 clearInterval(animTimer);
-                updatePlayButton(); // Updates button to "Play"
+                updatePlayButton();
                 return;
             }
            
-            // PLAY ACTION
             isPlaying = true;
-            updatePlayButton(); // Updates button to "Pause"
+            updatePlayButton();
            
-            // If starting from beginning
             if (animIndex === 0) {
                 animMeshes.forEach(item => { item.mesh.visible = false; });
             }
@@ -3422,26 +3507,24 @@
                 if (!isPlaying) return;
                
                 if (animIndex >= animChunks.length) {
-                    // Done
                     clearInterval(animTimer);
                     isPlaying = false;
-                    animIndex = 0; // Reset for next play
-                    updatePlayButton(); // Reverts to "Play"
+                    animIndex = 0;
+                    updatePlayButton();
                     showToast("Construction sequence complete.", "success");
                     return;
                 }
                
-                // Reveal the chunk
                 animChunks[animIndex].forEach(item => { item.mesh.visible = true; });
                 animIndex++;
-            }, 100); // 100ms per chunk
+            }, 100);
         }
 
         function resetAnimation() {
             clearInterval(animTimer);
             isPlaying = false;
             animIndex = 0;
-            updatePlayButton(); // Reverts to "Play"
+            updatePlayButton();
            
             if (animMeshes.length > 0) {
                 animMeshes.forEach(item => { item.mesh.visible = true; });
@@ -4548,7 +4631,6 @@
 
         async function processAndAddModel(arrayBuffer, filename = 'example.ifc') {
             stopWalkMode();
-            // Reset animation
             resetStatusPlayback();
             clearInterval(animTimer);
             isPlaying = false;
@@ -4627,7 +4709,6 @@
                                     let verts = sanitizeVertexArray(ifcAPI.GetVertexArray(geometry.GetVertexData(), geometry.GetVertexDataSize()));
                                     let indices = sanitizeIndexArray(ifcAPI.GetIndexArray(geometry.GetIndexData(), geometry.GetIndexDataSize()));
                                     if (!verts.length || !indices.length || verts.length % 6 !== 0) continue;
-                                    // Must own the data before geometry.delete() frees the WASM memory.
                                     const heap = ifcAPI.wasmModule && ifcAPI.wasmModule.HEAPU8;
                                     if (heap && verts.buffer === heap.buffer) verts = verts.slice();
                                     if (heap && indices.buffer === heap.buffer) indices = indices.slice();
@@ -4663,7 +4744,6 @@
                     const data = rawGeometries[i];
                     rawGeometries[i] = null;
                     try {
-                        // Interleaved buffer avoids copying IFC's [x,y,z,nx,ny,nz] layout into two arrays.
                         const interleaved = new THREE.InterleavedBuffer(data.verts, 6);
                         const bufferGeometry = new THREE.BufferGeometry();
                         bufferGeometry.setAttribute('position', new THREE.InterleavedBufferAttribute(interleaved, 3, 0));
@@ -4675,7 +4755,6 @@
                         const mesh3D = new THREE.Mesh(bufferGeometry, sharedDefaultMaterial);
                         mesh3D.userData.expressID = data.expressID;
                         if (data.matrix) mesh3D.applyMatrix4(tmpMatrix.fromArray(data.matrix));
-                        // Static geometry: skip per-frame matrix recomputation.
                         mesh3D.matrixAutoUpdate = false;
                         mesh3D.updateMatrix();
 
@@ -4707,7 +4786,6 @@
                     }
                 }
 
-                // --- ANIMATION PREP: Sort by ground-up and create chunks ---
                 animMeshes.sort((a, b) => a.y - b.y);
                 const numChunks = Math.min(100, animMeshes.length);
                 if (numChunks > 0) {
@@ -4924,7 +5002,6 @@
                 const serial = Number(value);
                 if (Number.isFinite(serial) && serial >= 0 && serial <= (date1904 ? 2957003 : 2958465)) {
                     const days = Math.floor(serial);
-                    // Excel's 1900 date system includes the nonexistent 1900-02-29.
                     if (!date1904 && days === 60) return '1900-02-29';
                     const epoch = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, days < 60 ? 31 : 30);
                     return new Date(epoch + days * 86400000).toISOString().slice(0, 10);
@@ -4962,26 +5039,22 @@
             if (firstEid !== undefined && inspectorPanel.classList.contains('open')) showElementProperties(currentModelID, firstEid);
         }
 
-        // Central color map — add as many statuses as you want
         const STATUS_COLOR_MAP = {
-            'completed':   { color: '#00ff88', label: 'Completed'    },  // neon green
-            'in progress': { color: '#ffc400', label: 'In Progress'  },  // amber
-            'delayed':     { color: '#ff007f', label: 'Delayed'      },  // neon pink
-            'pending':     { color: '#9d4edd', label: 'Pending'      },  // purple
-            'not started': { color: '#7a8ba3', label: 'Not Started'  },  // grey
-            'failed':      { color: '#ff3b3b', label: 'Failed'       },  // red
-            'on hold':     { color: '#00b4ff', label: 'On Hold'      }   // blue
+            'completed':   { color: '#00ff88', label: 'Completed'    },
+            'in progress': { color: '#ffc400', label: 'In Progress'  },
+            'delayed':     { color: '#ff007f', label: 'Delayed'      },
+            'pending':     { color: '#9d4edd', label: 'Pending'      },
+            'not started': { color: '#7a8ba3', label: 'Not Started'  },
+            'failed':      { color: '#ff3b3b', label: 'Failed'       },
+            'on hold':     { color: '#00b4ff', label: 'On Hold'      }
         };
 
         function getStatusColor(statusRaw) {
             const s = String(statusRaw || '').toLowerCase().trim();
-            // exact match
             if (STATUS_COLOR_MAP[s]) return STATUS_COLOR_MAP[s].color;
-            // fuzzy match
             for (const key of Object.keys(STATUS_COLOR_MAP)) {
                 if (s.includes(key)) return STATUS_COLOR_MAP[key].color;
             }
-            // default
             return '#ff9900';
         }
 
@@ -5108,7 +5181,6 @@
             if (statusPlaying) scheduleStatusPlayback();
         }
 
-        // Populate the Status Legend in the Data & Color panel from STATUS_COLOR_MAP
         (function buildStatusLegend() {
             const legend = document.getElementById('status-legend');
             if (!legend) return;
@@ -5121,7 +5193,6 @@
             });
         })();
        
-        // Apply each status's color (from STATUS_COLOR_MAP) to the matching model elements
         function applyStatusColors() {
             let count = 0;
             importedDataMap.forEach((records, guid) => {
@@ -5136,7 +5207,6 @@
 
         document.getElementById('btn-load-sample').addEventListener('click', () => {
             try {
-                // ── Build 8 sample rows driven by the currently loaded model (if any) ──
                 const realGuids = Array.from(guidToMeshMap.keys()).slice(0, 8);
                 const statuses  = ['Completed', 'In Progress', 'Delayed', 'Pending'];
                 const markings  = ['W-01', 'W-02', 'S-01', 'D-01', 'C-01', 'B-01', 'SL-01', 'W-03'];
@@ -5153,10 +5223,7 @@
                     'updated on': `2024-05-${String(10 + (idx % 9)).padStart(2, '0')}`
                 }));
 
-                // ── Load into the app ──
                 processImportedData(sampleRows);
-
-                // ── Colorize model elements by status ──
                 const colored = applyStatusColors();
 
                 if (realGuids.length > 0) {
@@ -5233,7 +5300,6 @@
             const attrBtn = document.createElement('div'); attrBtn.className = 'tab-btn active'; attrBtn.innerText = 'Attributes'; attrBtn.dataset.tab = 'tab-attributes'; tabNav.appendChild(attrBtn);
             const attrContent = document.createElement('div'); attrContent.className = 'tab-content active'; attrContent.id = 'tab-attributes'; tabContentContainer.appendChild(attrContent);
 
-            // flatten=true would recursively resolve placement/geometry, which is very slow; inverse gives IsDefinedBy/IsTypedBy.
             let ifcLine = null;
             try { ifcLine = ifcAPI.GetLine(modelID, safeId, false, true); } catch (e) { }
             if (!ifcLine) { try { ifcLine = ifcAPI.GetLine(modelID, safeId, false); } catch (e) { } }
@@ -5248,7 +5314,6 @@
                 attrContent.appendChild(row);
             };
 
-            // Render a QR code encoding the Global ID value, shown right under the Global ID row
             const addQrCodeRow = (text) => {
                 if (!text || typeof qrcode === 'undefined') return;
                 try {
@@ -5352,7 +5417,6 @@
                         };
                         iterateCollection(rawElement.IsDefinedBy, readDefinition);
                         iterateCollection(rawElement.IsTypedBy, readDefinition);
-                        // getPropertySets scans every relation in the model, so only use it when inverse links are unavailable.
                         if (uniquePsets.size === 0 && !rawElement.IsDefinedBy) {
                             const apiPsets = ifcAPI.properties.getPropertySets(modelID, safeId, true);
                             const awaited = apiPsets instanceof Promise ? await apiPsets : apiPsets;
@@ -5414,7 +5478,6 @@
         const elementPsetCache = new Map();
 
         async function runSGValidation(expressIDs) {
-            // ──────────────────────────────────────────────────────────────────────────
             console.log('%c[SG-VALIDATION] ▶ START runSGValidation()', 'color:#00f0ff;font-weight:bold;');
             console.log('[SG-VALIDATION] Input expressIDs:', expressIDs);
             console.log('[SG-VALIDATION] currentModelID:', currentModelID);
@@ -5447,21 +5510,16 @@
 
                 const elementName = isPart ? `Part (ID: ${safeId})` : `Element (ID: ${safeId})`;
 
-                // Empty = null/undefined, blank or whitespace-only string, or placeholder like
-                // "-", "NA", "N/A", "N.A", "N.A.", "n.a", "n/a" etc. (any case/punctuation variant)
                 const isEmptyVal = (v) => {
                     if (v === null || v === undefined) return true;
                     if (typeof v === 'string') {
                         const t = v.trim();
                         if (t === '' || t === '-') return true;
-                        // Normalize: drop dots/slashes/spaces, uppercase → all N/A variants become "NA"
                         return t.replace(/[./\s]/g, '').toUpperCase() === 'NA';
                     }
                     return false;
                 };
 
-                // Find a property by name: prefer the schema's named pset, otherwise search any pset.
-                // If the first match is empty, keep searching other psets for a non-empty value.
                 const findProp = (preferredPsetName, propName) => {
                     let best = null;
                     const consider = (psetName, propsMap) => {
@@ -5519,7 +5577,6 @@
                         console.warn(`[SG-VALIDATION] GetLine threw for id=${safeId}:`, e);
                     }
 
-                    // ★★★ FIX: use robust type resolver instead of relying on ifcLine.type ★★★
                     const elementType = resolveIfcTypeName(currentModelID, safeId);
                     console.log(`[SG-VALIDATION] Resolved element type: "${elementType}"`);
 
@@ -5536,7 +5593,6 @@
 
                         await validateElementById(safeId, schema, false);
 
-                        // Also validate parts
                         console.log(`[SG-VALIDATION] Fetching decomposed parts for safeId=${safeId}...`);
                         const parts = getParts(currentModelID, safeId);
                         console.log(`[SG-VALIDATION] Found ${parts.length} part(s):`, parts);
@@ -5555,7 +5611,6 @@
             console.log('[SG-VALIDATION] Total errors found:', allErrors.length);
             console.log('[SG-VALIDATION] Errors:', allErrors);
 
-            // ─── Render results ───
             console.log('[SG-VALIDATION] Rendering results into modal...');
             valContent.innerHTML = '';
 
@@ -5628,7 +5683,6 @@
             selectAllAndValidateSG();
         });
 
-        // ─── Export selected elements' attributes to Excel, one worksheet per Pset ───
         async function exportSelectedToExcel() {
             const expressIDs = Array.from(selectedMeshes.keys());
             if (!expressIDs.length) { showToast("Select element(s) first.", 'error'); return; }
@@ -5636,7 +5690,7 @@
 
             showToast(`Exporting ${expressIDs.length} element(s) to Excel...`);
             const attrRows = [];
-            const psetSheets = new Map(); // pset name -> array of row objects
+            const psetSheets = new Map();
 
             for (const expressID of expressIDs) {
                 const safeId = safeExpressID(expressID);
@@ -5663,7 +5717,6 @@
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(attrRows), 'Attributes');
 
-            // Excel sheet names: max 31 chars, no []:*?/\ characters, must be unique
             const usedNames = new Set(['attributes']);
             for (const [psetName, rows] of psetSheets) {
                 let sheetName = String(psetName).replace(/[\[\]:*?\/\\]/g, '_').slice(0, 31) || 'Pset';
@@ -5680,7 +5733,6 @@
         document.getElementById('header-export-btn').addEventListener('click', exportSelectedToExcel);
         document.getElementById('btn-export-excel').addEventListener('click', exportSelectedToExcel);
 
-        // ─── Compare selected elements with an uploaded Excel workbook, matched by Global ID ───
         const excelSheetName = name => String(name).replace(/[\[\]:*?\/\\]/g, '_').slice(0, 31);
         const normalizeHeader = header => String(header).replace(/[\s_]/g, '').toLowerCase();
 
@@ -5733,7 +5785,6 @@
             if (excel === '' || model === '') return false;
             const excelNumber = Number(excel);
             const modelNumber = Number(model);
-            // Excel stores up to 15 significant digits, so allow tiny floating-point differences.
             return Number.isFinite(excelNumber) && Number.isFinite(modelNumber) &&
                 Math.abs(excelNumber - modelNumber) <= 1e-9 * Math.max(1, Math.abs(excelNumber), Math.abs(modelNumber));
         }
@@ -6038,8 +6089,10 @@
             groundLocationPin.update(camera);
             vehicleSimulation.update(time);
             if (mapVehicleSimulation.update(time)) updateMapSimulationButton(false);
+            updateAxisIndicator();
             renderer.render(scene, camera);
         }
+        updateAxisIndicator();
         requestAnimationFrame(animate);
         window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
         setInterval(() => { const clockEl = document.getElementById('clock'); if (clockEl) { const now = new Date(); let hours = now.getHours(); const ampm = hours >= 12 ? 'PM' : 'AM'; hours = hours % 12 || 12; clockEl.textContent = `${hours}:${String(now.getMinutes()).padStart(2, '0')} ${ampm}`; } }, 1000);
