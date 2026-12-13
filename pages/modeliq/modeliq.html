@@ -14,7 +14,7 @@
 <title>ModelIQ — Explore. Inspect. Validate.</title>
 <style>
   :root { --tb-dark:#004f83; --tb-blue:#0063a3; --tb-yellow:#fbad26; --tb-gray:#252a2e; --tb-gray-2:#33393e; --tb-gray-3:#464d53; }
-  * { scrollbar-color:var(--tb-blue) var(--tb-gray); }
+- { scrollbar-color:var(--tb-blue) var(--tb-gray); }
   ::-webkit-scrollbar { background:var(--tb-gray); }
   ::-webkit-scrollbar-thumb { background:var(--tb-blue); }
   ::-webkit-scrollbar-thumb:hover { background:var(--tb-yellow); }
@@ -106,6 +106,10 @@
   #tree .lbl { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #tree .cnt { color:#8b949b; font-size:11px; flex:0 0 auto; }
   #tree .note { padding:12px; color:#cbd5db; }
+
+  /* ---------- Bottom-left X, Y, Z direction indicator ---------- */
+  #axisGizmo { position:absolute; left:16px; bottom:14px; z-index:15; width:104px; height:104px; pointer-events:none; user-select:none; }
+  #axisGizmo canvas { display:block; width:100%; height:100%; }
 
   /* ---------- Bottom menu ---------- */
   #menuToggle { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:21; width:48px; height:36px; padding:0; margin:0; border-radius:18px; background:var(--tb-gray); border:1px solid var(--tb-yellow); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 10px rgba(0,0,0,.4); }
@@ -245,6 +249,7 @@
   </div>
 
   <div id="container"></div>
+  <div id="axisGizmo" aria-label="X, Y, Z orientation indicator"></div>
   <div id="areaSelectionBox" aria-hidden="true"></div>
 
   <!-- Bottom menu: 3-line toggle + 3 icons, centered -->
@@ -319,6 +324,60 @@ container.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
+
+// ---------- Bottom-left X, Y, Z direction gizmo ----------
+const axisGizmoEl = document.getElementById("axisGizmo");
+const axisScene = new THREE.Scene();
+const axisCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 10);
+axisCamera.position.set(0, 0, 3.2);
+const axisRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+axisRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+axisRenderer.setSize(axisGizmoEl.clientWidth, axisGizmoEl.clientHeight);
+axisGizmoEl.appendChild(axisRenderer.domElement);
+
+function makeAxisLabel(text, color) {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d");
+  ctx.font = "bold 40px Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = color;
+  ctx.fillText(text, 32, 34);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(0.45, 0.45, 1);
+  return sprite;
+}
+
+const axesGroup = new THREE.Group();
+const axisDefs = [
+  { label: "X", dir: [1, 0, 0], color: 0xef4444, css: "#ef4444" },
+  { label: "Y", dir: [0, 1, 0], color: 0x22c55e, css: "#22c55e" },
+  { label: "Z", dir: [0, 0, 1], color: 0x38bdf8, css: "#38bdf8" }
+];
+for (const a of axisDefs) {
+  const v = new THREE.Vector3(...a.dir);
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), v.clone().multiplyScalar(0.95)]);
+  const lineMat = new THREE.LineBasicMaterial({ color: a.color, linewidth: 2 });
+  axesGroup.add(new THREE.Line(lineGeo, lineMat));
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), new THREE.MeshBasicMaterial({ color: a.color }));
+  tip.position.copy(v).multiplyScalar(0.95);
+  axesGroup.add(tip);
+  const lbl = makeAxisLabel(a.label, a.css);
+  lbl.position.copy(v).multiplyScalar(1.25);
+  axesGroup.add(lbl);
+}
+axisScene.add(axesGroup);
+
+function updateAxisGizmo() {
+  axisCamera.quaternion.copy(camera.quaternion).invert();
+  axisCamera.position.set(0, 0, 3.2).applyQuaternion(axisCamera.quaternion);
+  axisRenderer.render(axisScene, axisCamera);
+}
 
 scene.add(new THREE.AmbientLight(0xffffff, 1.2));
 const sun = new THREE.DirectionalLight(0xffffff, 2);
@@ -1381,11 +1440,13 @@ window.addEventListener("resize", () => {
   camera.aspect = container.clientWidth / container.clientHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(container.clientWidth, container.clientHeight);
+  axisRenderer.setSize(axisGizmoEl.clientWidth, axisGizmoEl.clientHeight);
 });
 
 renderer.setAnimationLoop(() => {
   controls.update();
   renderer.render(scene, camera);
+  updateAxisGizmo();
 });
 </script>
 </body>
