@@ -4,148 +4,499 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>R2G-StrengthSync</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root {
-            --grid-color: #e2e8f0; --grid-major: #cbd5e1; --bg-color: #f8fafc; --primary: #eab308;
-            --wire-normal: #1e293b; --wire-failed: #ef4444;
-            --beam-normal: #94a3b8; --beam-danger: #ef4444; --pillar-color: #475569;
+            --topbar-h: 52px;
+            --grid-color: #e2e8f0;
+            --grid-major: #cbd5e1;
+            --bg-color: #f8fafc;
+            --surface-bg: #ffffff;
+            --surface-alt: #f8fafc;
+            --text-color: #0f172a;
+            --muted-text: #475569;
+            --border-color: #333333;
+            --subtle-border: #cbd5e1;
+            --primary: #eab308;
+            --wire-normal: #1e293b;
+            --wire-failed: #ef4444;
+            --beam-normal: #94a3b8;
+            --beam-danger: #ef4444;
+            --pillar-color: #475569;
             --panel-bg: #f1f5f9;
+            --shadow-hard: 4px 4px 0px rgba(0, 0, 0, 0.2);
+            --axis-bg: rgba(255, 255, 255, 0.92);
+            --bg3d-top: #e2e8f0;
+            --bg3d-bot: #f8fafc;
+            --grid3d-line: #cbd5e1;
         }
-        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; background-color: var(--bg-color); overscroll-behavior: none; }
-        
+
+        body.night-theme {
+            --grid-color: #1e293b;
+            --grid-major: #334155;
+            --bg-color: #0b1120;
+            --surface-bg: #111827;
+            --surface-alt: #0f172a;
+            --text-color: #f1f5f9;
+            --muted-text: #94a3b8;
+            --border-color: #64748b;
+            --subtle-border: #334155;
+            --primary: #ca8a04;
+            --wire-normal: #cbd5e1;
+            --wire-failed: #f87171;
+            --beam-normal: #64748b;
+            --beam-danger: #ef4444;
+            --pillar-color: #334155;
+            --panel-bg: #1e293b;
+            --shadow-hard: 4px 4px 0px rgba(0, 0, 0, 0.55);
+            --axis-bg: rgba(15, 23, 42, 0.92);
+            --bg3d-top: #0f172a;
+            --bg3d-bot: #1e293b;
+            --grid3d-line: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Inter", system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overscroll-behavior: none;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        /* Top Menu Bar */
+        #top-menubar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: var(--topbar-h);
+            background: var(--surface-bg);
+            border-bottom: 3px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            z-index: 300;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-logo {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: 2px 2px 0px var(--border-color);
+        }
+
+        .brand-title {
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            color: var(--text-color);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .brand-tag {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: var(--panel-bg);
+            color: var(--muted-text);
+            border: 1px solid var(--subtle-border);
+        }
+
+        /* Merged Day/Night Switch */
+        .day-night-switch {
+            display: inline-flex;
+            align-items: center;
+            background: var(--panel-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 999px;
+            padding: 2px;
+            box-shadow: 2px 2px 0px var(--border-color);
+            flex-shrink: 0;
+        }
+
+        .dn-seg {
+            border: none;
+            background: transparent;
+            color: var(--muted-text);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .dn-seg.active[data-mode="day"] {
+            background: #facc15;
+            color: #0f172a;
+        }
+
+        .dn-seg.active[data-mode="night"] {
+            background: #1e293b;
+            color: #f8fafc;
+        }
+
         /* Viewport and Infinite Grid */
-        #viewport { 
-            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; 
-            overflow: hidden; touch-action: none; cursor: grab; 
-            background-color: var(--bg-color); 
-            background-image: 
+        #viewport {
+            position: absolute;
+            top: var(--topbar-h);
+            left: 0;
+            width: 100vw;
+            height: calc(100vh - var(--topbar-h));
+            overflow: hidden;
+            touch-action: none;
+            cursor: grab;
+            background-color: var(--bg-color);
+            background-image:
                 linear-gradient(var(--grid-color) 1px, transparent 1px),
                 linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
-            background-size: 60px 60px; 
+            background-size: 60px 60px;
         }
+
         #viewport:active { cursor: grabbing; }
         #world { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform-origin: 0 0; }
         #wire-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
-        
+
         /* Wires (Connectivity) */
         .wire { stroke-width: 6; fill: none; stroke-linecap: round; pointer-events: stroke; cursor: pointer; transition: stroke 0.3s; }
         .wire.normal { stroke: var(--wire-normal); }
-        .wire.failed { stroke: var(--wire-failed); stroke-dasharray: 10, 10; }
-        
+        .wire.failed { stroke: var(--wire-failed); stroke-dasharray: none; stroke-width: 7; }
+        .wire.warn { stroke: #f59e0b; stroke-dasharray: 10, 10; }
+
         /* Nodes */
         .node { position: absolute; will-change: transform; cursor: grab; z-index: 10; display: flex; flex-direction: column; align-items: center; touch-action: none; }
         .node:active { cursor: grabbing; z-index: 20; }
 
-        .component-body { background: #fff; border: 3px solid #333; border-radius: 6px; padding: 6px; box-shadow: 3px 5px 0px rgba(0,0,0,0.15); text-align: center; font-size: 11px; font-weight: bold; pointer-events: none; transition: background 0.3s; }
-        
+        .component-body {
+            background: var(--surface-bg);
+            color: var(--text-color);
+            border: 3px solid var(--border-color);
+            border-radius: 6px;
+            padding: 6px;
+            box-shadow: 3px 5px 0px rgba(0,0,0,0.2);
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            pointer-events: none;
+            transition: background 0.3s;
+        }
+
         /* Plan view style columns */
         .comp-pillar .component-body { background: var(--pillar-color); color: white; width: 50px; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 4px; }
         .comp-pillar.failed .component-body { background: var(--beam-danger); animation: shake 0.5s infinite; }
-        
+
         /* Plan view style beams */
-        .comp-beam .component-body { background: var(--beam-normal); width: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .comp-beam .component-body { background: var(--beam-normal); color: #0f172a; width: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
         .comp-beam.failed .component-body { background: var(--beam-danger); color: white; animation: shake 0.5s infinite; }
-        .comp-beam.unstable .component-body { background: #fef3c7; border-color: #d97706; }
-        
+        .comp-beam.unstable .component-body { background: #fef3c7; border-color: #d97706; color: #78350f; }
+
         /* Status Badges */
-        .status-badge { font-size: 9px; padding: 2px 4px; border-radius: 10px; margin-top: 2px; background: #fff; border: 1px solid #333; color: #333;}
+        .status-badge { font-size: 9px; padding: 2px 4px; border-radius: 10px; margin-top: 2px; background: var(--surface-bg); border: 1px solid var(--border-color); color: var(--text-color); }
         .status-safe { background: #d1fae5; color: #065f46; }
         .status-warn { background: #fef3c7; color: #92400e; }
         .status-fail { background: #fee2e2; color: #b91c1c; }
 
         /* Ports */
-        .port { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #333; position: absolute; cursor: crosshair; z-index: 15; background: #fff; }
+        .port { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border-color); position: absolute; cursor: crosshair; z-index: 15; background: var(--surface-bg); }
         .port.left { left: -12px; top: 50%; transform: translateY(-50%); }
         .port.right { right: -12px; top: 50%; transform: translateY(-50%); }
         .port.top { top: -12px; left: 50%; transform: translateX(-50%); }
+        .port.bottom { bottom: -12px; left: 50%; transform: translateX(-50%); }
 
         /* Delete Mode */
         body.delete-mode #viewport { cursor: crosshair; }
         body.delete-mode .wire:hover { stroke-width: 12; stroke: #ef4444 !important; }
         body.delete-mode .node:hover .component-body { border-color: #ef4444; box-shadow: 0 0 10px #ef4444; }
 
-        /* UI Overlays */
-        #multimeter { position: absolute; top: 20px; left: 20px; background: var(--primary); border: 4px solid #333; border-radius: 12px; padding: 15px; width: 220px; z-index: 100; box-shadow: 4px 4px 0px rgba(0,0,0,0.2); transition: background 0.3s; }
+        /* Governing Multimeter Panel (positioned below top bar) */
+        #multimeter {
+            position: fixed;
+            top: calc(var(--topbar-h) + 14px);
+            left: 16px;
+            background: var(--primary);
+            color: #0f172a;
+            border: 3px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            width: 210px;
+            z-index: 110;
+            box-shadow: var(--shadow-hard);
+            transition: background 0.3s, color 0.3s;
+        }
         #multimeter.danger { background: #ef4444; color: white; }
-        .lcd-screen { background: #d1fae5; border: 3px solid #333; border-radius: 6px; padding: 8px; text-align: right; font-family: monospace; font-size: 24px; font-weight: bold; margin-bottom: 5px; transition: color 0.3s, background 0.3s; }
+        .lcd-screen { background: #d1fae5; border: 3px solid #333; border-radius: 6px; padding: 6px 8px; text-align: right; font-family: monospace; font-size: 22px; font-weight: bold; margin-bottom: 5px; transition: color 0.3s, background 0.3s; }
         .lcd-screen.danger { color: #ef4444; background: #fee2e2; }
-        
-        /* Properties Panel */
-        #properties-panel { position: absolute; top: 20px; right: 20px; background: #fff; border: 3px solid #333; border-radius: 12px; padding: 15px; width: 320px; z-index: 900; box-shadow: 4px 4px 0px rgba(0,0,0,0.2); display: none; max-height: 90vh; overflow-y: auto; }
-        
-        .section-title { font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: bold; margin: 12px 0 6px 0; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; letter-spacing: 0.5px; }
-        .prop-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; }
-        .prop-label { color: #475569; font-weight: 500; }
-        .prop-val { font-family: monospace; font-weight: bold; color: #111; }
-        
+        #mm-note { text-align: center; font-size: 10px; font-weight: bold; margin-top: 5px; line-height: 1.35; }
+
+        /* Zoom Controls (cleanly below multimeter so '+' never overlaps) */
+        #zoom-controls {
+            position: fixed;
+            top: calc(var(--topbar-h) + 178px);
+            left: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 110;
+        }
+        .zoom-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--surface-bg);
+            color: var(--text-color);
+            border: 2px solid var(--border-color);
+            font-size: 22px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 2px 2px 0px var(--border-color);
+            cursor: pointer;
+        }
+        .zoom-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+
+        /* Draggable / Minimizable / Resizable Pop-up Panels & Modals */
+        .popup-panel, .modal-content {
+            position: fixed;
+            background: var(--surface-bg);
+            color: var(--text-color);
+            border: 3px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: var(--shadow-hard);
+            overflow: auto;
+        }
+
+        #properties-panel {
+            top: calc(var(--topbar-h) + 14px);
+            right: 84px;
+            padding: 14px;
+            width: 330px;
+            min-width: 250px;
+            min-height: 140px;
+            max-width: 92vw;
+            max-height: calc(100vh - var(--topbar-h) - 110px);
+            z-index: 900;
+            display: none;
+        }
+
+        .panel-drag-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: -14px -14px 10px -14px;
+            padding: 8px 12px;
+            background: var(--panel-bg);
+            border-bottom: 2px solid var(--border-color);
+            border-top-left-radius: 9px;
+            border-top-right-radius: 9px;
+            cursor: grab;
+            touch-action: none;
+        }
+        .panel-drag-header:active { cursor: grabbing; }
+
+        .modal-drag-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: -20px -20px 14px -20px;
+            padding: 10px 14px;
+            background: var(--panel-bg);
+            border-bottom: 2px solid var(--border-color);
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            cursor: grab;
+            touch-action: none;
+        }
+        .modal-drag-header:active { cursor: grabbing; }
+
+        .panel-header-title {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--text-color);
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .panel-win-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .win-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2px solid var(--border-color);
+            font-size: 14px;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 2px 2px 0px var(--border-color);
+            line-height: 1;
+        }
+        .win-btn:active { transform: translate(1px, 1px); box-shadow: none; }
+        .win-btn.min-btn { background: var(--surface-bg); color: var(--text-color); }
+        .win-btn.close-btn { background: #ef4444; color: #ffffff; }
+
+        .resize-handle {
+            position: sticky;
+            float: right;
+            bottom: 2px;
+            right: 2px;
+            width: 16px;
+            height: 16px;
+            cursor: nwse-resize;
+            touch-action: none;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+            opacity: 0.7;
+            z-index: 25;
+        }
+        .resize-handle::after {
+            content: "";
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 0 0 11px 11px;
+            border-color: transparent transparent var(--border-color) transparent;
+        }
+
+        .popup-panel.minimized .panel-collapsible-body {
+            display: none !important;
+        }
+        .popup-panel.minimized {
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible;
+        }
+        .popup-panel.minimized .resize-handle {
+            display: none;
+        }
+
+        .modal-content.minimized .modal-collapsible-body {
+            display: none !important;
+        }
+        .modal-content.minimized {
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible;
+        }
+        .modal-content.minimized .resize-handle {
+            display: none;
+        }
+
+        .section-title { font-size: 11px; text-transform: uppercase; color: var(--muted-text); font-weight: bold; margin: 12px 0 6px 0; border-bottom: 1px solid var(--subtle-border); padding-bottom: 3px; letter-spacing: 0.5px; }
+        .prop-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; gap: 6px; }
+        .prop-label { color: var(--muted-text); font-weight: 500; }
+        .prop-val { font-family: monospace; font-weight: bold; color: var(--text-color); }
+
         /* Editable Inputs */
-        .prop-input { width: 80px; padding: 4px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: monospace; font-weight: bold; text-align: right; font-size: 12px; transition: border-color 0.2s; }
-        .prop-input:focus { outline: none; border-color: #3b82f6; background: #eff6ff; }
-        
-        .check-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; margin-bottom: 8px; background: var(--panel-bg); }
+        .prop-input { width: 80px; padding: 4px; border: 1px solid var(--subtle-border); border-radius: 4px; font-family: monospace; font-weight: bold; text-align: right; font-size: 12px; background: var(--surface-alt); color: var(--text-color); transition: border-color 0.2s; }
+        .prop-input:focus { outline: none; border-color: #3b82f6; }
+
+        .check-box { border: 1px solid var(--subtle-border); border-radius: 6px; padding: 8px; margin-bottom: 8px; background: var(--panel-bg); }
         .check-header { display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; margin-bottom: 4px; }
-        
-        /* Close & Save Buttons */
-        .close-x { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; background: #ef4444; color: white; border: 2px solid #333; border-radius: 50%; font-size: 18px; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 2px 2px 0px #333; z-index: 10; }
-        .close-x:active { transform: translate(2px, 2px); box-shadow: none; }
-        
+
         .save-btn { width: 100%; padding: 10px; margin-top: 10px; background: #10b981; color: white; font-weight: bold; border: 2px solid #047857; border-radius: 8px; box-shadow: 2px 2px 0px #047857; cursor: pointer; }
         .save-btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
         /* Toolbar */
-        #toolbar { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: #fff; padding: 10px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: flex; gap: 8px; z-index: 100; flex-wrap: wrap; justify-content: center; max-width: 700px; width: 95%; }
-        .tool-btn { padding: 10px 15px; border: 2px solid #333; border-radius: 8px; background: #fff; font-weight: bold; font-size: 12px; box-shadow: 2px 2px 0px #333; cursor: pointer; transition: transform 0.1s; }
+        #toolbar {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--surface-bg);
+            color: var(--text-color);
+            border: 2px solid var(--border-color);
+            padding: 8px 10px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+            display: flex;
+            gap: 6px;
+            z-index: 120;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 760px;
+            width: 95%;
+        }
+        .tool-btn { padding: 8px 12px; border: 2px solid var(--border-color); border-radius: 8px; background: var(--surface-bg); color: var(--text-color); font-weight: bold; font-size: 12px; box-shadow: 2px 2px 0px var(--border-color); cursor: pointer; transition: transform 0.1s; }
         .tool-btn:active { transform: translate(2px, 2px); box-shadow: none; }
         .tool-btn.primary { background: #3b82f6; color: white; border-color: #1e3a8a; }
         .tool-btn.success { background: #10b981; color: white; border-color: #047857; }
         .tool-btn.active-delete { background: #ef4444; color: white; border-color: #7f1d1d; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.3); transform: translateY(2px); }
 
-        /* Zoom Controls */
-        #zoom-controls { position: absolute; top: 120px; left: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 100; }
-        .zoom-btn { width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 2px solid #333; font-size: 24px; font-weight: bold; display: flex; align-items: center; justify-content: center; box-shadow: 2px 2px 0px #333; cursor: pointer; }
-        .zoom-btn:active { transform: translate(2px, 2px); box-shadow: none; }
-
         @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-3px) rotate(-1deg); } 50% { transform: translateX(3px) rotate(1deg); } 75% { transform: translateX(-3px) rotate(-1deg); } 100% { transform: translateX(0); } }
 
-        /* Modal */
+        /* Modals */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
         .modal-overlay.active { opacity: 1; pointer-events: auto; }
-        .modal-content { background: #fff; border: 4px solid #333; border-radius: 12px; padding: 20px; width: 90%; max-width: 400px; box-shadow: 8px 8px 0px rgba(0,0,0,0.2); position: relative; transform: translateY(20px); transition: transform 0.2s; }
-        .modal-overlay.active .modal-content { transform: translateY(0); }
-        .modal-title { margin: 0 0 10px 0; font-size: 18px; font-weight: bold; color: #333; border-bottom: 2px solid #ccc; padding-bottom: 10px; padding-right: 35px; }
-        .modal-body { font-size: 14px; line-height: 1.5; color: #475569; margin-bottom: 20px; }
+        .modal-content { padding: 20px; width: 90%; max-width: 420px; min-width: 260px; min-height: 120px; }
+        .modal-body { font-size: 14px; line-height: 1.5; color: var(--muted-text); margin-bottom: 16px; white-space: pre-line; }
 
-        /* --- v2 additions --- */
-        .wire.failed { stroke: var(--wire-failed); stroke-dasharray: none; stroke-width: 7; }
-        .wire.warn { stroke: #f59e0b; stroke-dasharray: 10, 10; }
+        /* v2/v3/v4 additions */
         .node.geo-warn .component-body { outline: 3px dashed #f59e0b; outline-offset: 2px; }
         .node.unstable .component-body { background: #fef3c7; border-color: #d97706; }
-        .check-box.governing { border: 2px solid #333; background: #fff; box-shadow: 2px 2px 0 rgba(0,0,0,0.2); }
+        .check-box.governing { border: 2px solid var(--border-color); background: var(--surface-bg); box-shadow: 2px 2px 0 rgba(0,0,0,0.2); }
         .alert-box { font-size: 11px; line-height: 1.4; border-radius: 6px; padding: 8px; margin: 6px 0; }
         .alert-box.warn { background: #fef3c7; border: 1px solid #d97706; color: #92400e; }
         .alert-box.fail { background: #fee2e2; border: 1px solid #b91c1c; color: #7f1d1d; }
-        #mm-note { text-align: center; font-size: 10px; font-weight: bold; margin-top: 6px; line-height: 1.4; }
         details.trace { margin-top: 10px; font-size: 11px; }
-        details.trace summary { cursor: pointer; font-weight: bold; color: #334155; }
+        details.trace summary { cursor: pointer; font-weight: bold; color: var(--text-color); }
         #calc-trace { white-space: pre-wrap; font-size: 10px; background: #0f172a; color: #e2e8f0; padding: 8px; border-radius: 6px; margin: 6px 0 0 0; user-select: text; -webkit-user-select: text; }
-        #gov-tag { font-weight: normal; text-transform: none; color: #334155; }
-        #view3d { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 50; display: none; touch-action: none; cursor: grab; }
+        #gov-tag { font-weight: normal; text-transform: none; color: var(--muted-text); }
+        #view3d { position: absolute; top: var(--topbar-h); left: 0; width: 100vw; height: calc(100vh - var(--topbar-h)); z-index: 50; display: none; touch-action: none; cursor: grab; }
         #view3d:active { cursor: grabbing; }
-        #hint3d { position: absolute; bottom: 175px; left: 50%; transform: translateX(-50%); z-index: 60; display: none; background: #fff; border: 2px solid #333; border-radius: 10px; padding: 6px 10px; font-size: 11px; font-weight: bold; box-shadow: 2px 2px 0 #333; white-space: nowrap; }
-        #hint3d button { margin-left: 6px; border: 2px solid #333; border-radius: 6px; background: #f1f5f9; font-weight: bold; font-size: 11px; padding: 2px 6px; cursor: pointer; }
         .tool-btn:disabled { opacity: 0.35; pointer-events: none; }
         .tool-btn.active-view { background: #8b5cf6; color: #fff; border-color: #4c1d95; }
 
-        /* --- v3: new element types --- */
-        .port.bottom { bottom: -12px; left: 50%; transform: translateX(-50%); }
         .comp-wall .component-body, .comp-panel .component-body, .comp-slab .component-body, .comp-footing .component-body, .comp-pile .component-body { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; overflow: visible; }
         .comp-wall .component-body { background: #a8a29e; color: #111; }
         .comp-panel .component-body { background: #bae6fd; color: #0c4a6e; }
         .comp-slab { z-index: 1; }
         .comp-footing { z-index: 1; }
-        .comp-slab .component-body { background: rgba(203,213,225,0.45); border-style: dashed; color: #334155; }
-        .comp-footing .component-body { background: rgba(120,113,108,0.35); border-style: dashed; color: #292524; justify-content: flex-start; align-items: flex-start; padding: 4px; }
+        .comp-slab .component-body { background: rgba(148,163,184,0.45); border-style: dashed; color: var(--text-color); }
+        .comp-footing .component-body { background: rgba(120,113,108,0.42); border-style: dashed; color: var(--text-color); justify-content: flex-start; align-items: flex-start; padding: 4px; }
         .comp-pile .status-badge { font-size: 7px; padding: 1px 3px; }
         .comp-pile .component-body { background: #b45309; color: #fff; border-radius: 50%; font-size: 8px; }
         .node.failed .component-body { background: var(--beam-danger) !important; color: #fff; animation: shake 0.5s infinite; }
@@ -153,11 +504,10 @@
         .node.unstable .component-body { background: #fef3c7 !important; border-color: #d97706; color: #92400e; animation: none; }
         .alert-box.info { background: #e0f2fe; border: 1px solid #0284c7; color: #075985; }
         #add-wrap { position: relative; }
-        #add-menu { display: none; position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); background: #fff; border: 3px solid #333; border-radius: 12px; padding: 8px; gap: 6px; flex-wrap: wrap; justify-content: center; width: 250px; box-shadow: 4px 4px 0 rgba(0,0,0,0.2); z-index: 120; }
+        #add-menu { display: none; position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); background: var(--surface-bg); border: 3px solid var(--border-color); border-radius: 12px; padding: 8px; gap: 6px; flex-wrap: wrap; justify-content: center; width: 250px; box-shadow: var(--shadow-hard); z-index: 140; }
         #add-menu.open { display: flex; }
         #add-menu .tool-btn { flex: 1 1 100px; padding: 8px 6px; }
 
-        /* --- v4 --- */
         .node.ghost { opacity: 0.28; pointer-events: none; z-index: 0; }
         .node.ghost .port, .node.ghost .status-badge { display: none; }
         .node.ghost .component-body { animation: none !important; }
@@ -165,71 +515,135 @@
         .node.lp-up .component-body { outline: 4px solid #f59e0b; outline-offset: 2px; }
         .node.lp-down .component-body { outline: 4px solid #7c3aed; outline-offset: 2px; }
         .node.lp-sel .component-body { outline: 4px solid #2563eb; outline-offset: 2px; }
-        #level-bar { position: absolute; top: 20px; right: 10px; z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 58px; }
-        .lvl-chip { width: 52px; padding: 7px 0; border: 2px solid #333; border-radius: 8px; background: #fff; font-weight: bold; font-size: 12px; box-shadow: 2px 2px 0 #333; cursor: pointer; }
+
+        #level-bar {
+            position: fixed;
+            top: calc(var(--topbar-h) + 14px);
+            right: 12px;
+            z-index: 110;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            width: 58px;
+        }
+        .lvl-chip { width: 52px; padding: 7px 0; border: 2px solid var(--border-color); border-radius: 8px; background: var(--surface-bg); color: var(--text-color); font-weight: bold; font-size: 12px; box-shadow: 2px 2px 0 var(--border-color); cursor: pointer; }
         .lvl-chip.on { background: #3b82f6; color: #fff; border-color: #1e3a8a; }
         .lvl-chip.sm { padding: 4px 0; font-size: 11px; }
         .lvl-row { display: flex; gap: 4px; }
         .lvl-row .lvl-chip { width: 24px; }
-        .lvl-h { font-size: 10px; font-weight: bold; text-align: center; background: #fff; border: 2px solid #333; border-radius: 8px; padding: 3px; width: 52px; }
-        .lvl-h input { width: 46px; font-size: 11px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 4px; text-align: right; font-family: monospace; }
-        #ctl3d { position: absolute; bottom: 175px; left: 50%; transform: translateX(-50%); z-index: 60; display: none; background: #fff; border: 2px solid #333; border-radius: 10px; padding: 6px 8px; box-shadow: 2px 2px 0 #333; width: 94%; max-width: 560px; text-align: center; }
+        .lvl-h { font-size: 10px; font-weight: bold; text-align: center; background: var(--surface-bg); color: var(--text-color); border: 2px solid var(--border-color); border-radius: 8px; padding: 3px; width: 52px; }
+        .lvl-h input { width: 46px; font-size: 11px; padding: 2px; border: 1px solid var(--subtle-border); border-radius: 4px; text-align: right; font-family: monospace; background: var(--surface-alt); color: var(--text-color); }
+
+        #ctl3d {
+            position: fixed;
+            bottom: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 115;
+            display: none;
+            background: var(--surface-bg);
+            color: var(--text-color);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 6px 8px;
+            box-shadow: 2px 2px 0 var(--border-color);
+            width: 94%;
+            max-width: 560px;
+            text-align: center;
+        }
         #ctl3d .hint { font-size: 10px; font-weight: bold; margin-bottom: 4px; }
-        #ctl3d button { margin: 2px; border: 2px solid #333; border-radius: 6px; background: #f1f5f9; font-weight: bold; font-size: 10.5px; padding: 4px 7px; cursor: pointer; }
+        #ctl3d button { margin: 2px; border: 2px solid var(--border-color); border-radius: 6px; background: var(--panel-bg); color: var(--text-color); font-weight: bold; font-size: 10.5px; padding: 4px 7px; cursor: pointer; }
         #ctl3d button.on { background: #8b5cf6; color: #fff; border-color: #4c1d95; }
+
         #file-wrap { position: relative; }
-        #file-menu { display: none; position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); background: #fff; border: 3px solid #333; border-radius: 12px; padding: 8px; flex-direction: column; gap: 6px; width: 230px; box-shadow: 4px 4px 0 rgba(0,0,0,0.2); z-index: 120; }
+        #file-menu { display: none; position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); background: var(--surface-bg); border: 3px solid var(--border-color); border-radius: 12px; padding: 8px; flex-direction: column; gap: 6px; width: 230px; box-shadow: var(--shadow-hard); z-index: 140; }
         #file-menu.open { display: flex; }
         #file-menu .tool-btn { text-align: left; }
-        .modal-content.big { max-width: 560px; max-height: 88vh; overflow-y: auto; }
-        .modal-content.big .small, .small { font-size: 11px; color: #475569; }
+
+        .modal-content.big { max-width: 560px; max-height: 85vh; }
+        .modal-content.big .small, .small { font-size: 11px; color: var(--muted-text); }
         .btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
         .btnrow.col { flex-direction: column; }
-        .btnrow button { padding: 8px 10px; border: 2px solid #333; border-radius: 8px; background: #fff; font-weight: bold; font-size: 12px; box-shadow: 2px 2px 0 #333; cursor: pointer; }
+        .btnrow button { padding: 8px 10px; border: 2px solid var(--border-color); border-radius: 8px; background: var(--surface-bg); color: var(--text-color); font-weight: bold; font-size: 12px; box-shadow: 2px 2px 0 var(--border-color); cursor: pointer; }
         .btnrow button.go { background: #10b981; color: #fff; border-color: #047857; }
         .btnrow button:disabled { opacity: 0.4; pointer-events: none; }
-        .slot { border: 2px solid #cbd5e1; border-radius: 8px; padding: 8px; margin-bottom: 8px; background: #f8fafc; }
+        .slot { border: 2px solid var(--subtle-border); border-radius: 8px; padding: 8px; margin-bottom: 8px; background: var(--surface-alt); }
         .chk { display: block; font-size: 13px; margin: 6px 0; }
         table.cmp { border-collapse: collapse; width: 100%; font-size: 12px; margin: 6px 0; }
-        table.cmp th, table.cmp td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; }
-        table.cmp th { background: #e2e8f0; }
+        table.cmp th, table.cmp td { border: 1px solid var(--subtle-border); padding: 4px 6px; text-align: left; }
+        table.cmp th { background: var(--panel-bg); }
         table.cmp td.good { color: #047857; font-weight: bold; } table.cmp td.bad { color: #b91c1c; font-weight: bold; }
-        .scroll { max-height: 280px; overflow: auto; }
-        .min-x { position: absolute; top: 10px; right: 48px; width: 30px; height: 30px; background: #fff; border: 2px solid #333; border-radius: 50%; font-size: 15px; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 2px 2px 0 #333; z-index: 10; }
-        #properties-panel.min > *:not(h4):not(.close-x):not(.min-x):not(.keep-min) { display: none !important; }
-        #properties-panel.min { max-height: 45vh; }
+        .scroll { max-height: 240px; overflow: auto; }
         .alert-box.lp { background: #faf5ff; border: 1px solid #7c3aed; color: #4c1d95; }
 
-        /* --- Axis Indicators (bottom-left) --- */
+        /* Axis Indicators (bottom-left above bottom toolbar) */
         #axis-2d {
-            position: absolute; bottom: 20px; left: 20px; z-index: 100;
-            background: rgba(255, 255, 255, 0.92); border: 2px solid #333; border-radius: 10px;
-            padding: 6px 8px; box-shadow: 2px 2px 0 #333; pointer-events: none;
+            position: fixed;
+            bottom: 76px;
+            left: 16px;
+            z-index: 105;
+            background: var(--axis-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 6px 8px;
+            box-shadow: 2px 2px 0 var(--border-color);
+            pointer-events: none;
         }
         #axis-3d {
-            position: absolute; bottom: 20px; left: 20px; z-index: 100; display: none;
-            background: rgba(255, 255, 255, 0.92); border: 2px solid #333; border-radius: 10px;
-            padding: 4px; box-shadow: 2px 2px 0 #333; pointer-events: none;
+            position: fixed;
+            bottom: 146px;
+            left: 16px;
+            z-index: 105;
+            display: none;
+            background: var(--axis-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 4px;
+            box-shadow: 2px 2px 0 var(--border-color);
+            pointer-events: none;
         }
     </style>
 </head>
 <body>
 
+    <!-- Top Menu Bar -->
+    <header id="top-menubar" role="banner">
+        <div class="brand-group">
+            <div class="brand-logo" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 20V8l8-4 8 4v12" />
+                    <path d="M12 4v16" />
+                    <path d="M4 12h16" />
+                </svg>
+            </div>
+            <span class="brand-title">R2G-StrengthSync</span>
+            <span class="brand-tag hidden sm:inline-block">EC2 · Tekla</span>
+        </div>
+
+        <div class="day-night-switch" role="group" aria-label="Theme switcher">
+            <button type="button" class="dn-seg active" id="btn-day" data-mode="day" onclick="setThemeMode('day')" title="Day mode">☀ Day</button>
+            <button type="button" class="dn-seg" id="btn-night" data-mode="night" onclick="setThemeMode('night')" title="Night mode">☾ Night</button>
+        </div>
+    </header>
+
+    <!-- Governing Utilization Multimeter -->
     <div id="multimeter">
         <div class="lcd-screen" id="lcd"><span id="metric-value">0</span> <span class="lcd-unit">%</span></div>
         <div class="mm-label" style="text-align:center; font-weight:bold; font-size:11px;">GOVERNING UTILIZATION</div>
         <div id="mm-note"></div>
     </div>
 
+    <!-- Left Zoom Controls (below governing panel) -->
     <div id="zoom-controls">
-        <button class="zoom-btn" onclick="zoomIn()">+</button>
-        <button class="zoom-btn" onclick="zoomOut()">−</button>
-        <button class="zoom-btn" style="font-size:16px;" onclick="resetView()">⌂</button>
+        <button type="button" class="zoom-btn" onclick="zoomIn()" title="Zoom in">+</button>
+        <button type="button" class="zoom-btn" onclick="zoomOut()" title="Zoom out">−</button>
+        <button type="button" class="zoom-btn" style="font-size:16px;" onclick="resetView()" title="Reset view">⌂</button>
     </div>
 
     <!-- Bottom-left Axis Indicators -->
     <div id="axis-2d" aria-label="2D X and Y axes">
-        <svg width="78" height="78" viewBox="0 0 78 78">
+        <svg width="74" height="74" viewBox="0 0 78 78">
             <defs>
                 <marker id="arr-x" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                     <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#dc2626" />
@@ -247,40 +661,48 @@
     </div>
     <canvas id="axis-3d" width="92" height="92" aria-label="3D X, Y, and Z axes"></canvas>
 
-    <!-- Properties Panel -->
-    <div id="properties-panel">
-        <div class="close-x" onclick="closeProperties()">×</div>
-        <div class="min-x" id="min-x" onclick="togglePanelMin()" title="Collapse so you can see the model">▾</div>
-        <h4 id="panel-title" style="margin: 0 0 10px 0; border-bottom: 2px solid #333; padding-bottom: 5px; padding-right: 25px;">Element Report</h4>
-        
-        <div class="section-title">1. Tekla Model Data</div>
-        <div class="prop-row"><span class="prop-label">GUID:</span> <span class="prop-val" id="p-guid" style="font-size:10px; color:#3b82f6;">-</span></div>
-        <div class="prop-row"><span class="prop-label">Center (X,Y):</span> <span class="prop-val" id="p-xy">-</span></div>
-        
-        <div class="section-title">2. Editable Properties</div>
-        <div id="edit-fields"></div>
-        <button class="save-btn" onclick="saveComponentProperties()">Save Changes & Recalculate</button>
+    <!-- Draggable, Minimizable, Resizable Properties Panel -->
+    <div id="properties-panel" class="popup-panel" data-panel-id="prop">
+        <div class="panel-drag-header" data-drag-target="#properties-panel">
+            <h4 id="panel-title" class="panel-header-title">Element Report</h4>
+            <div class="panel-win-controls">
+                <button type="button" class="win-btn min-btn" id="min-x" onclick="togglePanelMin()" title="Minimize / Expand">▾</button>
+                <button type="button" class="win-btn close-btn" onclick="closeProperties()" title="Close">×</button>
+            </div>
+        </div>
 
-        <div class="section-title">3. Supports &amp; Geometry</div>
-        <div class="prop-row"><span class="prop-label">Support / type:</span> <span class="prop-val" id="p-support" style="font-size:11px; text-align:right;">-</span></div>
-        <div class="prop-row"><span class="prop-label" id="p-span-label">Span:</span> <span class="prop-val" id="p-span">-</span></div>
-        <div class="prop-row"><span class="prop-label">Connected to:</span> <span class="prop-val" id="p-conn" style="font-size:11px; text-align:right;">-</span></div>
-        <div id="geo-box" class="alert-box warn" style="display:none;"></div>
-        <div id="loadpath-box" class="alert-box fail" style="display:none;"></div>
-        <div id="note-box" class="alert-box info" style="display:none;"></div>
-        <div id="lp-box" class="alert-box lp keep-min" style="display:none;"></div>
+        <div class="panel-collapsible-body">
+            <div class="section-title">1. Tekla Model Data</div>
+            <div class="prop-row"><span class="prop-label">GUID:</span> <span class="prop-val" id="p-guid" style="font-size:10px; color:#3b82f6;">-</span></div>
+            <div class="prop-row"><span class="prop-label">Center (X,Y):</span> <span class="prop-val" id="p-xy">-</span></div>
 
-        <div class="section-title">4. EC2 Design Checks <span id="gov-tag"></span></div>
-        <div id="checks"></div>
+            <div class="section-title">2. Editable Properties</div>
+            <div id="edit-fields"></div>
+            <button type="button" class="save-btn" onclick="saveComponentProperties()">Save Changes &amp; Recalculate</button>
 
-        <div class="prop-row keep-min" style="margin-top: 15px; border-top: 1px solid #ccc; padding-top: 10px; font-size: 14px;">
+            <div class="section-title">3. Supports &amp; Geometry</div>
+            <div class="prop-row"><span class="prop-label">Support / type:</span> <span class="prop-val" id="p-support" style="font-size:11px; text-align:right;">-</span></div>
+            <div class="prop-row"><span class="prop-label" id="p-span-label">Span:</span> <span class="prop-val" id="p-span">-</span></div>
+            <div class="prop-row"><span class="prop-label">Connected to:</span> <span class="prop-val" id="p-conn" style="font-size:11px; text-align:right;">-</span></div>
+            <div id="geo-box" class="alert-box warn" style="display:none;"></div>
+            <div id="loadpath-box" class="alert-box fail" style="display:none;"></div>
+            <div id="note-box" class="alert-box info" style="display:none;"></div>
+            <div id="lp-box" class="alert-box lp" style="display:none;"></div>
+
+            <div class="section-title">4. EC2 Design Checks <span id="gov-tag"></span></div>
+            <div id="checks"></div>
+
+            <details class="trace">
+                <summary>Hand-check (calculation trace)</summary>
+                <pre id="calc-trace"></pre>
+            </details>
+        </div>
+
+        <div class="prop-row" style="margin-top: 12px; border-top: 1px solid var(--subtle-border); padding-top: 8px; font-size: 13px;">
             <span class="prop-label">Overall Status:</span> <span class="prop-val" id="p-status" style="font-size: 12px; text-align:right;">-</span>
         </div>
 
-        <details class="trace">
-            <summary>Hand-check (calculation trace)</summary>
-            <pre id="calc-trace"></pre>
-        </details>
+        <div class="resize-handle" data-resize-target="#properties-panel" title="Drag to resize"></div>
     </div>
 
     <div id="viewport">
@@ -288,52 +710,198 @@
     </div>
     <canvas id="view3d"></canvas>
     <div id="level-bar"></div>
-    <div id="ctl3d"><div class="hint">Drag: rotate · Pinch: zoom · Tap: select (shows its load path)</div>
-        <button id="lbl-btn" onclick="toggleLabels3D()">Labels: ON</button><button id="heat-btn" onclick="toggleHeat3D()">Heatmap: OFF</button><button id="fail-btn" onclick="toggleFail3D()">Failures only: OFF</button><button id="iso-btn" onclick="cycleLevel3D()">Level: All</button><button id="lp3-btn" onclick="toggleLoadPath()">Load path: ON</button></div>
+    <div id="ctl3d">
+        <div class="hint">Drag: rotate · Pinch: zoom · Tap: select (shows its load path)</div>
+        <button id="lbl-btn" onclick="toggleLabels3D()">Labels: ON</button>
+        <button id="heat-btn" onclick="toggleHeat3D()">Heatmap: OFF</button>
+        <button id="fail-btn" onclick="toggleFail3D()">Failures only: OFF</button>
+        <button id="iso-btn" onclick="cycleLevel3D()">Level: All</button>
+        <button id="lp3-btn" onclick="toggleLoadPath()">Load path: ON</button>
+    </div>
     <input type="file" id="file-input" accept=".json,application/json" style="display:none">
-    <div id="big-modal" class="modal-overlay" onclick="if(event.target===this)closeBig()"><div class="modal-content big"><div class="close-x" onclick="closeBig()">×</div><h3 id="big-title" class="modal-title"></h3><div id="big-body"></div></div></div>
 
-    <div id="toolbar">
-        <button class="tool-btn" id="undo-btn" onclick="undo()" title="Undo" disabled>↶</button>
-        <button class="tool-btn" id="redo-btn" onclick="redo()" title="Redo" disabled>↷</button>
-        <button class="tool-btn primary" onclick="syncTeklaData()">Sync Tekla Data</button>
-        <button class="tool-btn" id="view-btn" onclick="toggle3D()">3D View</button>
-        <div id="add-wrap">
-            <button class="tool-btn edit-tool" onclick="toggleAddMenu()">+ Add ▾</button>
-            <div id="add-menu">
-                <button class="tool-btn" onclick="addComponent('beam')">Beam</button>
-                <button class="tool-btn" onclick="addComponent('pillar')">Column</button>
-                <button class="tool-btn" onclick="addComponent('wall')">Wall</button>
-                <button class="tool-btn" onclick="addComponent('panel')">Panel</button>
-                <button class="tool-btn" onclick="addComponent('slab')">Slab</button>
-                <button class="tool-btn" onclick="addComponent('footing')">Footing</button>
-                <button class="tool-btn" onclick="addComponent('pile')">Pile</button>
+    <!-- Big Pop-up Modal (Draggable, Minimizable, Resizable) -->
+    <div id="big-modal" class="modal-overlay" onclick="if(event.target===this)closeBig()">
+        <div class="modal-content big" id="big-modal-box">
+            <div class="modal-drag-header" data-drag-target="#big-modal-box">
+                <h3 id="big-title" class="panel-header-title"></h3>
+                <div class="panel-win-controls">
+                    <button type="button" class="win-btn min-btn" id="big-min-btn" onclick="toggleModalMin('#big-modal-box', '#big-min-btn')" title="Minimize / Expand">▾</button>
+                    <button type="button" class="win-btn close-btn" onclick="closeBig()" title="Close">×</button>
+                </div>
             </div>
+            <div class="modal-collapsible-body" id="big-body"></div>
+            <div class="resize-handle" data-resize-target="#big-modal-box" title="Drag to resize"></div>
         </div>
-        <button class="tool-btn edit-tool" id="delete-btn" onclick="toggleDeleteMode()">Delete: OFF</button>
-        <button class="tool-btn" id="units-btn" onclick="toggleUnits()">Units: kN, mm</button>
-        <div id="file-wrap">
-            <button class="tool-btn" onclick="toggleFileMenu()">File ▾</button>
-            <div id="file-menu">
-                <button class="tool-btn" onclick="openExport()">Export report (PDF / Word)</button>
-                <button class="tool-btn" onclick="openScenarios(); document.getElementById('file-menu').classList.remove('open')">Scenarios A vs B…</button>
-                <button class="tool-btn" onclick="saveScenarioFile()">Save model file (.json)</button>
-                <button class="tool-btn" onclick="pickFile('current')">Load model file…</button>
-            </div>
-        </div>
-        <button class="tool-btn success" onclick="pushToMCP()">Push UDAs to Tekla</button>
     </div>
 
+    <!-- Bottom Action Toolbar -->
+    <div id="toolbar">
+        <button type="button" class="tool-btn" id="undo-btn" onclick="undo()" title="Undo" disabled>↶</button>
+        <button type="button" class="tool-btn" id="redo-btn" onclick="redo()" title="Redo" disabled>↷</button>
+        <button type="button" class="tool-btn primary" onclick="syncTeklaData()">Sync Tekla Data</button>
+        <button type="button" class="tool-btn" id="view-btn" onclick="toggle3D()">3D View</button>
+        <div id="add-wrap">
+            <button type="button" class="tool-btn edit-tool" onclick="toggleAddMenu()">+ Add ▾</button>
+            <div id="add-menu">
+                <button type="button" class="tool-btn" onclick="addComponent('beam')">Beam</button>
+                <button type="button" class="tool-btn" onclick="addComponent('pillar')">Column</button>
+                <button type="button" class="tool-btn" onclick="addComponent('wall')">Wall</button>
+                <button type="button" class="tool-btn" onclick="addComponent('panel')">Panel</button>
+                <button type="button" class="tool-btn" onclick="addComponent('slab')">Slab</button>
+                <button type="button" class="tool-btn" onclick="addComponent('footing')">Footing</button>
+                <button type="button" class="tool-btn" onclick="addComponent('pile')">Pile</button>
+            </div>
+        </div>
+        <button type="button" class="tool-btn edit-tool" id="delete-btn" onclick="toggleDeleteMode()">Delete: OFF</button>
+        <button type="button" class="tool-btn" id="units-btn" onclick="toggleUnits()">Units: kN, mm</button>
+        <div id="file-wrap">
+            <button type="button" class="tool-btn" onclick="toggleFileMenu()">File ▾</button>
+            <div id="file-menu">
+                <button type="button" class="tool-btn" onclick="openExport()">Export report (PDF / Word)</button>
+                <button type="button" class="tool-btn" onclick="openScenarios(); document.getElementById('file-menu').classList.remove('open')">Scenarios A vs B…</button>
+                <button type="button" class="tool-btn" onclick="saveScenarioFile()">Save model file (.json)</button>
+                <button type="button" class="tool-btn" onclick="pickFile('current')">Load model file…</button>
+            </div>
+        </div>
+        <button type="button" class="tool-btn success" onclick="pushToMCP()">Push UDAs to Tekla</button>
+    </div>
+
+    <!-- Custom Alert/Status Modal (Draggable, Minimizable, Resizable) -->
     <div class="modal-overlay" id="custom-modal">
-        <div class="modal-content">
-            <div class="close-x" onclick="closeModal()">×</div>
-            <h3 class="modal-title" id="modal-title">Success</h3>
-            <div class="modal-body" id="modal-body">Results prepared for MCP update.</div>
-            <button class="tool-btn primary" onclick="closeModal()" style="width: 100%; padding: 12px;">OK, Close</button>
+        <div class="modal-content" id="custom-modal-box">
+            <div class="modal-drag-header" data-drag-target="#custom-modal-box">
+                <h3 class="panel-header-title" id="modal-title">Success</h3>
+                <div class="panel-win-controls">
+                    <button type="button" class="win-btn min-btn" id="custom-min-btn" onclick="toggleModalMin('#custom-modal-box', '#custom-min-btn')" title="Minimize / Expand">▾</button>
+                    <button type="button" class="win-btn close-btn" onclick="closeModal()" title="Close">×</button>
+                </div>
+            </div>
+            <div class="modal-collapsible-body">
+                <div class="modal-body" id="modal-body">Results prepared for MCP update.</div>
+                <button type="button" class="tool-btn primary" onclick="closeModal()" style="width: 100%; padding: 12px;">OK, Close</button>
+            </div>
+            <div class="resize-handle" data-resize-target="#custom-modal-box" title="Drag to resize"></div>
         </div>
     </div>
 
     <script>
+        // ==========================================
+        // DAY / NIGHT THEME CONTROLLER
+        // ==========================================
+        let currentTheme = 'day';
+        function setThemeMode(mode, skipRedraw) {
+            currentTheme = mode === 'night' ? 'night' : 'day';
+            document.body.classList.toggle('night-theme', currentTheme === 'night');
+            document.getElementById('btn-day').classList.toggle('active', currentTheme === 'day');
+            document.getElementById('btn-night').classList.toggle('active', currentTheme === 'night');
+            try { localStorage.setItem('r2g_strengthsync_theme', currentTheme); } catch (e) {}
+            if (!skipRedraw && is3D) requestDraw();
+        }
+        (function initTheme() {
+            try {
+                const saved = localStorage.getItem('r2g_strengthsync_theme');
+                if (saved === 'night' || saved === 'day') currentTheme = saved;
+            } catch (e) {}
+            setThemeMode(currentTheme, true);
+        })();
+
+        // ==========================================
+        // DRAGGABLE, MINIMIZABLE & RESIZABLE PANELS
+        // ==========================================
+        let highestZ = 910;
+        function bringToFront(el) {
+            if (!el) return;
+            highestZ += 1;
+            el.style.zIndex = el.closest('.modal-overlay') ? Math.max(highestZ, 2005) : highestZ;
+        }
+
+        function toggleModalMin(selector, btnSelector) {
+            const box = document.querySelector(selector);
+            const btn = document.querySelector(btnSelector);
+            if (!box) return;
+            box.classList.toggle('minimized');
+            if (btn) btn.innerText = box.classList.contains('minimized') ? '▴' : '▾';
+        }
+
+        (function initWindowInteractions() {
+            let dragState = null;
+            let resizeState = null;
+
+            document.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('.win-btn')) return;
+
+                const resizeHandle = e.target.closest('.resize-handle');
+                if (resizeHandle) {
+                    const target = document.querySelector(resizeHandle.dataset.resizeTarget);
+                    if (!target || target.classList.contains('minimized')) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    bringToFront(target);
+                    const rect = target.getBoundingClientRect();
+                    resizeState = {
+                        el: target,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        startW: rect.width,
+                        startH: rect.height
+                    };
+                    return;
+                }
+
+                const dragHeader = e.target.closest('[data-drag-target]');
+                if (dragHeader) {
+                    const target = document.querySelector(dragHeader.dataset.dragTarget);
+                    if (!target) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    bringToFront(target);
+                    const rect = target.getBoundingClientRect();
+                    dragState = {
+                        el: target,
+                        offsetX: e.clientX - rect.left,
+                        offsetY: e.clientY - rect.top
+                    };
+                }
+            });
+
+            document.addEventListener('pointermove', (e) => {
+                if (dragState) {
+                    const topBarH = 52;
+                    const w = dragState.el.offsetWidth;
+                    const h = dragState.el.offsetHeight;
+                    const maxX = Math.max(0, window.innerWidth - Math.min(w, 120));
+                    const maxY = Math.max(topBarH, window.innerHeight - 44);
+                    const nextLeft = Math.min(Math.max(-w + 80, e.clientX - dragState.offsetX), maxX);
+                    const nextTop = Math.min(Math.max(topBarH, e.clientY - dragState.offsetY), maxY);
+                    dragState.el.style.left = `${nextLeft}px`;
+                    dragState.el.style.top = `${nextTop}px`;
+                    dragState.el.style.right = 'auto';
+                    dragState.el.style.bottom = 'auto';
+                    dragState.el.style.transform = 'none';
+                    dragState.el.style.margin = '0';
+                } else if (resizeState) {
+                    const minW = parseInt(getComputedStyle(resizeState.el).minWidth, 10) || 240;
+                    const minH = parseInt(getComputedStyle(resizeState.el).minHeight, 10) || 120;
+                    const maxW = window.innerWidth - 16;
+                    const maxH = window.innerHeight - 64;
+                    const nextW = Math.min(Math.max(minW, resizeState.startW + (e.clientX - resizeState.startX)), maxW);
+                    const nextH = Math.min(Math.max(minH, resizeState.startH + (e.clientY - resizeState.startY)), maxH);
+                    resizeState.el.style.width = `${nextW}px`;
+                    resizeState.el.style.maxWidth = 'none';
+                    resizeState.el.style.height = `${nextH}px`;
+                    resizeState.el.style.maxHeight = 'none';
+                }
+            });
+
+            const finishWinOp = () => {
+                dragState = null;
+                resizeState = null;
+            };
+            document.addEventListener('pointerup', finishWinOp);
+            document.addEventListener('pointercancel', finishWinOp);
+        })();
+
         // ==========================================
         // 1. STATE MANAGEMENT
         // ==========================================
@@ -342,7 +910,7 @@
         const wireLayer = document.getElementById('wire-layer');
 
         const PIXELS_PER_METER = 60;
-        const PILLAR_PX = 50;               // drawn width of a column
+        const PILLAR_PX = 50;
         const mmToPx = v => (v / 1000) * PIXELS_PER_METER;
 
         let scale = 1, panX = 0, panY = 0;
@@ -366,9 +934,8 @@
             const d = h - 40;
             const trace = [];
 
-            // --- Flexure (singly reinforced, rectangular block) ---
             const x = (As * f_yd) / (0.8 * b * f_cd);
-            const x_lim = 0.45 * d;                      // EC2 ductility limit x/d <= 0.45
+            const x_lim = 0.45 * d;
             let M_Rd, flexNote = "";
             if (x > x_lim) {
                 const z_lim = d - 0.4 * x_lim;
@@ -384,7 +951,6 @@
             trace.push(`x = As·f_yd / (0.8·b·f_cd) = ${f1(x)} mm  (x/d = ${(x/d).toFixed(2)}${flexNote ? ', ' + flexNote : ''})`);
             trace.push(`M_Rd = ${f1(M_Rd)} kNm ; M_Ed = ${f1(M_Ed)} kNm -> ${Math.round(utilFlex)}%`);
 
-            // --- Shear (no links counted: V_Rd,c) ---
             const k = Math.min(1 + Math.sqrt(200 / d), 2.0);
             const rho = Math.min(As / (b * d), 0.02);
             const v1 = 0.12 * k * Math.pow(100 * rho * f_ck, 1/3);
@@ -394,7 +960,6 @@
             trace.push(`k = ${k.toFixed(3)} ; rho = ${rho.toFixed(4)} ; v_min = ${v_min.toFixed(3)} MPa`);
             trace.push(`V_Rd,c = ${f1(V_Rd_c)} kN ; V_Ed = ${f1(V_Ed)} kN -> ${Math.round(utilShear)}%`);
 
-            // --- Deflection: span/depth (EC2 7.4.2, simplified) ---
             let ld_limit = 0, ld_actual = 0, utilDefl = 0;
             if (span > 0) {
                 const rho_real = As / (b * d);
@@ -441,12 +1006,10 @@
             const Ac = b * h;
             const N_Rd = (0.8 * f_cd * Ac) / 1000;
 
-            // EC2 6.1(4): minimum eccentricity e0 = max(h/30, 20 mm)
             const e0 = Math.max(h / 30, 20);
-            const M_min = (N_Ed * e0) / 1000;               // kNm
+            const M_min = (N_Ed * e0) / 1000;
             const M_Ed = M_beams + M_min;
 
-            // Bending capacity ignoring axial benefit: half the steel on the tension face
             const d = h - 40;
             const As_t = As / 2;
             const x = (As_t * f_yd) / (0.8 * b * f_cd);
@@ -455,7 +1018,7 @@
 
             const utilAxial = N_Rd > 0 ? (N_Ed / N_Rd) * 100 : 0;
             const utilBend = M_Rd > 0 ? (M_Ed / M_Rd) * 100 : 0;
-            const utilComb = utilAxial + utilBend;          // conservative linear interaction
+            const utilComb = utilAxial + utilBend;
 
             let status = "PASS", badgeClass = "status-safe";
             if (utilComb > 100) { status = "FAILED"; badgeClass = "status-fail"; }
@@ -542,11 +1105,12 @@
                 });
             }
             const wPx = mmToPx(x1 - x0), hPx = mmToPx(y1 - y0);
-            const availW = window.innerWidth * 0.92, availH = window.innerHeight * 0.62;
+            const vpRect = viewport.getBoundingClientRect();
+            const availW = vpRect.width * 0.85, availH = vpRect.height * 0.72;
             scale = Math.max(0.2, Math.min(1.2, availW / Math.max(wPx, 1), availH / Math.max(hPx, 1)));
             const cx = mmToPx((x0 + x1) / 2), cy = mmToPx((y0 + y1) / 2);
-            panX = window.innerWidth / 2 - cx * scale;
-            panY = window.innerHeight * 0.55 - cy * scale;
+            panX = vpRect.width / 2 - cx * scale;
+            panY = vpRect.height * 0.48 - cy * scale;
             updateWorldTransform();
         }
 
@@ -560,7 +1124,7 @@
         const utilColor = u => u > 100 ? '#b91c1c' : (u > 85 ? '#d97706' : '#065f46');
 
         // ==========================================
-        // 7. COMPONENT BUILDER
+        // 7. COMPONENT BUILDER & POINTER INTERACTIONS
         // ==========================================
         function applyNodeTransform(node, data) {
             node.style.transform = `translate3d(${mmToPx(data.x)}px, ${mmToPx(data.y)}px, 0) translate(-50%, -50%) rotate(${data.rot || 0}deg)`;
@@ -571,7 +1135,6 @@
             return { x: (r.left + r.width / 2 - vRect.left - panX) / scale, y: (r.top + r.height / 2 - vRect.top - panY) / scale };
         }
 
-        // Dragging logic
         viewport.addEventListener('pointermove', (e) => {
             if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
             if (pointers.size === 2) {
@@ -687,14 +1250,23 @@
         }
 
         // ==========================================
-        // 8. PUSH TO TEKLA (UDAs)
+        // 8. MODAL HELPERS
         // ==========================================
-        function showModal(title, message) { document.getElementById('modal-title').innerText = title; document.getElementById('modal-body').innerText = message; document.getElementById('custom-modal').classList.add('active'); }
+        function showModal(title, message) {
+            const box = document.getElementById('custom-modal-box');
+            box.classList.remove('minimized');
+            document.getElementById('custom-min-btn').innerText = '▾';
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-body').innerText = message;
+            const overlay = document.getElementById('custom-modal');
+            overlay.classList.add('active');
+            bringToFront(box);
+        }
         function closeModal() { document.getElementById('custom-modal').classList.remove('active'); }
         document.getElementById('custom-modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
 
         // ==========================================
-        // 9. 3D VIEW (self-contained canvas renderer, no libraries needed)
+        // 9. 3D VIEW (self-contained canvas renderer)
         // ==========================================
         const cv = document.getElementById('view3d');
         const ctx3 = cv.getContext('2d');
@@ -706,8 +1278,10 @@
 
         function resize3D() {
             const dpr = window.devicePixelRatio || 1;
-            cv.width = Math.round(window.innerWidth * dpr);
-            cv.height = Math.round(window.innerHeight * dpr);
+            const w = window.innerWidth;
+            const h = Math.max(100, window.innerHeight - 52);
+            cv.width = Math.round(w * dpr);
+            cv.height = Math.round(h * dpr);
             ctx3.setTransform(dpr, 0, 0, dpr, 0, 0);
 
             const aw = 92, ah = 92;
@@ -721,8 +1295,6 @@
             const g = ctxAxis3;
             g.clearRect(0, 0, w, h);
 
-            // Model axes: X = east (+1,0,0), Y = elevation (+0,1,0 -> labeled Z in model coordinates), Z = plan Y (+0,0,1 -> labeled Y in model coordinates)
-            // Note: In model/plan coordinates, X is horizontal, Y is depth/plan-Y (3D world z), Z is vertical height (3D world y).
             const axes = [
                 { vec: [1, 0, 0], label: 'X', color: '#dc2626' },
                 { vec: [0, 0, 1], label: 'Y', color: '#16a34a' },
@@ -762,7 +1334,7 @@
                 g.fillText(a.label, lx, ly);
             });
 
-            g.fillStyle = '#333';
+            g.fillStyle = currentTheme === 'night' ? '#f8fafc' : '#333';
             g.beginPath();
             g.arc(cx, cy, 3, 0, Math.PI * 2);
             g.fill();
@@ -837,9 +1409,11 @@
             pts3.delete(e.pointerId);
             lastPinch3 = 0;
             if (allowTap && down3 && !down3.moved && pts3.size === 0) {
+                const rect = cv.getBoundingClientRect();
+                const lx = e.clientX - rect.left, ly = e.clientY - rect.top;
                 let hit = null;
                 for (let i = faces3D.length - 1; i >= 0; i--) {
-                    if (pointInPoly(e.clientX, e.clientY, faces3D[i].pts)) { hit = faces3D[i].box.id; break; }
+                    if (pointInPoly(lx, ly, faces3D[i].pts)) { hit = faces3D[i].box.id; break; }
                 }
                 if (hit) { const hd = elementsData[hit]; if (hd && hd.lvl !== activeLevel) setActiveLevel(hd.lvl, true); showProperties(hit); } else closeProperties();
                 requestDraw();
@@ -875,7 +1449,7 @@
             wall:    { Lw: 3000, t: 250, Hw: 3000, f_ck: 30, f_yk: 500, As_prov: 754, N_Ed: 300 },
             panel:   { Lp: 3000, t: 150, Hp: 3000, f_ck: 40, f_yk: 500, As_prov: 335, q_w: 1.5 },
             slab:    { Lx: 3000, Ly: 3000, t: 200, f_ck: 30, f_yk: 500, As_prov: 393, q: 15 },
-            footing: { B: 2000, L: 2000, t: 600, f_ck: 30, f_yk: 500, As_prov: 1005, q_Rd: 300 },
+            footing: { B: 2000, L: 2000, t: 600, f_ck: 30, f_yk: 500, As_prov: 1005, q_Rd: 350 },
             pile:    { D: 450, len: 6, f_ck: 35, f_yk: 500, As_prov: 1257, R_cd: 800 }
         };
         const PORT_RULES = {
@@ -1274,10 +1848,10 @@
         function renderLevelBar() {
             const bar = document.getElementById('level-bar');
             let h = '';
-            for (let k = levels.length - 1; k >= 0; k--) h += `<button class="lvl-chip${k === activeLevel ? ' on' : ''}" onclick="setActiveLevel(${k})">${lvlShort(k)}</button>`;
-            h += `<div class="lvl-row"><button class="lvl-chip sm" onclick="addLevel()" title="Add level (copies the top level)">＋</button><button class="lvl-chip sm" onclick="removeTopLevel()" title="Remove top level">－</button></div>`;
+            for (let k = levels.length - 1; k >= 0; k--) h += `<button type="button" class="lvl-chip${k === activeLevel ? ' on' : ''}" onclick="setActiveLevel(${k})">${lvlShort(k)}</button>`;
+            h += `<div class="lvl-row"><button type="button" class="lvl-chip sm" onclick="addLevel()" title="Add level (copies the top level)">＋</button><button type="button" class="lvl-chip sm" onclick="removeTopLevel()" title="Remove top level">－</button></div>`;
             if (activeLevel >= 1) h += `<div class="lvl-h">H<input id="lvl-h" type="number" step="any" value="${fmtField(levelH(activeLevel), 'mm')}" onchange="setLevelHeight(this.value)"><span>${cu('mm')}</span></div>`;
-            h += `<button class="lvl-chip sm${lpMode ? ' on' : ''}" onclick="toggleLoadPath()" title="Highlight load path of the selected member">Path</button>`;
+            h += `<button type="button" class="lvl-chip sm${lpMode ? ' on' : ''}" onclick="toggleLoadPath()" title="Highlight load path of the selected member">Path</button>`;
             bar.innerHTML = h;
         }
         function setLevelHeight(v) {
@@ -1355,15 +1929,19 @@
         function toggleLoadPath() { lpMode = !lpMode; renderLevelBar(); applyLoadPathClasses(); update3DButtons(); requestDraw(); }
         function refreshHighlights() { applyLoadPathClasses(); requestDraw(); }
         function togglePanelMin() {
-            const pn = document.getElementById('properties-panel'); pn.classList.toggle('min');
-            document.getElementById('min-x').innerText = pn.classList.contains('min') ? '▴' : '▾';
+            const pn = document.getElementById('properties-panel');
+            pn.classList.toggle('minimized');
+            document.getElementById('min-x').innerText = pn.classList.contains('minimized') ? '▴' : '▾';
         }
         function showProperties(id) {
             selectedNodeId = id;
             const pn = document.getElementById('properties-panel');
-            pn.style.display = 'block'; pn.classList.toggle('min', is3D);
-            document.getElementById('min-x').innerText = is3D ? '▴' : '▾';
-            updatePanelDisplay(id); refreshHighlights();
+            pn.classList.remove('minimized');
+            pn.style.display = 'block';
+            document.getElementById('min-x').innerText = '▾';
+            bringToFront(pn);
+            updatePanelDisplay(id);
+            refreshHighlights();
         }
         function closeProperties() {
             document.getElementById('properties-panel').style.display = 'none';
@@ -1756,8 +2334,9 @@
             if (is3D) toggle3D();
             const lvl = defaultLvl(type) === 0 ? 0 : Math.max(1, activeLevel);
             if (lvl !== activeLevel) setActiveLevel(lvl);
-            const realX = Math.round(((window.innerWidth / 2 - panX) / scale / PIXELS_PER_METER) * 1000);
-            const realY = Math.round(((window.innerHeight / 2 - panY) / scale / PIXELS_PER_METER) * 1000);
+            const vpRect = viewport.getBoundingClientRect();
+            const realX = Math.round(((vpRect.width / 2 - panX) / scale / PIXELS_PER_METER) * 1000);
+            const realY = Math.round(((vpRect.height / 2 - panY) / scale / PIXELS_PER_METER) * 1000);
             const id = type + '_' + Date.now();
             const count = Object.values(elementsData).filter(e => e.type === type).length + 1;
             const d = Object.assign({ id, type, x: realX, y: realY, rot: 0, lvl, label: TYPE_PREFIX[type] + count, guid: 'NEW-' + type.toUpperCase() + '-' + Math.floor(Math.random() * 1000000) }, DEFAULTS[type]);
@@ -1927,9 +2506,11 @@
         }
 
         function draw3D() {
-            const w = window.innerWidth, h = window.innerHeight, g = ctx3;
+            const w = window.innerWidth, h = Math.max(100, window.innerHeight - 52), g = ctx3;
+            const rootStyle = getComputedStyle(document.body);
             const bg = g.createLinearGradient(0, 0, 0, h);
-            bg.addColorStop(0, '#e2e8f0'); bg.addColorStop(1, '#f8fafc');
+            bg.addColorStop(0, rootStyle.getPropertyValue('--bg3d-top').trim() || '#e2e8f0');
+            bg.addColorStop(1, rootStyle.getPropertyValue('--bg3d-bot').trim() || '#f8fafc');
             g.fillStyle = bg; g.fillRect(0, 0, w, h);
 
             const c = makeCamera(), boxes = buildBoxes(), NEAR = 100;
@@ -1939,7 +2520,7 @@
                 const xs = boxes.map(b => b.cx), zs = boxes.map(b => b.cz);
                 const x0 = Math.floor((Math.min(...xs) - 2000) / 1000) * 1000, x1 = Math.ceil((Math.max(...xs) + 2000) / 1000) * 1000;
                 const z0 = Math.floor((Math.min(...zs) - 2000) / 1000) * 1000, z1 = Math.ceil((Math.max(...zs) + 2000) / 1000) * 1000;
-                g.lineWidth = 1; g.strokeStyle = '#cbd5e1';
+                g.lineWidth = 1; g.strokeStyle = rootStyle.getPropertyValue('--grid3d-line').trim() || '#cbd5e1';
                 const line = (a, b) => {
                     const p = project(c, a, w, h), q = project(c, b, w, h);
                     if (p.z < NEAR || q.z < NEAR) return;
@@ -1968,22 +2549,21 @@
             });
 
             if (heat3D) {
-                const ctlTop = h - 175 - (document.getElementById('ctl3d').offsetHeight || 150) - 8;
-                const lx = 16, ly = ctlTop - 32, lw = 150;
+                const ctlTop = h - 140;
+                const lx = 16, ly = Math.max(20, ctlTop - 32), lw = 150;
                 const gr = g.createLinearGradient(lx, 0, lx + lw, 0);
                 for (let i = 0; i <= 10; i++) gr.addColorStop(i / 10, heatColor(i * 10));
                 g.fillStyle = gr; g.fillRect(lx, ly, lw, 12);
                 g.strokeStyle = '#333'; g.lineWidth = 1.5; g.strokeRect(lx, ly, lw, 12);
                 g.fillStyle = '#dc2626'; g.fillRect(lx + lw + 2, ly, 10, 12); g.strokeRect(lx + lw + 2, ly, 10, 12);
-                g.fillStyle = '#111'; g.font = 'bold 9px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
+                g.fillStyle = currentTheme === 'night' ? '#f1f5f9' : '#111'; g.font = 'bold 9px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
                 g.fillText('0%', lx, ly + 15); g.textAlign = 'center'; g.fillText('50%', lx + lw / 2, ly + 15); g.textAlign = 'right'; g.fillText('100%+', lx + lw + 12, ly + 15);
             }
             if (sets) {
                 g.font = 'bold 10px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
-                const ctlTop2 = h - 175 - (document.getElementById('ctl3d').offsetHeight || 150) - 8;
-                const ly = ctlTop2 - 46 - (heat3D ? 36 : 0), lx = 16;
+                const ctlTop2 = h - 154 - (heat3D ? 36 : 0), ly = Math.max(16, ctlTop2), lx = 16;
                 [['#2563eb', 'selected'], ['#f59e0b', 'carries (above / feeding in)'], ['#7c3aed', 'delivers to (below)']].forEach(([col, t], i) => {
-                    g.fillStyle = col; g.fillRect(lx, ly + i * 14, 10, 10); g.fillStyle = '#111'; g.fillText(t, lx + 15, ly + i * 14);
+                    g.fillStyle = col; g.fillRect(lx, ly + i * 14, 10, 10); g.fillStyle = currentTheme === 'night' ? '#f1f5f9' : '#111'; g.fillText(t, lx + 15, ly + i * 14);
                 });
             }
 
@@ -2011,7 +2591,16 @@
         // FILES / SCENARIOS (A vs B) / COMPARE
         // ==========================================
         const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        function openBig(title, html) { document.getElementById('big-title').innerText = title; document.getElementById('big-body').innerHTML = html; document.getElementById('big-modal').classList.add('active'); }
+        function openBig(title, html) {
+            const box = document.getElementById('big-modal-box');
+            box.classList.remove('minimized');
+            document.getElementById('big-min-btn').innerText = '▾';
+            document.getElementById('big-title').innerText = title;
+            document.getElementById('big-body').innerHTML = html;
+            const overlay = document.getElementById('big-modal');
+            overlay.classList.add('active');
+            bringToFront(box);
+        }
         function closeBig() { document.getElementById('big-modal').classList.remove('active'); }
         function downloadBlob(name, mime, text) {
             const url = URL.createObjectURL(new Blob([text], { type: mime }));
