@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -55,7 +55,7 @@
             --grid3d-line: #334155;
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             user-select: none;
             -webkit-user-select: none;
@@ -260,7 +260,7 @@
         /* Zoom Controls (cleanly below multimeter so '+' never overlaps) */
         #zoom-controls {
             position: fixed;
-            top: calc(var(--topbar-h) + 178px);
+            top: calc(var(--topbar-h) + 186px);
             left: 16px;
             display: flex;
             flex-direction: column;
@@ -530,6 +530,13 @@
         .lvl-chip { width: 52px; padding: 7px 0; border: 2px solid var(--border-color); border-radius: 8px; background: var(--surface-bg); color: var(--text-color); font-weight: bold; font-size: 12px; box-shadow: 2px 2px 0 var(--border-color); cursor: pointer; }
         .lvl-chip.on { background: #3b82f6; color: #fff; border-color: #1e3a8a; }
         .lvl-chip.sm { padding: 4px 0; font-size: 11px; }
+        .lvl-chip.grp { width: 54px; padding: 5px 2px; font-size: 10px; line-height: 1.15; }
+        .lvl-chip.grp.has-active { border-color: #2563eb; box-shadow: 2px 2px 0 #2563eb; }
+        .lvl-grp-box { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 56px; padding: 4px 2px; border: 2px solid var(--subtle-border); border-radius: 8px; background: var(--surface-alt); }
+        .lvl-grp-scroll { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; max-height: 175px; overflow-y: auto; overflow-x: hidden; padding: 2px; scrollbar-width: thin; }
+        .lvl-grp-scroll::-webkit-scrollbar { width: 4px; }
+        .lvl-grp-scroll::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+        .lvl-grp-scroll .lvl-chip { width: 46px; padding: 4px 0; font-size: 11px; flex-shrink: 0; }
         .lvl-row { display: flex; gap: 4px; }
         .lvl-row .lvl-chip { width: 24px; }
         .lvl-h { font-size: 10px; font-weight: bold; text-align: center; background: var(--surface-bg); color: var(--text-color); border: 2px solid var(--border-color); border-radius: 8px; padding: 3px; width: 52px; }
@@ -540,21 +547,38 @@
             bottom: 84px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 115;
+            z-index: 150;
             display: none;
             background: var(--surface-bg);
             color: var(--text-color);
-            border: 2px solid var(--border-color);
-            border-radius: 10px;
-            padding: 6px 8px;
-            box-shadow: 2px 2px 0 var(--border-color);
+            border: 3px solid var(--border-color);
+            border-radius: 12px;
+            padding: 8px 10px;
+            box-shadow: var(--shadow-hard);
             width: 94%;
             max-width: 560px;
             text-align: center;
         }
-        #ctl3d .hint { font-size: 10px; font-weight: bold; margin-bottom: 4px; }
-        #ctl3d button { margin: 2px; border: 2px solid var(--border-color); border-radius: 6px; background: var(--panel-bg); color: var(--text-color); font-weight: bold; font-size: 10.5px; padding: 4px 7px; cursor: pointer; }
+        #ctl3d .hint { font-size: 11px; font-weight: 800; margin-bottom: 6px; pointer-events: none; color: var(--text-color); }
+        #ctl3d .ctl3d-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+        #ctl3d button { margin: 2px; border: 2px solid var(--border-color); border-radius: 7px; background: var(--panel-bg); color: var(--text-color); font-weight: bold; font-size: 11px; padding: 5px 8px; cursor: pointer; box-shadow: 2px 2px 0 var(--border-color); }
+        #ctl3d button:active { transform: translate(1px, 1px); box-shadow: none; }
         #ctl3d button.on { background: #8b5cf6; color: #fff; border-color: #4c1d95; }
+
+        @media (max-width: 640px) {
+            #ctl3d {
+                bottom: 132px;
+                padding: 7px 8px;
+            }
+            #ctl3d .hint {
+                font-size: 10px;
+                margin-bottom: 4px;
+            }
+            #ctl3d button {
+                font-size: 10px;
+                padding: 4px 6px;
+            }
+        }
 
         #file-wrap { position: relative; }
         #file-menu { display: none; position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); background: var(--surface-bg); border: 3px solid var(--border-color); border-radius: 12px; padding: 8px; flex-direction: column; gap: 6px; width: 230px; box-shadow: var(--shadow-hard); z-index: 140; }
@@ -592,7 +616,7 @@
         }
         #axis-3d {
             position: fixed;
-            bottom: 146px;
+            bottom: 154px;
             left: 16px;
             z-index: 105;
             display: none;
@@ -602,6 +626,12 @@
             padding: 4px;
             box-shadow: 2px 2px 0 var(--border-color);
             pointer-events: none;
+        }
+
+        @media (max-width: 640px) {
+            #axis-3d {
+                bottom: 196px;
+            }
         }
     </style>
 </head>
@@ -710,13 +740,15 @@
     </div>
     <canvas id="view3d"></canvas>
     <div id="level-bar"></div>
-    <div id="ctl3d">
+    <div id="ctl3d" role="region" aria-label="3D View Controls">
         <div class="hint">Drag: rotate · Pinch: zoom · Tap: select (shows its load path)</div>
-        <button id="lbl-btn" onclick="toggleLabels3D()">Labels: ON</button>
-        <button id="heat-btn" onclick="toggleHeat3D()">Heatmap: OFF</button>
-        <button id="fail-btn" onclick="toggleFail3D()">Failures only: OFF</button>
-        <button id="iso-btn" onclick="cycleLevel3D()">Level: All</button>
-        <button id="lp3-btn" onclick="toggleLoadPath()">Load path: ON</button>
+        <div class="ctl3d-btns">
+            <button type="button" id="lbl-btn" onclick="toggleLabels3D()">Labels: ON</button>
+            <button type="button" id="heat-btn" onclick="toggleHeat3D()">Heatmap: OFF</button>
+            <button type="button" id="fail-btn" onclick="toggleFail3D()">Failures only: OFF</button>
+            <button type="button" id="iso-btn" onclick="cycleLevel3D()">Level: All</button>
+            <button type="button" id="lp3-btn" onclick="toggleLoadPath()">Load path: ON</button>
+        </div>
     </div>
     <input type="file" id="file-input" accept=".json,application/json" style="display:none">
 
@@ -796,7 +828,7 @@
             document.getElementById('btn-day').classList.toggle('active', currentTheme === 'day');
             document.getElementById('btn-night').classList.toggle('active', currentTheme === 'night');
             try { localStorage.setItem('r2g_strengthsync_theme', currentTheme); } catch (e) {}
-            if (!skipRedraw && is3D) requestDraw();
+            if (!skipRedraw && typeof is3D !== 'undefined' && is3D) requestDraw();
         }
         (function initTheme() {
             try {
@@ -1290,6 +1322,29 @@
             ctxAxis3.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
 
+        function position3DPanelsAboveToolbar() {
+            const ctlEl = document.getElementById('ctl3d');
+            const toolbarEl = document.getElementById('toolbar');
+            const axisEl = document.getElementById('axis-3d');
+            if (!ctlEl) return;
+
+            const gap = 10;
+            const tbRect = toolbarEl ? toolbarEl.getBoundingClientRect() : null;
+            const toolbarTop = tbRect && tbRect.height > 0 ? tbRect.top : (window.innerHeight - 64);
+            const ctlBottomOffset = Math.max(76, Math.round(window.innerHeight - toolbarTop + gap));
+
+            ctlEl.style.bottom = `${ctlBottomOffset}px`;
+            ctlEl.style.left = '50%';
+            ctlEl.style.transform = 'translateX(-50%)';
+
+            if (axisEl) {
+                const ctlRect = ctlEl.getBoundingClientRect();
+                const ctlTop = ctlRect.height > 0 ? ctlRect.top : (toolbarTop - 80);
+                const axisBottomOffset = Math.max(ctlBottomOffset + 76, Math.round(window.innerHeight - ctlTop + gap));
+                axisEl.style.bottom = `${axisBottomOffset}px`;
+            }
+        }
+
         function drawAxis3D(c) {
             const w = 92, h = 92, cx = w / 2, cy = h / 2 + 4, len = 28;
             const g = ctxAxis3;
@@ -1427,7 +1482,7 @@
             cam.dist = Math.max(2500, Math.min(60000, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
             requestDraw();
         }, { passive: false });
-        window.addEventListener('resize', () => { if (is3D) { resize3D(); requestDraw(); } });
+        window.addEventListener('resize', () => { if (is3D) { resize3D(); position3DPanelsAboveToolbar(); requestDraw(); } });
 
         // ==========================================
         // ELEMENT CATALOGUE
@@ -1845,10 +1900,51 @@
         });
 
         let lpMode = true;
+        const expandedLevelGroups = new Set();
+
+        function levelGroupRange(k) {
+            const start = Math.floor((k - 1) / 10) * 10 + 1;
+            const end = start + 9;
+            return { start, end, key: `${start}-${end}` };
+        }
+
+        function toggleLevelGroup(groupKey) {
+            if (expandedLevelGroups.has(groupKey)) expandedLevelGroups.delete(groupKey);
+            else expandedLevelGroups.add(groupKey);
+            renderLevelBar();
+        }
+
         function renderLevelBar() {
             const bar = document.getElementById('level-bar');
+            const topLvl = Math.max(0, levels.length - 1);
+            if (activeLevel >= 1) {
+                expandedLevelGroups.add(levelGroupRange(activeLevel).key);
+            }
+
             let h = '';
-            for (let k = levels.length - 1; k >= 0; k--) h += `<button type="button" class="lvl-chip${k === activeLevel ? ' on' : ''}" onclick="setActiveLevel(${k})">${lvlShort(k)}</button>`;
+            const maxGroupStart = topLvl >= 1 ? Math.floor((topLvl - 1) / 10) * 10 + 1 : 0;
+            if (maxGroupStart >= 1) {
+                for (let start = maxGroupStart; start >= 1; start -= 10) {
+                    const end = Math.min(start + 9, topLvl);
+                    const fullEnd = start + 9;
+                    const groupKey = `${start}-${fullEnd}`;
+                    const hasActive = activeLevel >= start && activeLevel <= end;
+                    const isOpen = expandedLevelGroups.has(groupKey);
+
+                    h += `<div class="lvl-grp-box">`;
+                    h += `<button type="button" class="lvl-chip grp${hasActive ? ' has-active' : ''}" onclick="toggleLevelGroup('${groupKey}')" title="Levels ${start}–${fullEnd} (${isOpen ? 'collapse' : 'expand'})">${isOpen ? '▾' : '▸'} ${start}–${fullEnd}</button>`;
+                    if (isOpen) {
+                        h += `<div class="lvl-grp-scroll">`;
+                        for (let k = end; k >= start; k--) {
+                            h += `<button type="button" class="lvl-chip${k === activeLevel ? ' on' : ''}" onclick="setActiveLevel(${k})">${lvlShort(k)}</button>`;
+                        }
+                        h += `</div>`;
+                    }
+                    h += `</div>`;
+                }
+            }
+            h += `<button type="button" class="lvl-chip${0 === activeLevel ? ' on' : ''}" onclick="setActiveLevel(0)">${lvlShort(0)}</button>`;
+
             h += `<div class="lvl-row"><button type="button" class="lvl-chip sm" onclick="addLevel()" title="Add level (copies the top level)">＋</button><button type="button" class="lvl-chip sm" onclick="removeTopLevel()" title="Remove top level">－</button></div>`;
             if (activeLevel >= 1) h += `<div class="lvl-h">H<input id="lvl-h" type="number" step="any" value="${fmtField(levelH(activeLevel), 'mm')}" onchange="setLevelHeight(this.value)"><span>${cu('mm')}</span></div>`;
             h += `<button type="button" class="lvl-chip sm${lpMode ? ' on' : ''}" onclick="toggleLoadPath()" title="Highlight load path of the selected member">Path</button>`;
@@ -2384,9 +2480,10 @@
         function toggle3D() {
             is3D = !is3D;
             if (is3D && isDeleteMode) toggleDeleteMode();
+            const ctlEl = document.getElementById('ctl3d');
             cv.style.display = is3D ? 'block' : 'none';
             viewport.style.visibility = is3D ? 'hidden' : 'visible';
-            document.getElementById('ctl3d').style.display = is3D ? 'block' : 'none';
+            if (ctlEl) ctlEl.style.display = is3D ? 'block' : 'none';
             document.getElementById('axis-2d').style.display = is3D ? 'none' : 'block';
             axis3dCv.style.display = is3D ? 'block' : 'none';
             const btn = document.getElementById('view-btn');
@@ -2394,7 +2491,7 @@
             btn.classList.toggle('active-view', is3D);
             document.querySelectorAll('.edit-tool').forEach(b => { b.disabled = is3D; });
             update3DButtons();
-            if (is3D) { resize3D(); reset3D(); } else { redrawWires(); }
+            if (is3D) { resize3D(); position3DPanelsAboveToolbar(); reset3D(); } else { redrawWires(); }
         }
 
         function buildBoxes() {
@@ -2506,6 +2603,7 @@
         }
 
         function draw3D() {
+            position3DPanelsAboveToolbar();
             const w = window.innerWidth, h = Math.max(100, window.innerHeight - 52), g = ctx3;
             const rootStyle = getComputedStyle(document.body);
             const bg = g.createLinearGradient(0, 0, 0, h);
@@ -2548,9 +2646,12 @@
                 g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
             });
 
+            const ctlEl = document.getElementById('ctl3d');
+            const ctlRect = ctlEl ? ctlEl.getBoundingClientRect() : null;
+            const ctlTopInCanvas = ctlRect && ctlRect.height > 0 ? (ctlRect.top - 52) : (h - 90);
+
             if (heat3D) {
-                const ctlTop = h - 140;
-                const lx = 16, ly = Math.max(20, ctlTop - 32), lw = 150;
+                const lx = 16, ly = Math.max(20, ctlTopInCanvas - 36), lw = 150;
                 const gr = g.createLinearGradient(lx, 0, lx + lw, 0);
                 for (let i = 0; i <= 10; i++) gr.addColorStop(i / 10, heatColor(i * 10));
                 g.fillStyle = gr; g.fillRect(lx, ly, lw, 12);
@@ -2561,7 +2662,7 @@
             }
             if (sets) {
                 g.font = 'bold 10px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
-                const ctlTop2 = h - 154 - (heat3D ? 36 : 0), ly = Math.max(16, ctlTop2), lx = 16;
+                const ly = Math.max(16, ctlTopInCanvas - (heat3D ? 80 : 48)), lx = 16;
                 [['#2563eb', 'selected'], ['#f59e0b', 'carries (above / feeding in)'], ['#7c3aed', 'delivers to (below)']].forEach(([col, t], i) => {
                     g.fillStyle = col; g.fillRect(lx, ly + i * 14, 10, 10); g.fillStyle = currentTheme === 'night' ? '#f1f5f9' : '#111'; g.fillText(t, lx + 15, ly + i * 14);
                 });
@@ -2677,14 +2778,14 @@
             const slotRow = k => {
                 const s = slots[k];
                 return `<div class="slot"><b>Option ${k}</b> <span class="small">${s ? `${s.model.nodes.length} members · saved ${esc(s.time)}` : 'empty'}</span>
-                    <div class="btnrow"><button onclick="slotSaveCurrent('${k}')">Save current here</button><button onclick="pickFile('${k}')">Load file here</button>
-                    <button onclick="slotOpen('${k}')" ${s ? '' : 'disabled'}>Open in editor</button><button onclick="slotDownload('${k}')" ${s ? '' : 'disabled'}>Download</button></div></div>`;
+                    <div class="btnrow"><button type="button" onclick="slotSaveCurrent('${k}')">Save current here</button><button type="button" onclick="pickFile('${k}')">Load file here</button>
+                    <button type="button" onclick="slotOpen('${k}')" ${s ? '' : 'disabled'}>Open in editor</button><button type="button" onclick="slotDownload('${k}')" ${s ? '' : 'disabled'}>Download</button></div></div>`;
             };
             openBig('Scenarios: Option A vs B', `
                 <p class="small">Save the current model as Option A, change something (section, load, level…), save it as Option B, then compare. Slots survive a reload if your browser allows storage; use Download to keep files.</p>
                 ${slotRow('A')}${slotRow('B')}
-                <div class="btnrow"><button class="go" onclick="compareAB()" ${slots.A && slots.B ? '' : 'disabled'}>Compare A vs B</button>
-                <button onclick="saveScenarioFile('current')">Download current model</button><button onclick="pickFile('current')">Load file into editor</button></div>
+                <div class="btnrow"><button type="button" class="go" onclick="compareAB()" ${slots.A && slots.B ? '' : 'disabled'}>Compare A vs B</button>
+                <button type="button" onclick="saveScenarioFile('current')">Download current model</button><button type="button" onclick="pickFile('current')">Load file into editor</button></div>
                 <div id="cmp-out"></div>`);
         }
         function compareAB() {
@@ -2766,7 +2867,7 @@
                 <p class="small">One report with a summary table, then every member's inputs, checks, warnings and full calculation trace - ready to hand to a checker.</p>
                 <label class="chk"><input type="checkbox" id="rep-trace" checked> Include calculation traces</label>
                 <label class="chk"><input type="checkbox" id="rep-high"> Only members above 85% / unsupported</label>
-                <div class="btnrow col"><button class="go" onclick="exportPrint()">Print / Save as PDF</button><button onclick="exportWord()">Download Word (.doc)</button><button onclick="exportOpen()">Open report page (print or share from browser menu)</button></div>`);
+                <div class="btnrow col"><button type="button" class="go" onclick="exportPrint()">Print / Save as PDF</button><button type="button" onclick="exportWord()">Download Word (.doc)</button><button type="button" onclick="exportOpen()">Open report page (print or share from browser menu)</button></div>`);
         }
         function exportPrint() {
             const html = buildReportHTML(reportOpts(), false);
