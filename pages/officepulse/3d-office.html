@@ -16,225 +16,256 @@
 <style>
 /*@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');*/
 /* @import url('webscripts/css2.css'); */
-*::-webkit-scrollbar { width: 10px; height: 10px; }
-*::-webkit-scrollbar-track { background: #1a1d24; border-radius: 999px; }
-*::-webkit-scrollbar-thumb { background: #8b5cf6; border: 2px solid #1a1d24; border-radius: 999px; }
-*::-webkit-scrollbar-thumb:hover { background: #a78bfa; }
-*::-webkit-scrollbar-corner { background: #1a1d24; }
-@supports not selector(::-webkit-scrollbar) {
-  * { scrollbar-width: thin; scrollbar-color: #8b5cf6 #1a1d24; }
+:root {
+  --bg-canvas: #eef2f7;
+  --bg-surface: #ffffff;
+  --bg-panel: rgba(255,255,255,0.92);
+  --bg-header: rgba(255,255,255,0.88);
+  --bg-elevated: #f1f5f9;
+  --bg-card: #e2e8f0;
+  --bg-hover: #cbd5e1;
+  --bg-input: #ffffff;
+  --bg-floor: #e2e8f0;
+  --grid-minor: #cbd5e1;
+  --border-subtle: #cbd5e1;
+  --border-strong: #94a3b8;
+  --border-input: #94a3b8;
+  --text-primary: #0f172a;
+  --text-secondary: #1e293b;
+  --text-muted: #475569;
+  --text-soft: #334155;
+  --accent: #6d28d9;
+  --accent-hover: #5b21b6;
+  --accent-soft: #5b21b6;
+  --error-text: #b91c1c;
+  --shadow-panel: 0 8px 24px rgba(15,23,42,.14);
 }
-body { margin: 0; overflow: hidden; background-color: #0d1117; font-family: 'Inter', sans-serif; }
+
+body.night-mode {
+  --bg-canvas: #0d1117;
+  --bg-surface: #0f1419;
+  --bg-panel: rgba(15,20,25,0.9);
+  --bg-header: rgba(15,20,25,0.85);
+  --bg-elevated: #1a1d24;
+  --bg-card: #202630;
+  --bg-hover: #2a2f3a;
+  --bg-input: #0d1117;
+  --bg-floor: #1a1d24;
+  --grid-minor: #222222;
+  --border-subtle: #333;
+  --border-strong: #444;
+  --border-input: #555;
+  --text-primary: #ffffff;
+  --text-secondary: #dddddd;
+  --text-muted: #8b92a5;
+  --text-soft: #aab1c1;
+  --accent: #6d28d9;
+  --accent-hover: #5b21b6;
+  --accent-soft: #c4b5fd;
+  --error-text: #fca5a5;
+  --shadow-panel: 0 8px 24px rgba(0,0,0,.5);
+}
+
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: var(--bg-elevated); border-radius: 999px; }
+*::-webkit-scrollbar-thumb { background: #8b5cf6; border: 2px solid var(--bg-elevated); border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: #a78bfa; }
+*::-webkit-scrollbar-corner { background: var(--bg-elevated); }
+@supports not selector(::-webkit-scrollbar) {
+ * { scrollbar-width: thin; scrollbar-color: #8b5cf6 var(--bg-elevated); }
+}
+body { margin: 0; overflow: hidden; background-color: var(--bg-canvas); color: var(--text-primary); font-family: 'Inter', sans-serif; transition: background-color 0.2s ease, color 0.2s ease; }
 canvas { display: block; }
 #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; }
-.header { background: rgba(15,20,25,0.85); backdrop-filter: blur(10px); padding: 15px 20px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; pointer-events: auto; color: white; z-index: 2147483646; }
+.header { background: var(--bg-header); backdrop-filter: blur(10px); padding: 15px 20px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; pointer-events: auto; color: var(--text-primary); z-index: 2147483646; }
 .header-brand { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
-.menu-toggle { background: #1a1d24; border: 1px solid #333; border-radius: 6px; color: white; cursor: pointer; font-size: 20px; line-height: 1; padding: 6px 9px; }
-.menu-toggle:hover { background: #2a2f3a; }
-#side-menu { box-sizing: border-box; width: 240px; max-width: 90vw; flex: 1; overflow-y: auto; padding: 15px; background: #0f1419; border-right: 1px solid #333; color: white; pointer-events: auto; z-index: 2147483647; }
-.side-menu-item { width: 100%; background: #1a1d24; border: 0; border-radius: 6px; padding: 10px 12px; color: white; font: 600 13px 'Inter', sans-serif; text-align: left; cursor: pointer; }
-.side-menu-item:hover, .asset-tab:hover { background: #2a2f3a; }
+.menu-toggle { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 6px; color: var(--text-primary); cursor: pointer; font-size: 20px; line-height: 1; padding: 6px 9px; }
+.menu-toggle:hover { background: var(--bg-hover); }
+#side-menu { box-sizing: border-box; width: 240px; max-width: 90vw; flex: 1; overflow-y: auto; padding: 15px; background: var(--bg-surface); border-right: 1px solid var(--border-subtle); color: var(--text-primary); pointer-events: auto; z-index: 2147483647; }
+.side-menu-item { width: 100%; background: var(--bg-elevated); border: 0; border-radius: 6px; padding: 10px 12px; color: var(--text-primary); font: 600 13px 'Inter', sans-serif; text-align: left; cursor: pointer; }
+.side-menu-item:hover, .asset-tab:hover { background: var(--bg-hover); }
 #weather-toggle { margin-top: 8px; }
-.weather-panel { margin: 8px 0 12px; padding: 10px; background: #202630; border: 1px solid #444; border-radius: 6px; font-size: 11px; }
+.weather-panel { margin: 8px 0 12px; padding: 10px; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 6px; font-size: 11px; color: var(--text-secondary); }
 .weather-panel label { display: block; margin-bottom: 5px; }
-.weather-panel input, .weather-panel select { box-sizing: border-box; width: 100%; padding: 6px; background: #0d1117; border: 1px solid #555; border-radius: 4px; color: white; font-size: 11px; }
+.weather-panel input, .weather-panel select { box-sizing: border-box; width: 100%; padding: 6px; background: var(--bg-input); border: 1px solid var(--border-input); border-radius: 4px; color: var(--text-primary); font-size: 11px; }
 .weather-panel select { margin-bottom: 8px; }
 .weather-actions { display: flex; gap: 6px; margin-top: 8px; }
 .weather-panel p { margin: 8px 0 0; overflow-wrap: anywhere; }
-.weather-panel .error { color: #fca5a5; }
+.weather-panel .error { color: var(--error-text); }
 .asset-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0; }
-.asset-tab { flex: 1 1 calc(50% - 4px); background: #1a1d24; border: 1px solid #333; border-radius: 6px; color: #ddd; padding: 7px 4px; font-size: 11px; cursor: pointer; }
-.asset-tab[aria-selected="true"] { background: #6d28d9; border-color: #6d28d9; color: white; }
+.asset-tab { flex: 1 1 calc(50% - 4px); background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 6px; color: var(--text-secondary); padding: 7px 4px; font-size: 11px; cursor: pointer; }
+.asset-tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #ffffff; }
 .asset-list { display: flex; flex-direction: column; gap: 4px; }
 .asset-list[hidden] { display: none; }
-.asset-item { background: #202630; border: 1px solid #333; border-radius: 5px; padding: 8px; color: #eee; font-size: 12px; cursor: grab; touch-action: none; user-select: none; }
+.asset-item { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 5px; padding: 8px; color: var(--text-secondary); font-size: 12px; cursor: grab; touch-action: none; user-select: none; }
 .asset-item:active { cursor: grabbing; }
-.asset-status { color: #aab1c1; font-size: 11px; line-height: 1.4; }
-.asset-editor { margin: 10px 0; padding: 10px; background: #202630; border: 1px solid #444; border-radius: 6px; font-size: 11px; }
-.asset-editor h3 { margin: 0 0 8px; font-size: 12px; }
+.asset-status { color: var(--text-soft); font-size: 11px; line-height: 1.4; }
+.asset-editor { margin: 10px 0; padding: 10px; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 6px; font-size: 11px; color: var(--text-secondary); }
+.asset-editor h3 { margin: 0 0 8px; font-size: 12px; color: var(--text-primary); }
 .asset-editor label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 5px 0; }
-.asset-editor input, .asset-editor select { box-sizing: border-box; width: 118px; min-width: 0; padding: 4px; background: #0d1117; border: 1px solid #555; border-radius: 4px; color: white; font-size: 11px; }
+.asset-editor input, .asset-editor select { box-sizing: border-box; width: 118px; min-width: 0; padding: 4px; background: var(--bg-input); border: 1px solid var(--border-input); border-radius: 4px; color: var(--text-primary); font-size: 11px; }
 .asset-editor-actions { display: flex; gap: 6px; margin-top: 8px; }
 .asset-editor-actions button { flex: 1; padding: 7px; }
-.asset-editor-error { color: #fca5a5; margin: 5px 0 0; }
-.asset-ghost { position: fixed; z-index: 100; pointer-events: none; background: #6d28d9; color: white; padding: 7px 10px; border-radius: 5px; font-size: 12px; }
-.asset-tooltip { position: fixed; z-index: 100; pointer-events: none; max-width: min(220px, calc(100vw - 16px)); box-sizing: border-box; padding: 4px 7px; border: 1px solid #555; border-radius: 5px; background: #1a1d24; color: white; font-size: 11px; overflow-wrap: anywhere; }
+.asset-editor-error { color: var(--error-text); margin: 5px 0 0; }
+.asset-ghost { position: fixed; z-index: 100; pointer-events: none; background: var(--accent); color: #ffffff; padding: 7px 10px; border-radius: 5px; font-size: 12px; }
+.asset-tooltip { position: fixed; z-index: 100; pointer-events: none; max-width: min(220px, calc(100vw - 16px)); box-sizing: border-box; padding: 4px 7px; border: 1px solid var(--border-input); border-radius: 5px; background: var(--bg-elevated); color: var(--text-primary); font-size: 11px; overflow-wrap: anywhere; }
 #widgets-toggle { margin-top: 8px; }
-.realtime-heading { display: flex; align-items: center; margin-top: 8px; background: #1a1d24; border-radius: 6px; }
-.realtime-heading:hover { background: #2a2f3a; }
+.realtime-heading { display: flex; align-items: center; margin-top: 8px; background: var(--bg-elevated); border-radius: 6px; }
+.realtime-heading:hover { background: var(--bg-hover); }
 .realtime-heading .side-menu-item { flex: 1; min-width: 0; background: transparent; }
-.realtime-refresh { padding: 8px 10px; border: 0; background: transparent; color: white; font-size: 17px; cursor: pointer; }
+.realtime-refresh { padding: 8px 10px; border: 0; background: transparent; color: var(--text-primary); font-size: 17px; cursor: pointer; }
 .realtime-refresh-icon { display: inline-block; }
 .realtime-refresh[aria-busy="true"] .realtime-refresh-icon { animation: realtime-refresh-spin .7s linear infinite; }
 @keyframes realtime-refresh-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .realtime-refresh[aria-busy="true"] .realtime-refresh-icon { animation: none; color: #c4b5fd; }
+  .realtime-refresh[aria-busy="true"] .realtime-refresh-icon { animation: none; color: var(--accent-soft); }
 }
 .cctv-form { display: flex; gap: 5px; margin: 8px 0; }
-.cctv-form input { width: 100%; min-width: 0; padding: 6px; background: #0d1117; border: 1px solid #555; border-radius: 4px; color: white; }
+.cctv-form input { width: 100%; min-width: 0; padding: 6px; background: var(--bg-input); border: 1px solid var(--border-input); border-radius: 4px; color: var(--text-primary); }
 .cctv-list { display: flex; flex-direction: column; gap: 5px; }
 .cctv-camera { width: 100%; text-align: left; overflow-wrap: anywhere; }
-.cctv-camera:disabled { background: #373b42; color: #aab1c1; cursor: not-allowed; opacity: .7; }
-.cctv-remove { pointer-events: auto; width: 22px; height: 22px; padding: 0; border: 1px solid #fca5a5; border-radius: 50%; background: #7f1d1d; color: white; font: bold 16px/20px sans-serif; cursor: pointer; }
+.cctv-camera:disabled { background: var(--bg-card); color: var(--text-soft); cursor: not-allowed; opacity: .7; }
+.cctv-remove { pointer-events: auto; width: 22px; height: 22px; padding: 0; border: 1px solid #fca5a5; border-radius: 50%; background: #7f1d1d; color: #ffffff; font: bold 16px/20px sans-serif; cursor: pointer; }
 .cctv-remove:disabled { opacity: .55; cursor: wait; }
-.cctv-status.error { color: #fca5a5; }
-.cctv-hint { position: fixed; top: 85px; left: 50%; transform: translateX(-50%); z-index: 20; max-width: 80vw; padding: 8px 12px; border: 1px solid #6d28d9; border-radius: 6px; background: #202630; color: white; font-size: 13px; pointer-events: none; }
-.cctv-hint.error { color: #fca5a5; }
-.cctv-dialog { max-width: min(360px, 85vw); background: #202630; color: white; border: 1px solid #555; border-radius: 8px; }
+.cctv-status.error { color: var(--error-text); }
+.cctv-hint { position: fixed; top: 85px; left: 50%; transform: translateX(-50%); z-index: 20; max-width: 80vw; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 6px; background: var(--bg-card); color: var(--text-primary); font-size: 13px; pointer-events: none; }
+.cctv-hint.error { color: var(--error-text); }
+.cctv-dialog { max-width: min(360px, 85vw); background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-input); border-radius: 8px; }
 .cctv-dialog::backdrop { background: rgba(0,0,0,.5); }
 .cctv-dialog-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .widget-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.widget-item { width: 86px; padding: 8px 4px; background: #202630; border: 1px solid #444; border-radius: 6px; color: white; font: 11px 'Inter', sans-serif; cursor: grab; touch-action: none; overflow-wrap: anywhere; }
+.widget-item { width: 86px; padding: 8px 4px; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text-primary); font: 11px 'Inter', sans-serif; cursor: grab; touch-action: none; overflow-wrap: anywhere; }
 .widget-item:active { cursor: grabbing; }
 .widget-item img { display: block; width: 36px; height: 36px; margin: 0 auto 6px; }
-.widget-ghost { position: fixed; z-index: 2147483645; pointer-events: none; background: #6d28d9; color: white; padding: 7px 10px; border-radius: 5px; font-size: 12px; }
-.widget-panel { position: fixed; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; min-height: 0; border: 1px solid #555; border-radius: 8px; overflow: hidden; background: #0f1419; color: white; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.widget-ghost { position: fixed; z-index: 2147483645; pointer-events: none; background: var(--accent); color: #ffffff; padding: 7px 10px; border-radius: 5px; font-size: 12px; }
+.widget-panel { position: fixed; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; min-height: 0; border: 1px solid var(--border-input); border-radius: 8px; overflow: hidden; background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-panel); }
 .widget-panel.minimized { height: auto !important; }
-.widget-titlebar { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 8px 0 12px; background: #202630; cursor: move; touch-action: none; user-select: none; }
+.widget-titlebar { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 8px 0 12px; background: var(--bg-card); color: var(--text-primary); cursor: move; touch-action: none; user-select: none; }
 .widget-titlebar strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.widget-titlebar button { width: 27px; height: 27px; border: 1px solid #555; border-radius: 4px; background: #1a1d24; color: white; cursor: pointer; font-size: 16px; }
-.widget-titlebar button:hover { background: #6d28d9; }
+.widget-titlebar button { width: 27px; height: 27px; border: 1px solid var(--border-input); border-radius: 4px; background: var(--bg-elevated); color: var(--text-primary); cursor: pointer; font-size: 16px; }
+.widget-titlebar button:hover { background: var(--accent); color: #ffffff; }
 .widget-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: white; }
 .widget-frame[hidden] { display: none; }
-.widget-resize { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; border: 0; border-radius: 4px 0 0 0; background: #202630; color: white; cursor: nwse-resize; touch-action: none; }
+.widget-resize { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; border: 0; border-radius: 4px 0 0 0; background: var(--bg-card); color: var(--text-primary); cursor: nwse-resize; touch-action: none; }
 .widget-resize::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; }
 .widget-panel.minimized .widget-resize, .widget-panel.maximized .widget-resize { display: none; }
-.logo { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-.logo span { background: #6d28d9; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+.logo { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; color: var(--text-primary); }
+.logo span { background: var(--accent); padding: 4px 8px; border-radius: 4px; font-size: 12px; color: #ffffff; }
 .controls-group { display: flex; gap: 15px; align-items: center; min-width: 0; overflow-x: auto; }
 .controls-group > * { flex-shrink: 0; }
-.visibility-controls { display: flex; flex-direction: column; gap: 6px; color: white; font-size: 12px; }
+.visibility-controls { display: flex; flex-direction: column; gap: 6px; color: var(--text-primary); font-size: 12px; }
 .visibility-controls label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
-.settings-toggle { font-size: 17px; line-height: 1; padding: 7px 10px; }
-.model-controls-menu, .settings-menu, .profile-menu { position: fixed; z-index: 2147483646; box-sizing: border-box; width: 230px; max-width: calc(100vw - 16px); max-height: calc(100vh - 90px); overflow-y: auto; padding: 10px; background: #0f1419; border: 1px solid #444; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); pointer-events: auto; }
+.settings-toggle, .theme-toggle { font-size: 17px; line-height: 1; padding: 7px 10px; }
+.model-controls-menu, .settings-menu, .profile-menu { position: fixed; z-index: 2147483646; box-sizing: border-box; width: 230px; max-width: calc(100vw - 16px); max-height: calc(100vh - 90px); overflow-y: auto; padding: 10px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow-panel); pointer-events: auto; }
 .profile-menu { width: 190px; }
 .profile-actions { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-.profile-actions button { display: grid; place-items: center; flex: 1; padding: 10px; border: 1px solid #555; border-radius: 6px; background: #202630; color: white; cursor: pointer; }
-.profile-actions button:hover, .profile-actions button[aria-pressed="true"] { background: #6d28d9; }
+.profile-actions button { display: grid; place-items: center; flex: 1; padding: 10px; border: 1px solid var(--border-input); border-radius: 6px; background: var(--bg-card); color: var(--text-primary); cursor: pointer; }
+.profile-actions button:hover, .profile-actions button[aria-pressed="true"] { background: var(--accent); color: #ffffff; }
 .profile-actions svg { width: 24px; height: 24px; }
-.profile-menu .error, .chat-body .error { color: #fca5a5; }
-.chat-body { display: flex; flex: 1; flex-direction: column; min-height: 0; gap: 8px; padding: 10px; }
+.profile-menu .error, .chat-body .error { color: var(--error-text); }
+.chat-body { display: flex; flex: 1; flex-direction: column; min-height: 0; gap: 8px; padding: 10px; color: var(--text-primary); }
 .chat-body[hidden] { display: none; }
-.chat-messages { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; font-size: 13px; line-height: 1.5; }
+.chat-messages { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 .chat-messages p { margin: 0 0 10px; white-space: pre-wrap; }
-.chat-messages strong { color: #c4b5fd; }
+.chat-messages strong { color: var(--accent-soft); }
 .chat-status { margin: 0; }
 .chat-form { display: flex; gap: 6px; }
-.chat-form input { flex: 1; min-width: 0; padding: 9px; border: 1px solid #555; border-radius: 5px; background: #202630; color: white; font: inherit; }
+.chat-form input { flex: 1; min-width: 0; padding: 9px; border: 1px solid var(--border-input); border-radius: 5px; background: var(--bg-card); color: var(--text-primary); font: inherit; }
 .chat-form button { padding: 8px 12px; }
 .chat-speak { display: grid; place-items: center; }
 .chat-speak svg { width: 20px; height: 20px; }
-.chat-speak[aria-pressed="true"] { background: #6d28d9; }
-.model-controls-menu h3, .settings-menu h3 { margin: 4px 0 8px; color: #aab1c1; font-size: 11px; }
+.chat-speak[aria-pressed="true"] { background: var(--accent); color: #ffffff; }
+.model-controls-menu h3, .settings-menu h3 { margin: 4px 0 8px; color: var(--text-soft); font-size: 11px; }
 .model-controls-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-bottom: 10px; }
 .model-controls-grid button { padding: 7px 5px; }
 .model-coordinates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 10px; }
-.model-coordinates label { min-width: 0; color: white; font-size: 12px; }
-.model-coordinates input { box-sizing: border-box; width: 100%; margin-top: 4px; padding: 6px 4px; border: 1px solid #444; border-radius: 5px; background: #1a1d24; color: white; }
+.model-coordinates label { min-width: 0; color: var(--text-primary); font-size: 12px; }
+.model-coordinates input { box-sizing: border-box; width: 100%; margin-top: 4px; padding: 6px 4px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--bg-elevated); color: var(--text-primary); }
 .model-coordinates button { grid-column: 1 / -1; }
 #walk-controls { position: absolute; right: 30px; bottom: 15px; z-index: 10; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-width: calc(100vw - 45px); pointer-events: none; }
 #walk-pad { position: relative; width: 184px; height: 122px; }
-.controls-hint { box-sizing: border-box; width: 300px; max-width: 100%; font-size: 12px; color: #8b92a5; background: #1a1d24; padding: 6px 12px; border-radius: 20px; }
-.upload-btn { background: #6d28d9; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px; transition: background 0.2s; }
-.upload-btn:hover { background: #5b21b6; }
+.controls-hint { box-sizing: border-box; width: 300px; max-width: 100%; font-size: 12px; color: var(--text-muted); background: var(--bg-elevated); padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border-subtle); }
+.upload-btn { background: var(--accent); color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px; transition: background 0.2s; }
+.upload-btn:hover { background: var(--accent-hover); }
 .upload-btn:disabled { opacity: .45; cursor: default; }
-.upload-btn.sec { background: #1a1d24; border: 1px solid #333; }
-.opacity-ctl { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8b92a5; background: #1a1d24; padding: 6px 12px; border-radius: 20px; }
-.opacity-ctl select { background: #0d1117; border: 1px solid #333; color: #fff; border-radius: 6px; padding: 3px 6px; font-size: 11px; max-width: 130px; }
-.opacity-ctl input { width: 110px; accent-color: #6d28d9; cursor: pointer; }
-.opacity-ctl span { min-width: 34px; text-align: right; color: white; }
-.upload-btn.sec:hover { background: #2a2f3a; }
+.upload-btn.sec { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); }
+.opacity-ctl { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); background: var(--bg-elevated); padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border-subtle); }
+.opacity-ctl select { background: var(--bg-input); border: 1px solid var(--border-subtle); color: var(--text-primary); border-radius: 6px; padding: 3px 6px; font-size: 11px; max-width: 130px; }
+.opacity-ctl input { width: 110px; accent-color: var(--accent); cursor: pointer; }
+.opacity-ctl span { min-width: 34px; text-align: right; color: var(--text-primary); }
+.upload-btn.sec:hover { background: var(--bg-hover); }
 #g-signin img { width: 16px; height: 16px; border-radius: 50%; vertical-align: -3px; margin-right: 6px; }
 #g-signin.signed-in { border-color: #10b981; font-size: 14px; }
-.g-knockoff { width: 100%; background: #7f1d1d; color: #fff; border: 1px solid #b91c1c; padding: 10px 12px; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 14px; text-align: left; }
+.g-knockoff { width: 100%; background: #7f1d1d; color: #ffffff; border: 1px solid #b91c1c; padding: 10px 12px; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 14px; text-align: left; }
 .g-knockoff:hover { background: #b91c1c; }
-.panel-toggle { cursor: pointer; color: #8b92a5; padding: 0 4px; font-size: 8px; user-select: none; }
-.panel-toggle:hover { color: #fff; }
+.panel-toggle { cursor: pointer; color: var(--text-muted); padding: 0 4px; font-size: 8px; user-select: none; }
+.panel-toggle:hover { color: var(--text-primary); }
 .panel-collapsed > *:not(.tp-title):not(.gw-title) { display: none !important; }
-#gw-panel { position: absolute; right: 15px; top: 80px; z-index: 10; width: 290px; max-height: 60vh; overflow-y: auto; background: rgba(15,20,25,0.9); backdrop-filter: blur(10px); border: 1px solid #333; border-radius: 10px; padding: 10px 12px; color: #ddd; font-size: 11px; display: none; flex-direction: column; gap: 6px; }
-#gw-panel .gw-title { font-weight: 700; color: #fff; display: flex; justify-content: space-between; align-items: center; }
-#gw-panel .gw-title button { background: #1a1d24; color: #fff; border: 1px solid #333; border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
-#gw-panel .gw-title button:hover { background: #6d28d9; }
-#gw-panel .gw-sec { color: #8b92a5; font-weight: 600; margin-top: 4px; text-transform: uppercase; font-size: 9px; letter-spacing: .5px; }
+#gw-panel { position: absolute; right: 15px; top: 80px; z-index: 10; width: 290px; max-height: 60vh; overflow-y: auto; background: var(--bg-panel); backdrop-filter: blur(10px); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; color: var(--text-secondary); font-size: 11px; display: none; flex-direction: column; gap: 6px; box-shadow: var(--shadow-panel); }
+#gw-panel .gw-title { font-weight: 700; color: var(--text-primary); display: flex; justify-content: space-between; align-items: center; }
+#gw-panel .gw-title button { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
+#gw-panel .gw-title button:hover { background: var(--accent); color: #ffffff; }
+#gw-panel .gw-sec { color: var(--text-muted); font-weight: 600; margin-top: 4px; text-transform: uppercase; font-size: 9px; letter-spacing: .5px; }
 #gw-panel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-#gw-panel a { color: #ddd; text-decoration: none; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 6px; border-radius: 6px; background: #1a1d24; }
-#gw-panel a:hover { background: #2a2f3a; }
+#gw-panel a { color: var(--text-secondary); text-decoration: none; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 6px; border-radius: 6px; background: var(--bg-elevated); }
+#gw-panel a:hover { background: var(--bg-hover); }
 #gw-panel a b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#gw-panel a span { color: #8b92a5; white-space: nowrap; font-size: 10px; }
-#gw-panel .gw-dim { color: #8b92a5; padding: 2px 6px; }
+#gw-panel a span { color: var(--text-muted); white-space: nowrap; font-size: 10px; }
+#gw-panel .gw-dim { color: var(--text-muted); padding: 2px 6px; }
 #gw-panel a.gw-ev { flex-direction: column; align-items: flex-start; gap: 1px; }
 #gw-panel a.gw-ev b { white-space: normal; }
-#gw-panel .gw-filter { display: flex; align-items: center; gap: 6px; color: #8b92a5; }
-#gw-panel .gw-filter input, #gw-panel select { background: #0d1117; border: 1px solid #333; color: #fff; border-radius: 6px; padding: 3px 6px; font-size: 10px; color-scheme: dark; }
+#gw-panel .gw-filter { display: flex; align-items: center; gap: 6px; color: var(--text-muted); }
+#gw-panel .gw-filter input, #gw-panel select { background: var(--bg-input); border: 1px solid var(--border-subtle); color: var(--text-primary); border-radius: 6px; padding: 3px 6px; font-size: 10px; color-scheme: light; }
+body.night-mode #gw-panel .gw-filter input, body.night-mode #gw-panel select { color-scheme: dark; }
 #gw-panel .gw-sec select { float: right; margin-top: -3px; }
 input[type="file"] { display: none; }
-.agent-tag { background: rgba(10,12,18,0.9); backdrop-filter: blur(4px); border: 1px solid #333; border-radius: 8px; padding: 6px 10px; color: white; font-size: 11px; pointer-events: auto; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.5); transition: all 0.3s ease; min-width: 140px; margin-left: -70px; overflow: hidden; }
+.agent-tag { background: var(--bg-panel); backdrop-filter: blur(4px); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 6px 10px; color: var(--text-primary); font-size: 11px; pointer-events: auto; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.25); transition: all 0.3s ease; min-width: 140px; margin-left: -70px; overflow: hidden; }
 .agent-tag.minimized { min-width: 100px; padding: 4px 8px; }
 .agent-tag.minimized .task-list, .agent-tag.minimized .agent-role { display: none; }
 .agent-tag:hover { border-color: #8b5cf6; transform: scale(1.05); z-index: 100; }
-.agent-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 4px; margin-bottom: 6px; }
+.agent-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-subtle); padding-bottom: 4px; margin-bottom: 6px; }
 .agent-tag.minimized .agent-header { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
 .agent-name { font-weight: 700; font-size: 12px; white-space: nowrap; }
-.agent-role { font-size: 9px; color: #8b92a5; }
+.agent-role { font-size: 9px; color: var(--text-muted); }
 .task-list { margin: 0; padding: 0; list-style: none; }
-.task-item { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; color: #ccc; }
+.task-item { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; color: var(--text-secondary); }
 .task-item::before { content: '•'; color: #ef4444; font-weight: bold; }
-.task-item.done { text-decoration: line-through; color: #555; }
+.task-item.done { text-decoration: line-through; color: var(--text-muted); opacity: 0.7; }
 .task-item.done::before { content: '✓'; color: #10b981; }
-.task-item.done .t-title, .task-item.done .t-time, .task-item.done .t-loc { color: #555; }
+.task-item.done .t-title, .task-item.done .t-time, .task-item.done .t-loc { color: var(--text-muted); }
 /* HTML tasks saved by the calendar sync (staff.json) */
 .task-item .t-wrap { display: flex; flex-direction: column; }
-.task-item .t-title { font-weight: 600; color: #eee; }
-.task-item .t-time, .task-item .t-loc { color: #8b92a5; font-size: 10px; }
+.task-item .t-title { font-weight: 600; color: var(--text-primary); }
+.task-item .t-time, .task-item .t-loc { color: var(--text-muted); font-size: 10px; }
 .status-wrapper { display: flex; align-items: center; gap: 6px; }
 .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .status-signed { background: #10b981; box-shadow: 0 0 8px #10b981; }
 .status-online { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
 .status-offline { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
-.toggle-btn { font-size: 9px; color: #8b92a5; cursor: pointer; padding: 2px 4px; border-radius: 3px; transition: background 0.2s; }
-.toggle-btn:hover { background: #333; color: white; }
-#loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); color: white; font-size: 16px; font-weight: bold; display: none; z-index: 100; background: rgba(0,0,0,0.8); padding: 20px 40px; border-radius: 8px; text-align: center; }
-.spinner { border: 4px solid rgba(255,255,255,0.1); border-top: 4px solid #6d28d9; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 10px auto 0; }
+.toggle-btn { font-size: 9px; color: var(--text-muted); cursor: pointer; padding: 2px 4px; border-radius: 3px; transition: background 0.2s; }
+.toggle-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+#loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); color: var(--text-primary); font-size: 16px; font-weight: bold; display: none; z-index: 100; background: var(--bg-panel); border: 1px solid var(--border-subtle); padding: 20px 40px; border-radius: 8px; text-align: center; box-shadow: var(--shadow-panel); }
+.spinner { border: 4px solid rgba(109,40,217,0.2); border-top: 4px solid var(--accent); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 10px auto 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #axis-gizmo { position: fixed; left: 15px; bottom: 15px; width: 110px; height: 110px; z-index: 5; pointer-events: none; }
 #axis-gizmo canvas { width: 100%; height: 100%; display: block; }
-#track-panel { position: absolute; left: 15px; bottom: 15px; z-index: 10; width: 300px; background: rgba(15,20,25,0.9); backdrop-filter: blur(10px); border: 1px solid #333; border-radius: 10px; padding: 10px 12px; color: #ddd; font-size: 11px; display: flex; flex-direction: column; gap: 6px; }
-#track-panel .tp-title { font-weight: 700; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+#track-panel { position: absolute; left: 15px; bottom: 15px; z-index: 10; width: 300px; background: var(--bg-panel); backdrop-filter: blur(10px); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; color: var(--text-secondary); font-size: 11px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow-panel); }
+#track-panel .tp-title { font-weight: 700; font-size: 12px; color: var(--text-primary); display: flex; justify-content: space-between; align-items: center; }
 #track-panel .tp-title > span { display: flex; align-items: center; gap: 6px; }
-#tp-clock { color: #8b92a5; font-weight: 400; font-size: 11px; font-variant-numeric: tabular-nums; }
-#tp-status { color: #8b92a5; font-weight: 400; }
+#tp-clock { color: var(--text-muted); font-weight: 400; font-size: 11px; font-variant-numeric: tabular-nums; }
+#tp-status { color: var(--text-muted); font-weight: 400; }
 #track-panel .tp-row { display: flex; gap: 6px; }
-#track-panel button { background: #1a1d24; color: #fff; border: 1px solid #333; border-radius: 6px; padding: 5px 8px; font-size: 11px; cursor: pointer; flex: 1; }
-#track-panel button:hover:not(:disabled) { background: #6d28d9; }
+#track-panel button { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 5px 8px; font-size: 11px; cursor: pointer; flex: 1; }
+#track-panel button:hover:not(:disabled) { background: var(--accent); color: #ffffff; }
 #track-panel button:disabled { opacity: .4; cursor: default; }
-#track-panel input[type=text] { flex: 2; background: #0d1117; border: 1px solid #333; color: #fff; border-radius: 6px; padding: 5px 8px; font-size: 11px; min-width: 0; }
-.tp-radio { display: flex; flex-direction: column; gap: 3px; border: 1px solid #333; border-radius: 6px; padding: 6px 8px; }
+#track-panel input[type=text] { flex: 2; background: var(--bg-input); border: 1px solid var(--border-subtle); color: var(--text-primary); border-radius: 6px; padding: 5px 8px; font-size: 11px; min-width: 0; }
+.tp-radio { display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--border-subtle); border-radius: 6px; padding: 6px 8px; }
 .tp-radio label { cursor: pointer; }
-.zone-label { background: rgba(109,40,217,.85); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
-#tp-info { color: #8b92a5; line-height: 1.4; }
+.zone-label { background: rgba(109,40,217,.9); color: #ffffff; font-size: 10px; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+#tp-info { color: var(--text-muted); line-height: 1.4; }
 </style>
 
 <!-- Versions matched: web-ifc-three 0.0.126 needs three r149 and web-ifc 0.0.36 -->
-<!-- <script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-    "three/examples/jsm/utils/BufferGeometryUtils": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js",
-    "web-ifc": "https://cdn.jsdelivr.net/npm/web-ifc@0.0.46/web-ifc-api.js"
-  }
-}
-</script> -->
-<!-- <script type="importmap">
-{
-  "imports": {
-    "three": "./lib/three/three.module.js",
-    "three/addons/": "/lib/three/addons/",
-    "three/examples/jsm/utils/BufferGeometryUtils": "./lib/three/addons/utils/BufferGeometryUtils.js",
-    "web-ifc": "./lib/web-ifc/web-ifc-api.js"
-  }
-}
-</script> -->
 <script>
   (function () {
     const isOnline = navigator.onLine;
@@ -276,8 +307,6 @@ input[type="file"] { display: none; }
     document.head.appendChild(clientScript);
   })();
 </script>
-<!-- <script src="https://accounts.google.com/gsi/client" async defer></script> -->
- <!-- <script src="webscripts/client.js" async defer></script> -->
 </head>
 <body>
 
@@ -285,8 +314,7 @@ input[type="file"] { display: none; }
   <div class="header">
     <div class="header-brand">
       <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Toggle menu" aria-controls="side-menu" aria-expanded="false">&#9776;</button>
-      <!-- <div class="logo"><span>NHИ</span> OfficePulse</div> -->
-       <div class="logo">
+      <div class="logo">
         <span><img
           src="NHИ.svg"
           width="34"
@@ -314,6 +342,7 @@ input[type="file"] { display: none; }
       <button class="upload-btn" id="load-assets" type="button" title="Load the saved interior assets from items.json">Load Assets</button>
       <button class="upload-btn" id="load-cctv" type="button" title="Load saved CCTV areas into the 3D view">Load CCTV</button>
       <button class="upload-btn sec settings-toggle" id="settings-toggle" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settings-menu">&#9881;</button>
+      <button class="upload-btn sec theme-toggle" id="theme-toggle" type="button" title="Switch to Night mode" aria-label="Switch to Night mode" aria-pressed="false">&#127769;</button>
       <button class="upload-btn sec" id="g-signin" type="button" title="Sign in with your Google account" aria-expanded="false" aria-controls="g-profile-menu">Sign in with Google</button>
       <input type="file" id="ifc-file" accept=".ifc">
     </div>
@@ -845,7 +874,9 @@ import * as WebIFC from 'web-ifc';
 
 // --- 1. SCENE ---
 const scene = new THREE.Scene();
-const defaultSceneColor = 0x0d1117;
+const nightSceneColor = 0x0d1117;
+const daySceneColor = 0xeef2f7;
+let defaultSceneColor = daySceneColor;
 scene.background = new THREE.Color(defaultSceneColor);
 scene.fog = new THREE.FogExp2(defaultSceneColor, 0.01);
 
@@ -933,12 +964,11 @@ controls.screenSpacePanning = true;
 controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
 controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
 controls.minPolarAngle = 0;
-controls.maxPolarAngle = Math.PI; // full vertical orbit, no limit
+controls.maxPolarAngle = Math.PI;
 controls.minDistance = 0.5;
 controls.maxDistance = 150;
-controls.enableZoom = false;      // replaced by smooth custom zoom below
+controls.enableZoom = false;
 
-// Smooth zoom: wheel adds to a pending amount that eases out every frame
 let zoomPending = 0;
 renderer.domElement.addEventListener('wheel', (e) => {
   e.preventDefault();
@@ -1052,20 +1082,24 @@ function frameCameraBounds(bounds) {
 
 // --- 2. LIGHTING & ENVIRONMENT ---
 const defaultLightIntensity = 1.5;
-const ambientLight = new THREE.AmbientLight(0xffffff, defaultLightIntensity);
+const dayAmbientIntensity = 1.85;
+const daySunIntensity = 1.65;
+const ambientLight = new THREE.AmbientLight(0xffffff, dayAmbientIntensity);
 scene.add(ambientLight);
-const dirLight = new THREE.DirectionalLight(0xffffff, defaultLightIntensity);
+const dirLight = new THREE.DirectionalLight(0xffffff, daySunIntensity);
 dirLight.position.set(10, 30, 10);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.set(2048, 2048);
 scene.add(dirLight);
 
-const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.8 });
-let floor = null, grid = null;
+const floorMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8 });
+let floor = null, grid = null, groundExtent = 50;
 const showGrid = document.getElementById('show-grid');
 
-// Floor + grid resize to cover the model (min 50 m, multiples of 10)
 function buildGround(extent) {
+  groundExtent = extent;
+  const isNight = document.body.classList.contains('night-mode');
+  floorMat.color.setHex(isNight ? 0x1a1d24 : 0xe2e8f0);
   const size = Math.max(50, Math.ceil(extent / 10) * 10);
   if (floor) { scene.remove(floor); floor.geometry.dispose(); }
   if (grid) { scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); }
@@ -1074,11 +1108,10 @@ function buildGround(extent) {
   floor.receiveShadow = true;
   scene.add(floor);
   const step = size > 500 ? 10 : size > 100 ? 5 : 1;
-  grid = new THREE.GridHelper(size, size / step, 0x6d28d9, 0x222222);
+  grid = new THREE.GridHelper(size, size / step, 0x6d28d9, isNight ? 0x222222 : 0xcbd5e1);
   grid.position.y = 0.01;
   grid.visible = showGrid.checked;
   scene.add(grid);
-  // keep the shadow camera covering the ground
   const sc = dirLight.shadow.camera, h = size / 2;
   sc.left = -h; sc.right = h; sc.top = h; sc.bottom = -h; sc.far = Math.max(100, size * 2);
   sc.updateProjectionMatrix();
@@ -1086,6 +1119,28 @@ function buildGround(extent) {
 }
 buildGround(50);
 showGrid.addEventListener('change', () => { grid.visible = showGrid.checked; });
+
+// Day / Night toggle right beside Settings (Day is default)
+const themeToggle = document.getElementById('theme-toggle');
+function applyTheme(isNight) {
+  document.body.classList.toggle('night-mode', isNight);
+  defaultSceneColor = isNight ? nightSceneColor : daySceneColor;
+  themeToggle.setAttribute('aria-pressed', String(isNight));
+  themeToggle.innerHTML = isNight ? '&#9728;&#65039;' : '&#127769;';
+  themeToggle.title = isNight ? 'Switch to Day mode' : 'Switch to Night mode';
+  themeToggle.setAttribute('aria-label', themeToggle.title);
+  if (!currentWeather) {
+    scene.background.setHex(defaultSceneColor);
+    scene.fog.color.setHex(defaultSceneColor);
+    ambientLight.intensity = isNight ? defaultLightIntensity : dayAmbientIntensity;
+    dirLight.intensity = isNight ? defaultLightIntensity : daySunIntensity;
+  }
+  buildGround(groundExtent);
+  refreshWalkMeshes();
+}
+themeToggle.addEventListener('click', () => {
+  applyTheme(!document.body.classList.contains('night-mode'));
+});
 
 // Forecast visuals are illustrative and follow the camera, not actual local measurements.
 const weatherPresets = {
@@ -1309,11 +1364,12 @@ document.getElementById('weather-stop').addEventListener('click', () => {
   lightning.visible = false;
   weatherGeometry.setDrawRange(0, 0);
   snowGeometry.setDrawRange(0, 0);
+  const isNight = document.body.classList.contains('night-mode');
   scene.background.setHex(defaultSceneColor);
   scene.fog.color.setHex(defaultSceneColor);
   scene.fog.density = baseFogDensity;
-  ambientLight.intensity = defaultLightIntensity;
-  dirLight.intensity = defaultLightIntensity;
+  ambientLight.intensity = isNight ? defaultLightIntensity : dayAmbientIntensity;
+  dirLight.intensity = isNight ? defaultLightIntensity : daySunIntensity;
   weatherManual.value = '';
   weatherStatus.classList.remove('error');
   weatherStatus.textContent = 'Weather stopped.';
@@ -1556,7 +1612,6 @@ function placeInteriorAsset(name, definition, clientX, clientY, rotationY = 0) {
   saveAssets();
   assetStatus.textContent = name + ' placed. Drag another item into the 3D view.';
 }
-// Interior assets <-> items.json (via the nexus server): every add / edit / delete is saved
 function serverBase() {
   const wsUrl = (document.getElementById('tp-url').value || 'ws://localhost:8080').trim();
   return wsUrl.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:').replace(/\/+$/, '');
@@ -1614,14 +1669,13 @@ async function loadAssets() {
 }
 document.getElementById('load-assets').addEventListener('click', loadAssets);
 
-// Ctrl+C copies the selected asset; Ctrl+V pastes a copy where the mouse points
 let copiedAsset = null, mouseAt = null;
 renderer.domElement.addEventListener('pointermove', e => { mouseAt = { x: e.clientX, y: e.clientY }; });
 renderer.domElement.addEventListener('pointerleave', () => { mouseAt = null; });
 window.addEventListener('keydown', e => {
   if (e.key !== 'Delete' || !selectedAsset || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
   e.preventDefault();
-  removeInteriorAsset(selectedAsset); // also rewrites items.json
+  removeInteriorAsset(selectedAsset);
 });
 window.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
@@ -1746,7 +1800,6 @@ async function loadInteriorAssets() {
 loadInteriorAssets();
 
 // --- 3. IFC LOADING ---
-// Using web-ifc directly (newer parser than web-ifc-three bundles)
 const ifcApi = new WebIFC.IfcAPI();
 ifcApi.SetWasmPath('https://cdn.jsdelivr.net/npm/web-ifc@0.0.46/');
 let ifcReady = null;
@@ -1755,9 +1808,6 @@ const explorerHighlight = new THREE.MeshStandardMaterial({ color: 0xffc107, emis
 const explorerOutlineMaterial = new THREE.LineBasicMaterial({ color: 0x22d3ee, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
 let explorerOutlines = [], outlinedObject = null;
 
-// --- Orientation detection ---
-// Up axis  = axis with the most surface area facing it (floor/ceiling slabs).
-// Heading  = dominant wall direction, snapped to the grid.
 const _m = new THREE.Matrix4(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3();
 function accumulate(verts, idx, matrix, st) {
   for (let t = 0; t < idx.length; t += 3) {
@@ -1772,11 +1822,10 @@ function accumulate(verts, idx, matrix, st) {
     _n.divideScalar(len);
     const ax = Math.abs(_n.x), ay = Math.abs(_n.y), az = Math.abs(_n.z);
     st.area[0] += ar * ax; st.area[1] += ar * ay; st.area[2] += ar * az;
-    // vertical faces for each candidate up axis -> heading angle (in final three.js X/Z plane)
     const add = (k, theta) => { st.c[k] += ar * Math.cos(4 * theta); st.s[k] += ar * Math.sin(4 * theta); };
-    if (az < 0.2) add(2, Math.atan2(_n.y, _n.x));   // Z up
-    if (ay < 0.2) add(1, Math.atan2(-_n.z, _n.x));  // Y up
-    if (ax < 0.2) add(0, Math.atan2(-_n.z, -_n.y)); // X up
+    if (az < 0.2) add(2, Math.atan2(_n.y, _n.x));
+    if (ay < 0.2) add(1, Math.atan2(-_n.z, _n.x));
+    if (ax < 0.2) add(0, Math.atan2(-_n.z, -_n.y));
   }
 }
 
@@ -1833,15 +1882,12 @@ async function loadIfc(buffer) {
     }
   });
 
-  // Pick the up axis (prefer standard Z-up unless another axis clearly dominates)
   let up = 2;
   const best = st.area.indexOf(Math.max(...st.area));
   if (best !== 2 && st.area[best] > st.area[2] * 1.2) up = best;
   if (up === 2) holder.rotation.x = -Math.PI / 2;
   else if (up === 0) holder.rotation.z = Math.PI / 2;
-  // up === 1: already Y-up
 
-  // Snap dominant wall direction to the grid
   if (st.c[up] !== 0 || st.s[up] !== 0) {
     root.rotation.y = -Math.atan2(st.s[up], st.c[up]) / 4;
   }
@@ -2134,7 +2180,6 @@ document.getElementById('model-coordinates').addEventListener('submit', event =>
   modelControlsStatus.textContent = 'IFC model coordinates updated (metres).';
 });
 
-// Put model on the floor, centered on X/Z; returns its size
 function recenter(model) {
   model.position.set(0, 0, 0);
   model.updateMatrixWorld(true);
@@ -2193,7 +2238,6 @@ document.querySelectorAll('[data-model-view]').forEach(button => {
     status.textContent = button.textContent + ' view (orthographic).';
   });
 });
-// --- Model-only transparency (agents are untouched) ---
 let modelOpacity = 1;
 function applyOpacity(model) {
   model.traverse(c => {
@@ -2215,7 +2259,6 @@ opacitySlider.addEventListener('input', () => {
   if (m) applyOpacity(m);
 });
 
-// Fit camera, fog and zoom limits to the model size
 function fitView(size) {
   setCameraProjection(false);
   const maxDim = Math.max(size.x, size.y, size.z, 0.01);
@@ -2241,7 +2284,6 @@ fileInput.addEventListener('change', async (event) => {
   const request = ++ifcLoadRequest;
 
   loadingText.style.display = 'block';
-  // let the spinner paint before parsing
   await new Promise(r => setTimeout(r, 100));
 
   try {
@@ -2289,7 +2331,7 @@ fileInput.addEventListener('change', async (event) => {
   } finally {
     if (request === ifcLoadRequest) {
       loadingText.style.display = 'none';
-      event.target.value = ''; // allow re-selecting the same file
+      event.target.value = '';
     }
   }
 });
@@ -2357,7 +2399,6 @@ function createHumanoid(color, gender = 'M') {
   const scalpGeo = new THREE.SphereGeometry(1, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.99);
   const scalpPositions = scalpGeo.getAttribute('position');
   const scalpUVs = scalpGeo.getAttribute('uv');
-  // A higher front hairline keeps the face and profile-photo patch unobstructed.
   for (let i = 0; i < scalpPositions.count; i++) {
     const phi = scalpUVs.getX(i) * Math.PI * 2;
     const front = Math.max(0, Math.sin(phi)), back = Math.max(0, -Math.sin(phi));
@@ -2459,7 +2500,6 @@ function createHumanoid(color, gender = 'M') {
     ];
     const skirtGeometry = new THREE.LatheGeometry(skirtProfile, 24);
     const seatedPositions = skirtGeometry.attributes.position.clone();
-    // Fold the hem forward over the thighs and keep it above the seat.
     for (let i = 0; i < seatedPositions.count; i++) {
       const x = seatedPositions.getX(i), y = seatedPositions.getY(i), z = seatedPositions.getZ(i);
       const drape = THREE.MathUtils.clamp((0.3 - y) / 0.55, 0, 1);
@@ -2664,7 +2704,6 @@ function createHumanoid(color, gender = 'M') {
 
 // --- 5. AGENTS ---
 const agents = [];
-// Zones and staff now come from nexus-server.js (sent as a "config" message when you press Connect)
 const zones = {};
 let walkAgent = null;
 let controlledSeat = null;
@@ -2678,7 +2717,6 @@ function setSeatedPose(limbs) {
   limbs.leftLeg.rotation.x = limbs.rightLeg.rotation.x = -Math.PI / 2;
   limbs.leftKnee.rotation.x = limbs.rightKnee.rotation.x = Math.PI / 2;
   limbs.leftArm.rotation.x = limbs.rightArm.rotation.x = -0.2;
-  // Aim each wrist at its thigh using the bent arm's approximate vertical reach.
   const lean = Math.asin(THREE.MathUtils.clamp(
     (Math.abs(limbs.leftArm.position.x) - Math.abs(limbs.leftLeg.position.x)) / 0.5, 0, 1));
   limbs.leftArm.rotation.z = lean;
@@ -2772,9 +2810,6 @@ function updateZoneTargets(key, previous) {
   }
 }
 
-// Parse a calendar task saved in staff.json: start/end datetimes and the t-loc text.
-// data-end gives the date; the times shown in t-time ("🕑 02:00 pm – 04:00 pm")
-// give the time of day (first = start, last = end).
 function taskMeeting(tk) {
   const m = /data-end="([^"]+)"/.exec(tk);
   if (!m) return null;
@@ -2792,12 +2827,11 @@ function taskMeeting(tk) {
     };
     if (times.length) { start = toDate(times[0]); end = toDate(times[times.length - 1]); }
   }
-  if (!start) start = new Date(base.getTime() - 864e5); // all-day: data-end is the day after
+  if (!start) start = new Date(base.getTime() - 864e5);
   const lm = /class="t-loc"[^>]*>([^<]*)/.exec(tk);
   return { start, end, loc: lm ? lm[1].replace(/^📍\s*/, '') : '' };
 }
 
-// Dot colour: red = MAC offline, amber = MAC online, green = MAC online and signed in with Google as this person
 function presenceClass(agent) {
   if (!agent.online && agent !== walkAgent) return 'status-offline';
   let email = '';
@@ -2810,11 +2844,7 @@ function updateTagUI(agent, status) {
   agent.currentStatus = status;
   const statusClass = presenceClass(agent);
   const toggleIcon = agent.isMinimized ? '▶' : '▼';
-  // Strike off only when the current date/time is greater than the task's end
-  // (data-end gives the date, the last displayed t-time gives the time of day).
   const ended = tk => { const mt = taskMeeting(tk); return !!mt && new Date() > mt.end; };
-  // Each task's HTML is parsed in isolation so truncated/unclosed tags in one
-  // task can't leak into the next list item (which made it inherit strike-off).
   const tpl = document.createElement('template');
   const clean = tk => { tpl.innerHTML = tk; return tpl.innerHTML; };
   const tasksHtml = agent.tasks.map((task, i) =>
@@ -2874,9 +2904,7 @@ function addAgent(data) {
   if (data.pic) setFace(agent, data.pic);
   return agent;
 }
-// (No demo agents: people are created from the server's staff list.)
 
-// Put the staff photo ("pic" in staff.json: URL or base64 data URI) on the head as the face
 const faceLoader = new THREE.TextureLoader();
 faceLoader.crossOrigin = 'anonymous';
 function setFace(a, pic) {
@@ -2892,16 +2920,14 @@ function setFace(a, pic) {
   faceLoader.load(pic, tex => {
     if (!agents.includes(a) || a.pic !== pic) { tex.dispose(); return; }
     tex.colorSpace = THREE.SRGBColorSpace;
-    // flip vertically so the photo isn't upside down on the head
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.y = -1;
     tex.offset.y = 1;
-    // curved face patch wrapped onto the front of the head ball (no flat billboard)
     const phiLen = Math.PI * 0.85;
     const geo = new THREE.SphereGeometry(
       humanoidShape.headRadius + 0.003, 24, 24,
-      (Math.PI - phiLen) / 2, phiLen,        // centred on the forward (+z) direction
-      Math.PI * 0.18, Math.PI * 0.64         // skip the poles so the photo isn't pinched
+      (Math.PI - phiLen) / 2, phiLen,
+      Math.PI * 0.18, Math.PI * 0.64
     );
     const face = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
     face.scale.set(1, 1.2, 0.95);
@@ -2911,8 +2937,6 @@ function setFace(a, pic) {
   }, undefined, () => console.warn('Could not load face picture for', a.name, pic));
 }
 
-// Drop every cached profile face (textures, three.js file cache, face meshes) so the
-// next staff config (sent after the sign-in sync) reloads the latest picture.
 function clearFaceCache() {
   THREE.Cache.clear();
   const prev = agents.map(a => [a, a.pic]);
@@ -2921,7 +2945,6 @@ function clearFaceCache() {
 }
 
 // --- 6b. PRECISE TRACKING ---
-// Pipeline: tag (x,y metres) -> calibration -> scene X/Z -> outlier reject -> smoothing -> clamp -> interpolate
 const FLOOR_H = 3.5, MAX_SPEED = 6, ALPHA = 0.35;
 let modelBounds = null;
 let calib = { s: 1, th: 0, tx: 0, tz: 0, flip: false };
@@ -2939,7 +2962,6 @@ function sceneToTracker(X, Z) {
   return { x: vx, y: calib.flip ? vy : -vy };
 }
 
-// Least-squares similarity fit (scale + rotation + shift) from point pairs
 function fit(pairs, flip) {
   const A = pairs.map(p => ({ x: p.tx, y: flip ? p.ty : -p.ty })), B = pairs.map(p => ({ x: p.sx, y: p.sz })), n = A.length;
   const ac = { x: 0, y: 0 }, bc = { x: 0, y: 0 };
@@ -2956,7 +2978,6 @@ function fit(pairs, flip) {
   return { T, rms: Math.sqrt(err / n) };
 }
 
-// --- Zones: click the floor, name it; Wi-Fi/LAN events then move people to these spots ---
 function setMarkerGroupVisibility(group, visible) {
   group.visible = visible;
   group.traverse(child => {
@@ -2994,7 +3015,7 @@ function addZone(name, pt, save = true) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.9, 32), new THREE.MeshBasicMaterial({ color: 0x8b5cf6, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), new THREE.MeshBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.18, side: THREE.DoubleSide }));
-  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.04; g.add(disc); // filled area makes the zone easy to grab
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.04; g.add(disc);
   const d = document.createElement('div'); d.className = 'zone-label'; d.textContent = key;
   const l = new CSS2DObject(d); l.position.set(0, 0.3, 0); l.visible = zoneGroup.visible; g.add(l);
   zoneGroup.add(g); zones[key] = new THREE.Vector3().copy(pt);
@@ -3003,7 +3024,6 @@ function addZone(name, pt, save = true) {
   if (save) { saveZones(); sendZone(key, pt); }
 }
 
-// Zones you placed earlier are restored from the browser; the server's config fills in the rest
 try { const o = JSON.parse(localStorage.getItem('nexus_zones') || '{}'); for (const k in o) addZone(k, new THREE.Vector3(...o[k]), false); } catch (e) {}
 $('tp-zone').onclick = () => {
   if (cctvDraft) { cctvMessage('Finish or cancel camera placement first.', true); return; }
@@ -3020,7 +3040,6 @@ $('tp-zclear').onclick = () => {
   setInfo('All zones deleted.');
 };
 
-// Swap an agent's body when its staff profile gender changes (e.g. another MAC of the same person came online)
 function setAgentGender(a, g) {
   if (String(a.gender || 'M').toUpperCase() === String(g).toUpperCase()) return;
   const wasSelected = selectedHuman === a.mesh;
@@ -3044,9 +3063,6 @@ function setAgentGender(a, g) {
   if (a.pic) setFace(a, a.pic);
 }
 
-// --- People: created on demand from the feed (any staff id) ---
-// Staff profile per staff.json entry (from the server's config), so a MAC sighting always
-// resolves to the right person's data even if it arrives before/without the config.
 const staffCfg = new Map();
 function ensureAgent(id, name, info = {}) {
   if (!id) return null;
@@ -3072,12 +3088,10 @@ function ensureAgent(id, name, info = {}) {
     }
     if (info.gender) setAgentGender(a, info.gender);
     if (Array.isArray(info.tasks) && JSON.stringify(info.tasks) !== JSON.stringify(a.tasks)) {
-      // tasks changed on the server (e.g. calendar sync) -> refresh the tag
       a.tasks = info.tasks;
       a.currentTaskIndex = 0;
       updateTagUI(a, a.currentStatus);
     }
-    // profile picture added or changed (e.g. saved by the Google sign-in sync)
     if (info.pic !== undefined && (info.pic || null) !== (a.pic || null)) setFace(a, info.pic || null);
   }
   return a;
@@ -3089,7 +3103,6 @@ function showAgent(a, on) {
 }
 function spawnIfNew(a) { if (a.fresh) { a.mesh.position.copy(a.targetPos); a.fresh = false; } }
 
-// Zone event: {"staff":"alex","name":"Alex Tan","zone":"MEETING_ROOM"}  ("offline" hides the person)
 function onZone(m) {
   const a = ensureAgent(m.staff, m.name); if (!a) return;
   const key = zkey(m.zone);
@@ -3109,22 +3122,19 @@ function onZone(m) {
     }
     setInfo('Unknown zone "' + m.zone + '". Add it with "Add zones".'); return;
   }
-  const n = agents.filter(o => o !== a && o.zoneKey === key).length; // fan out so people don't overlap
+  const n = agents.filter(o => o !== a && o.zoneKey === key).length;
   const r = n ? 0.7 + 0.4 * Math.floor((n - 1) / 6) : 0, ang = n * 1.05;
   a.zoneKey = key; a.speed = 0.05;
   a.targetPos.set(z.x + Math.cos(ang) * r, z.y, z.z + Math.sin(ang) * r);
   a.zoneTargetPos = a.targetPos.clone();
   a.seatEligible = true;
-  // A detected person is online (amber, or green when signed in as them)
   a.online = true;
   showAgent(a, true); spawnIfNew(a); updateTagUI(a, a.currentStatus === 'moving' ? 'moving' : 'working');
   reconcileSeats();
   $('tp-status').textContent = 'live';
 }
-// Server sends raw sightings {staff,name,wifi,lan}; the radio buttons decide which one is used
 const getMode = () => document.querySelector('input[name=mode]:checked').value;
 function applyMode(a) {
-  // an active calendar meeting overrides the tracked zone
   if (a.meetingZone && zones[a.meetingZone]) {
     onZone({ staff: a.id, name: a.name, zone: a.meetingZone });
     return;
@@ -3132,20 +3142,18 @@ function applyMode(a) {
   if (!a.src) return;
   const { wifi, lan } = a.src, mode = getMode();
   let zone = null;
-  if (mode === 'mac') zone = (wifi || lan) ? 'OFFICE' : null;   // present anywhere -> OFFICE zone
-  else if (mode === 'ap') zone = wifi;                           // Wi-Fi room only
-  else zone = lan || wifi;                                       // exact desk if cabled, else Wi-Fi room
+  if (mode === 'mac') zone = (wifi || lan) ? 'OFFICE' : null;
+  else if (mode === 'ap') zone = wifi;
+  else zone = lan || wifi;
   onZone({ staff: a.id, name: a.name, zone: zone || 'OFFLINE' });
 }
 document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => {
   agents.forEach(applyMode);
   setInfo(getMode() === 'mac' ? 'MAC only: everyone online is placed in a zone named OFFICE (add it with "Add zones").' : 'Mode changed.');
 }));
-// Config from the server: {"type":"config","zones":{"CEO_ROOM":[-5,0,-5],"LOBBY":null},"staff":[{"staff":"alex","name":"Alex Tan"}]}
-// Zones with a position come from the server; zones without one keep your saved spot, or are parked on a row so you can click-place them.
 function onConfig(m) {
   const cfg = m.zones || {}, keep = new Set(Object.keys(cfg).map(zkey));
-  zoneGroup.children.slice().forEach(g => { // zones deleted on the server disappear here too
+  zoneGroup.children.slice().forEach(g => {
     if (!keep.has(g.userData.key)) { delete zones[g.userData.key]; zoneGroup.remove(g); }
   });
   let auto = 0;
@@ -3162,7 +3170,7 @@ function onConfig(m) {
   });
   saveZones();
   (m.staff || []).forEach(s => ensureAgent(s.staff, s.name, s));
-  agents.forEach(applyMode); // people already in a moved zone walk to its new spot
+  agents.forEach(applyMode);
   reconcileSeats();
   setInfo('Loaded ' + Object.keys(m.zones || {}).length + ' zones and ' + (m.staff || []).length + ' staff from the server.');
 }
@@ -3174,13 +3182,13 @@ function onMsg(m) {
     applyMode(a);
   } else if (m.zone !== undefined) {
     const a = agents.find(x => x.id === m.staff);
-    if (a && a.meetingZone) return; // in a meeting; ignore outside zone pushes until it ends
+    if (a && a.meetingZone) return;
     onZone(m);
   }
   else onTag(m);
 }
 
-// --- Calibration: click known points on the model, type their tracker coordinates ---
+// --- Calibration ---
 let calibMode = false, pairs = [], downPos = null;
 const markers = new THREE.Group(); scene.add(markers);
 
@@ -3217,7 +3225,7 @@ renderer.domElement.addEventListener('pointerup', e => {
 });
 $('tp-apply').onclick = () => {
   const a = fit(pairs, false), b = fit(pairs, true);
-  const best = b.rms < a.rms - 1e-6 ? b : a; // picks mirrored Y only if clearly better
+  const best = b.rms < a.rms - 1e-6 ? b : a;
   calib = best.T;
   try { localStorage.setItem('nexus_calib', JSON.stringify(calib)); } catch (e) {}
   calibMode = false; $('tp-cal').textContent = 'Calibrate'; $('tp-apply').disabled = true;
@@ -3230,7 +3238,7 @@ $('tp-reset').onclick = () => {
   markers.clear(); pairs = []; calibMode = false; $('tp-cal').textContent = 'Calibrate'; setInfo('Calibration reset.');
 };
 
-// --- Move / delete zones (changes are saved on the server, so they survive restarts) ---
+// --- Move / delete zones ---
 let editMode = null, dragZone = null;
 const wsSend = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 const sendZone = (key, p) => wsSend({ type: 'zone-set', name: key, pos: [p.x, p.y, p.z] });
@@ -3266,7 +3274,6 @@ function zoneHit(e) {
 }
 const zoneOf = o => { while (o && o.parent !== zoneGroup) o = o.parent; return o; };
 
-// capture phase on window so we can switch orbit off before OrbitControls starts rotating
 window.addEventListener('pointerdown', e => {
   if (editMode !== 'move' || e.target !== renderer.domElement || e.button !== 0) return;
   const h = zoneHit(e).hit; if (!h) return;
@@ -3276,7 +3283,7 @@ window.addEventListener('pointerdown', e => {
 window.addEventListener('pointermove', e => {
   if (!dragZone) return;
   const pt = new THREE.Vector3();
-  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -dragZone.position.y); // slide along the zone's own floor level
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -dragZone.position.y);
   if (zoneHit(e).rc.ray.intersectPlane(plane, pt)) dragZone.position.set(pt.x, dragZone.position.y, pt.z);
 });
 window.addEventListener('pointerup', () => {
@@ -3286,7 +3293,7 @@ window.addEventListener('pointerup', () => {
   zones[key].copy(g.position);
   updateZoneTargets(key, previous);
   saveZones(); sendZone(key, g.position);
-  agents.forEach(applyMode); // people in this zone walk to the new spot
+  agents.forEach(applyMode);
   reconcileSeats();
   setInfo(key + ' moved and saved.');
 });
@@ -3296,7 +3303,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   if (g && confirm('Delete zone ' + g.userData.key + '?')) removeZone(g.userData.key);
 });
 
-// --- Incoming position: filter, smooth, place ---
+// --- Incoming position ---
 function onTag(m) {
   const a = ensureAgent(m.staff, m.name);
   if (!a || !isFinite(m.x) || !isFinite(m.y)) return;
@@ -3304,8 +3311,8 @@ function onTag(m) {
   if (f) {
     const dt = Math.max((now - f.t) / 1000, 0.2);
     const jump = Math.hypot(p.x - f.x, p.z - f.z) > MAX_SPEED * dt + 1;
-    if (jump && f.bad++ < 3) return;                 // reject spikes (accept if they persist)
-    if (!jump) { f.bad = 0; p.x = f.x + (p.x - f.x) * ALPHA; p.z = f.z + (p.z - f.z) * ALPHA; } // smoothing
+    if (jump && f.bad++ < 3) return;
+    if (!jump) { f.bad = 0; p.x = f.x + (p.x - f.x) * ALPHA; p.z = f.z + (p.z - f.z) * ALPHA; }
   }
   if ($('tp-snap').checked && modelBounds) {
     p.x = THREE.MathUtils.clamp(p.x, modelBounds.minX, modelBounds.maxX);
@@ -3321,7 +3328,7 @@ function onTag(m) {
   a.speed = 0.2; a.live = true; a.lastLive = now; showAgent(a, true); spawnIfNew(a);
   $('tp-status').textContent = 'live';
 }
-setInterval(() => { // tag lost for 10 s -> back to demo behaviour
+setInterval(() => {
   const now = performance.now();
   agents.forEach(a => { if (a.live && !a.dynamic && now - a.lastLive > (a.liveTimeout || 10000)) { a.live = false; a.liveTimeout = 0; a.speed = 0.05; a.filt = null; } });
   if (!agents.some(a => a.live)) $('tp-status').textContent = 'idle';
@@ -3339,7 +3346,7 @@ $('tp-conn').onclick = () => {
   ws.onclose = () => { if (ws !== socket) return; ws = null; $('tp-conn').textContent = 'Connect'; };
 };
 
-// --- Simulator: noisy 10 Hz tags, sent through the same calibration + filters ---
+// --- Simulator ---
 let simTimer = null;
 let walkers = [];
 $('tp-sim').onclick = () => {
@@ -3352,23 +3359,19 @@ $('tp-sim').onclick = () => {
     walkers.forEach(w => {
       const dx = w.tx - w.x, dz = w.tz - w.z, d = Math.hypot(dx, dz);
       if (d < 0.3) { w.tx = b.minX * 0.8 + Math.random() * (b.maxX - b.minX) * 0.8; w.tz = b.minZ * 0.8 + Math.random() * (b.maxZ - b.minZ) * 0.8; }
-      else { w.x += dx / d * 0.13; w.z += dz / d * 0.13; }          // ~1.3 m/s
-      const spike = Math.random() < 0.02 ? 8 : 0;                    // occasional bad reading
+      else { w.x += dx / d * 0.13; w.z += dz / d * 0.13; }
+      const spike = Math.random() < 0.02 ? 8 : 0;
       const q = sceneToTracker(w.x + (Math.random() - .5) * 0.3 + spike, w.z + (Math.random() - .5) * 0.3);
       onTag({ staff: w.a.id, x: q.x, y: q.y });
     });
   }, 100);
 };
 
-// --- 6b. MOVEMENT ENGINE (WASD / Arrows / Joystick) ---
-// The player only ever stands on a walkable surface. Small height changes (stairs, ramps,
-// thresholds) are followed up and down; a wall or an edge simply stops the move, so the
-// player never falls or gets stuck, and can reach every level through stairs/ramps.
+// --- 6b. MOVEMENT ENGINE ---
 const PL = { radius: 0.3, stepUp: 0.5, stepDown: 0.6, minNormalY: 0.5, speed: 3.2, sprint: 2 };
 const player = createHumanoid(0x38bdf8);
 player.group.visible = false;
 scene.add(player.group);
-// "Walk as": null = the default blue player, otherwise the selected staff agent
 const ctrlGroup = () => walkAgent ? walkAgent.mesh : player.group;
 const viewSel = document.getElementById('camera-view');
 let cameraView = viewSel.value, lookYaw = 0, lookPitch = 0, lookPointer = null;
@@ -3613,14 +3616,12 @@ renderer.domElement.addEventListener('pointerup', e => {
   else { selectInteriorAsset(null); selectHuman(null); }
 });
 
-// Highest upward-facing surface under (x,z) between fromY-stepDown and fromY+stepUp
 function groundAt(x, z, fromY) {
   _o.set(x, fromY + PL.stepUp, z);
   pRay.set(_o, _dn); pRay.near = 0; pRay.far = PL.stepUp + PL.stepDown;
   for (const h of pRay.intersectObjects(walkMeshes, false)) {
     if (hitNormalY(h) >= PL.minNormalY) return h.point.y;
   }
-  // the ground plane (y = 0) is always walkable, even with no model element under it
   const half = floor ? floor.geometry.parameters.width / 2 : 25;
   if (Math.abs(x) <= half && Math.abs(z) <= half && 0 <= fromY + PL.stepUp && 0 >= fromY - PL.stepDown) return 0;
   return null;
@@ -3632,13 +3633,11 @@ function blockedAt(x, y, z, dx, dz) {
   for (const hgt of [PL.stepUp + 0.1, 1.0, 1.6]) {
     _o.set(x, y + hgt, z);
     pRay.set(_o, _d); pRay.near = 0; pRay.far = PL.radius + len;
-    // walkable (upward-facing) surfaces such as stair flights and ramps are not obstacles
     if (pRay.intersectObjects(walkMeshes, false).some(h => hitNormalY(h) < PL.minNormalY)) return true;
   }
   return false;
 }
 
-// Jump to the next walkable floor above (dir=1) or below (dir=-1) at the current x,z
 function changeLevel(dir) {
   if (!playerReady || controlledSeat) return;
   const p = ctrlGroup().position;
@@ -3661,15 +3660,14 @@ function changeLevel(dir) {
 function tryStep(dx, dz) {
   const p = ctrlGroup().position;
   if (Math.abs(dx) + Math.abs(dz) < 1e-6) return false;
-  // while airborne the probes are lifted, so low obstacles can be hopped over
   if (blockedAt(p.x, playerY + jumpY, p.z, dx, dz)) return false;
   const nx = p.x + dx, nz = p.z + dz;
   let g = groundAt(nx, nz, playerY);
-  if (jumpY > 0) { // land on top of whatever was cleared
+  if (jumpY > 0) {
     const hi = groundAt(nx, nz, playerY + jumpY);
     if (hi !== null && (g === null || hi > g)) g = hi;
   }
-  if (g === null) return false; // edge: stop instead of dropping
+  if (g === null) return false;
   p.x = nx; p.z = nz; playerY = g;
   return true;
 }
@@ -3690,7 +3688,7 @@ function spawnPlayer() {
     for (const [x, z] of pts) {
       pRay.set(new THREE.Vector3(x, top, z), _dn); pRay.near = 0; pRay.far = top + 5;
       const hits = pRay.intersectObjects(walkMeshes, false);
-      for (let i = hits.length - 1; i >= 0; i--) { // lowest first
+      for (let i = hits.length - 1; i >= 0; i--) {
         if (hitNormalY(hits[i]) < PL.minNormalY) continue;
         const clear = i === 0 || hits[i - 1].point.y - hits[i].point.y >= 2;
         if (!clear || (indoor && i === 0)) continue;
@@ -3709,9 +3707,7 @@ function spawnPlayer() {
   positionCameraView();
 }
 
-// Input: keyboard + on-screen joystick
 const keys = new Set();
-// Spacebar jump: jumpY is the height above the walkable surface
 const JUMP_SPEED = 4.5, JUMP_GRAVITY = 14;
 let jumpY = 0, jumpV = 0;
 const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
@@ -3734,7 +3730,7 @@ window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => keys.clear());
 
 const joyEl = document.createElement('div');
-joyEl.style.cssText = 'position:absolute;right:0;bottom:0;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid #444;touch-action:none;pointer-events:auto;';
+joyEl.style.cssText = 'position:absolute;right:0;bottom:0;width:120px;height:120px;border-radius:50%;background:rgba(109,40,217,.14);border:1px solid var(--border-strong);touch-action:none;pointer-events:auto;';
 const knob = document.createElement('div');
 knob.style.cssText = 'position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(109,40,217,.85);pointer-events:none;';
 const walkPad = document.getElementById('walk-pad');
@@ -3834,7 +3830,7 @@ function toggleControlledSeat() {
 function updatePlayer(delta) {
   if (!playerReady) return;
   if (controlledSeat && cameraView !== 'free') return;
-  let ix = joy.x, iz = joy.y; // iz > 0 = backwards
+  let ix = joy.x, iz = joy.y;
   if (keys.has('w') || keys.has('arrowup')) iz -= 1;
   if (keys.has('s') || keys.has('arrowdown')) iz += 1;
   if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
@@ -3862,13 +3858,11 @@ function updatePlayer(delta) {
     _r.set(-_f.z, 0, _f.x);
     let mx = _r.x * ix - _f.x * iz, mz = _r.z * ix - _f.z * iz;
     const l = Math.hypot(mx, mz); mx /= l; mz /= l;
-    // airborne: a little extra reach so a jump carries you over to the next stair
     const dist = PL.speed * (keys.has('shift') ? PL.sprint : 1) * mag * Math.min(delta, 0.05) * (jumpY > 0 ? 1.4 : 1);
-    // sub-steps keep thin walls from being skipped
     const n = Math.max(1, Math.ceil(dist / 0.15));
     for (let i = 0; i < n; i++) {
       const sx = mx * dist / n, sz = mz * dist / n;
-      if (!tryStep(sx, sz) && !tryStep(sx, 0) && !tryStep(0, sz)) break; // full move, else slide along walls
+      if (!tryStep(sx, sz) && !tryStep(sx, 0) && !tryStep(0, sz)) break;
     }
     const moved = Math.hypot(p.x - before.x, p.z - before.z) > 1e-4;
     playerMoving = moved;
@@ -3880,7 +3874,6 @@ function updatePlayer(delta) {
       g.rotation.y += diff * Math.min(1, delta * 12);
     }
   }
-  // smooth vertical follow (stairs / ramps), plus the jump arc on top
   p.y -= jumpY;
   p.y += (playerY - p.y) * Math.min(1, delta * 15);
   if (jumpV !== 0 || jumpY > 0) {
@@ -3890,7 +3883,6 @@ function updatePlayer(delta) {
     if (jumpY <= 0) { jumpY = 0; jumpV = 0; }
   }
   p.y += jumpY;
-  // camera follows the player
   const shift = p.clone().sub(before);
   if (cameraView === 'fpp') updateFirstPersonCamera();
   else { camera.position.add(shift); controls.target.add(shift); }
@@ -3906,7 +3898,6 @@ function updatePlayer(delta) {
   }
 }
 
-// --- "Walk as" selector: control a staff avatar instead of the default player ---
 const walkSel = document.getElementById('walk-as');
 function refreshWalkAs() {
   const cur = walkSel.value;
@@ -3921,7 +3912,6 @@ walkSel.onchange = () => {
   walkAgent = agents.find(a => a.id === walkSel.value) || null;
   reconcileSeats();
   if (walkAgent) {
-    // make sure the avatar is visible and doesn't glide back to its tracked spot mid-control
     walkAgent.mesh.visible = true;
     if (walkAgent.tagObj) walkAgent.tagObj.visible = true;
     walkAgent.targetPos.copy(walkAgent.mesh.position);
@@ -3933,12 +3923,12 @@ walkSel.onchange = () => {
   g.position.y = playerY;
   positionCameraView();
   selectHuman(g);
-  walkSel.blur(); // give WASD keys back to the movement engine
+  walkSel.blur();
 };
 
 // --- 6c. GOOGLE SIGN-IN ---
 const GOOGLE = {
-  clientId: '686880889717-2nkselb4gkoatahntg5pu9ojcnt6sfmb.apps.googleusercontent.com',                 // e.g. 123-abc.apps.googleusercontent.com
+  clientId: '686880889717-2nkselb4gkoatahntg5pu9ojcnt6sfmb.apps.googleusercontent.com',
   scopes: [
     'openid', 'email', 'profile', 'https://www.googleapis.com/auth/gmail.readonly',
     'https://www.googleapis.com/auth/calendar.events.readonly',
@@ -4262,7 +4252,6 @@ function startSpeechRecognition(SpeechRecognition) {
   }
 }
 
-// Swap the player avatar body for the signed-in user's gender
 function setPlayerGender(g) {
   const wasSelected = selectedHuman === player.group;
   const pos = player.group.position.clone(), rotY = player.group.rotation.y, vis = player.group.visible;
@@ -4285,7 +4274,6 @@ function signedStaffId() {
   return a ? a.id : '';
 }
 
-// Tells widgets (e.g. the chat room) which staff member is signed in with Google in this browser
 function postSignIn(target) {
   let staff = '';
   try { staff = signedStaffId(); } catch (e) {}
@@ -4334,7 +4322,7 @@ function disposeSceneObject(root, disposeMaterials = true) {
   textures.forEach(texture => texture.dispose());
 }
 
-// CCTV coordinates are world-space metres, like the interior asset positions.
+// --- CCTV ---
 const cctvGroup = new THREE.Group();
 scene.add(cctvGroup);
 const showCctv = document.getElementById('show-cctv');
@@ -4901,7 +4889,6 @@ function clearOfficeScene() {
   setInfo('Knocked off. 3D scene cleared; saved server data is unchanged.');
 }
 
-// Knock Off clears the current session, not the saved office files.
 function knockOff() {
   conversationVersion++;
   stopSpeech();
@@ -4925,7 +4912,7 @@ async function gFetch(url) {
   return r.ok ? r.json() : null;
 }
 
-// --- Workspace panel: Calendar events + recent Sheets/Docs ---
+// --- Workspace panel ---
 const gwPanel = document.getElementById('gw-panel');
 const gwEsc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const gwShow = on => { gwPanel.style.display = on ? 'flex' : 'none'; };
@@ -4949,7 +4936,7 @@ async function loadCalendar() {
       const allDay = !!(ev.start && ev.start.date);
       const s = ev.start && (ev.start.dateTime || ev.start.date) ? new Date(ev.start.dateTime || ev.start.date) : null;
       let e = ev.end && (ev.end.dateTime || ev.end.date) ? new Date(ev.end.dateTime || ev.end.date) : null;
-      if (allDay && e) e = new Date(e.getTime() - 864e5); // all-day end date is exclusive
+      if (allDay && e) e = new Date(e.getTime() - 864e5);
       let when = '';
       if (s && e) {
         const sameDay = s.toDateString() === e.toDateString();
@@ -4959,7 +4946,6 @@ async function loadCalendar() {
       } else if (s) {
         when = allDay ? d(s) : `${d(s)}, ${t(s)}`;
       }
-      // meeting room: the event location, or a booked room resource
       const room = ev.location || ((ev.attendees || []).find(a => a.resource) || {}).displayName || '';
       return `<li><a class="gw-ev" href="${gwEsc(ev.htmlLink || '#')}" target="_blank" rel="noopener">` +
         `<b>📅 ${gwEsc(ev.summary || '(no title)')}</b>` +
@@ -4983,7 +4969,7 @@ async function loadFiles() {
   const fields = encodeURIComponent('nextPageToken,files(id,name,mimeType,webViewLink,modifiedTime)');
   const files = [];
   let pageToken = '', pages = 0, failed = false;
-  do { // page through Drive until we have enough (max 1000 per page, 10 pages for "All")
+  do {
     const pageSize = Math.min(Number.isFinite(wanted) ? wanted - files.length : 1000, 1000);
     let url = `https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=${encodeURIComponent('modifiedTime desc')}&pageSize=${pageSize}&fields=${fields}`;
     if (pageToken) url += '&pageToken=' + encodeURIComponent(pageToken);
@@ -5012,8 +4998,6 @@ function loadWorkspace() {
   loadFiles();
 }
 
-// After sign-in: push today's calendar (title, time, location) into staff.json
-// tasks for every MAC registered with the signed-in email (server: POST /staff-tasks)
 async function syncTasksFromCalendar() {
   if (!gToken || !gUser) return;
   const version = conversationVersion;
@@ -5032,7 +5016,6 @@ async function syncTasksFromCalendar() {
     const e = ev.end && (ev.end.dateTime || ev.end.date) ? new Date(ev.end.dateTime || ev.end.date) : null;
     const when = allDay ? 'All day' : t(s) + (e ? ' – ' + t(e) : '');
     const room = ev.location || ((ev.attendees || []).find(a => a.resource) || {}).displayName || '';
-    // saved to staff.json as HTML; dynamic text is escaped, styling comes from the task CSS classes
     const endIso = e ? e.toISOString() : new Date(s.getTime() + 864e5).toISOString();
     return `<span class="t-wrap" data-end="${endIso}"><span class="t-title">${gwEsc(ev.summary || '(no title)')}</span>` +
       `<span class="t-time">🕑 ${gwEsc(when)}</span>` +
@@ -5040,8 +5023,6 @@ async function syncTasksFromCalendar() {
       `</span>`;
   });
   try {
-    // Target the nexus server (from the tracking panel's ws:// URL), not the
-    // page's own origin — the page may be served by a different web server.
     const wsUrl = ($('tp-url').value || 'ws://localhost:8080').trim();
     console.log('[TASKS] wsUrl', wsUrl);
     const base = wsUrl.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:').replace(/\/+$/, '');
@@ -5059,8 +5040,8 @@ async function syncTasksFromCalendar() {
   }
 }
 document.getElementById('gw-refresh').onclick = () => {
-  loadWorkspace();           // reload the calendar + files lists
-  syncTasksFromCalendar();   // and re-save today's tasks + profile pic to staff.json
+  loadWorkspace();
+  syncTasksFromCalendar();
 };
 document.getElementById('gw-from').onchange = loadCalendar;
 document.getElementById('gw-to').onchange = loadCalendar;
@@ -5078,11 +5059,9 @@ async function onGoogleToken(resp) {
   console.log('Google signed in:', gUser.email, '| scopes:', resp.scope);
   loadWorkspace();
   const prevFaces = clearFaceCache();
-  await syncTasksFromCalendar(); // saves the latest profile pic; the server rebroadcasts it
+  await syncTasksFromCalendar();
   if (version !== conversationVersion) return;
-  // anyone the server didn't refresh keeps their previous picture
   prevFaces.forEach(([a, pic]) => { if (!a.pic && pic) setFace(a, pic); });
-  // Gender (People API) -> player avatar look
   const p = await gFetch('https://people.googleapis.com/v1/people/me?personFields=genders');
   if (version !== conversationVersion) return;
   const gender = p && p.genders && p.genders[0] && p.genders[0].value;
@@ -5112,7 +5091,6 @@ gBtn.onclick = () => {
   gClient.requestAccessToken();
 };
 
-// Date & time beside "Live tracking", refreshed every second
 const tpClock = document.getElementById('tp-clock');
 function tickClock() {
   const n = new Date();
@@ -5122,8 +5100,6 @@ function tickClock() {
 tickClock();
 setInterval(tickClock, 1000);
 
-// Active calendar meeting whose t-loc matches a zone name -> that zone's key
-// Matching ignores punctuation: "13_BOARD_ROOM" matches "Singapore-13-Board Room (12) [Projector]"
 const mkey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 function meetingZoneOf(a) {
   if (!a.tasks) return null;
@@ -5141,29 +5117,26 @@ function meetingZoneOf(a) {
   return null;
 }
 
-// Every 15 s: refresh strike-offs, walk people to their meeting zone while the
-// event is running, and walk them back to their default zone when it ends.
 setInterval(() => {
   agents.forEach(a => {
     if (!a.tasks || !a.tasks.length) return;
     if (a.tasks.some(t => /data-end=/.test(t))) updateTagUI(a, a.currentStatus);
-    if (a === walkAgent) return; // user is driving this avatar
+    if (a === walkAgent) return;
     const mz = a.mesh.visible ? meetingZoneOf(a) : null;
     if (mz === (a.meetingZone || null)) return;
     if (mz) {
-      if (!a.meetingZone) a.homeZone = a.zoneKey; // remember where they came from
+      if (!a.meetingZone) a.homeZone = a.zoneKey;
       a.meetingZone = mz;
       onZone({ staff: a.id, name: a.name, zone: mz });
     } else {
       a.meetingZone = null;
-      if (a.src) applyMode(a); // tracked default zone
+      if (a.src) applyMode(a);
       else if (a.homeZone) onZone({ staff: a.id, name: a.name, zone: a.homeZone });
       a.homeZone = null;
     }
   });
 }, 15000);
 
-// Refresh icon: ask the server to re-read staff.json and push the new profiles
 $('tp-reload').onclick = async () => {
   const wsUrl = ($('tp-url').value || 'ws://localhost:8080').trim();
   const base = wsUrl.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:').replace(/\/+$/, '');
@@ -5177,8 +5150,8 @@ $('tp-reload').onclick = async () => {
   }
 };
 
-// Show / hide toggles for the Live tracking and Google Workspace panels
-[['track-panel', 'tp-min'], ['gw-panel', 'gw-min']].forEach(([panelId, btnId]) => {  const panel = document.getElementById(panelId), btn = document.getElementById(btnId);
+[['track-panel', 'tp-min'], ['gw-panel', 'gw-min']].forEach(([panelId, btnId]) => {
+  const panel = document.getElementById(panelId), btn = document.getElementById(btnId);
   btn.onclick = () => {
     const collapsed = panel.classList.toggle('panel-collapsed');
     btn.textContent = collapsed ? '▸' : '▾';
@@ -5197,11 +5170,10 @@ function animate() {
   updatePlayer(delta);
 
   agents.forEach(agent => {
-    if (agent === walkAgent) return; // driven by the movement engine, not tracking
+    if (agent === walkAgent) return;
     const L = agent.limbs;
     if (agent.seated) return;
     if (agent.mesh.position.distanceTo(agent.targetPos) > 0.1) {
-      // walk on the model surface: follow stair flights / ramps under the agent
       const pos = agent.mesh.position, tgt = agent.targetPos;
       const horiz = Math.hypot(tgt.x - pos.x, tgt.z - pos.z);
       pos.x += (tgt.x - pos.x) * agent.speed;
@@ -5238,7 +5210,6 @@ function animate() {
         agent.isMoving = false;
         updateTagUI(agent, 'working');
       }
-      // relax limbs back to rest pose
       for (const k in L) L[k].rotation.x *= 0.85;
     }
   });
