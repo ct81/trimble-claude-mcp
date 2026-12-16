@@ -22,9 +22,9 @@
   --tb-gray-3:#464d53;
 }
 
-* { scrollbar-color:var(--tb-blue) var(--tb-gray); }
-::-webkit-scrollbar { background:var(--tb-gray); }
-::-webkit-scrollbar-thumb { background:var(--tb-blue); }
+* { scrollbar-color:var(--tb-blue) var(--tb-gray); box-sizing:border-box; }
+::-webkit-scrollbar { background:var(--tb-gray); width:8px; height:8px; }
+::-webkit-scrollbar-thumb { background:var(--tb-blue); border-radius:4px; }
 ::-webkit-scrollbar-thumb:hover { background:var(--tb-yellow); }
 ::-webkit-scrollbar-corner { background:var(--tb-gray); }
 
@@ -48,7 +48,6 @@ html, body {
   left:0;
   right:0;
   height:56px;
-  box-sizing:border-box;
   z-index:30;
   display:flex;
   align-items:center;
@@ -110,8 +109,19 @@ html, body {
 
 #propsPanel {
   display:none;
-  width:340px;
-  height:320px;
+  top:72px;
+  right:15px;
+  width:350px;
+  height:360px;
+  z-index:180;
+}
+
+#explorerPanel {
+  display:none;
+  top:72px;
+  left:15px;
+  width:320px;
+  height:440px;
   z-index:180;
 }
 
@@ -128,6 +138,11 @@ html, body {
   border:1px solid var(--tb-dark);
   box-shadow:0 4px 16px rgba(0,0,0,.45);
   overflow:hidden;
+}
+
+.fpanel.dragging,
+.fpanel.resizing {
+  user-select:none;
 }
 
 .fheader {
@@ -181,6 +196,7 @@ html, body {
   flex:1 1 auto;
   overflow:auto;
   padding:4px 15px 15px;
+  min-height:0;
 }
 
 .fhandle {
@@ -191,6 +207,7 @@ html, body {
   height:22px;
   cursor:nwse-resize;
   touch-action:none;
+  z-index:5;
   background:linear-gradient(
     135deg,
     transparent 50%,
@@ -208,7 +225,7 @@ html, body {
 .fpanel.minimized .fbody,
 .fpanel.minimized .fhandle { display:none !important; }
 
-.fpanel.maximized { border-radius:0; box-sizing:border-box; }
+.fpanel.maximized { border-radius:0; }
 .fpanel.maximized .fheader { cursor:default; }
 .fpanel.maximized .fhandle { display:none; }
 
@@ -239,7 +256,6 @@ html, body {
 }
 
 input, select, button {
-  box-sizing:border-box;
   width:100%;
   padding:10px;
   margin-top:8px;
@@ -455,6 +471,7 @@ input::placeholder { color:#8b949b; }
   flex:1 1 auto;
   overflow:auto;
   padding:0;
+  min-height:0;
 }
 
 #propContent table {
@@ -473,6 +490,7 @@ input::placeholder { color:#8b949b; }
 #propContent td:first-child {
   width:42%;
   color:var(--tb-yellow);
+  font-weight:bold;
 }
 
 #propContent tr:nth-child(even) td {
@@ -509,13 +527,6 @@ input::placeholder { color:#8b949b; }
   font-weight:bold;
 }
 
-#explorerPanel {
-  display:none;
-  width:320px;
-  height:430px;
-  z-index:180;
-}
-
 #exTop {
   padding:8px;
   background:#1b1f22;
@@ -537,6 +548,7 @@ input::placeholder { color:#8b949b; }
   overflow:auto;
   padding:4px 0;
   font-size:13px;
+  min-height:0;
 }
 
 #tree .tn {
@@ -697,8 +709,6 @@ input::placeholder { color:#8b949b; }
   background:#252a2e;
 }
 
-/* Hide ModelIQ controls while embedded viewer is active */
-
 body.trimble-view-mode #container,
 body.trimble-view-mode #axisGizmo,
 body.trimble-view-mode #toolbar,
@@ -707,7 +717,6 @@ body.trimble-view-mode #openPanelBtn {
   display:none !important;
 }
 
-/* Keep the Trimble viewer behind ModelIQ's floating tools. */
 body.trimble-view-mode #trimbleViewerContainer {
   display:block;
   z-index:25;
@@ -721,31 +730,8 @@ body.trimble-view-mode #topMenu {
   z-index:240;
 }
 
-/* Desktop: Explorer left, Properties right. Both panels stay inside the
-   usable viewport area between the top bar and the persistent bottom menu. */
-body.trimble-view-mode #explorerPanel,
-body.trimble-view-mode #propsPanel {
-  position:fixed !important;
-  display:flex;
-  top:68px !important;
-  bottom:12px !important;
-  height:auto !important;
-  max-height:none !important;
-  min-height:0;
+body.trimble-view-mode .fpanel:not(.fpanel-custom-placed) {
   z-index:230;
-  box-sizing:border-box;
-}
-
-body.trimble-view-mode #explorerPanel {
-  left:12px !important;
-  right:auto !important;
-  width:min(320px, calc(50vw - 20px)) !important;
-}
-
-body.trimble-view-mode #propsPanel {
-  left:auto !important;
-  right:12px !important;
-  width:min(360px, calc(50vw - 20px)) !important;
 }
 
 body.trimble-view-mode #bottomMenu {
@@ -765,7 +751,6 @@ body.trimble-view-mode #bottomMenu.open {
   transform:translateY(0);
 }
 
-/* The handle stays available in Trimble mode whether the menu is open or closed. */
 body.trimble-view-mode #menuToggle {
   position:fixed;
   display:flex !important;
@@ -778,14 +763,8 @@ body.trimble-view-mode.trimble-menu-open #menuToggle {
   bottom:82px;
 }
 
-/* Reclaim the menu space when it is hidden; reserve it when expanded. */
 body.trimble-view-mode.trimble-menu-open #trimbleViewerContainer {
   bottom:76px !important;
-}
-
-body.trimble-view-mode.trimble-menu-open #explorerPanel,
-body.trimble-view-mode.trimble-menu-open #propsPanel {
-  bottom:94px !important;
 }
 
 body.trimble-view-mode #tree,
@@ -793,59 +772,6 @@ body.trimble-view-mode #propContent {
   min-height:0;
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;
-}
-
-body.trimble-view-mode #explorerPanel,
-body.trimble-view-mode #propsPanel {
-  padding:0;
-}
-
-@media(max-width:700px) {
-  body.trimble-view-mode #explorerPanel {
-    left:8px !important;
-    right:8px !important;
-    top:64px !important;
-    bottom:auto !important;
-    width:auto !important;
-    height:38dvh !important;
-    max-height:38dvh !important;
-  }
-
-  body.trimble-view-mode #propsPanel {
-    left:8px !important;
-    right:8px !important;
-    top:calc(64px + 38dvh + 8px) !important;
-    bottom:12px !important;
-    width:auto !important;
-    height:auto !important;
-    max-height:none !important;
-  }
-
-  body.trimble-view-mode #bottomMenu {
-    gap:10px;
-    padding:8px 10px calc(8px + env(safe-area-inset-bottom));
-  }
-
-  body.trimble-view-mode #bottomMenu .menu-btn {
-    width:46px;
-    height:46px;
-  }
-
-  body.trimble-view-mode.trimble-menu-open #propsPanel {
-    bottom:82px !important;
-  }
-
-  body.trimble-view-mode.trimble-menu-open #menuToggle {
-    bottom:72px;
-  }
-}
-
-@media(max-height:520px) and (min-width:701px) {
-  body.trimble-view-mode #explorerPanel,
-  body.trimble-view-mode #propsPanel {
-    top:62px !important;
-    bottom:76px !important;
-  }
 }
 
 @media(max-width:600px) {
@@ -892,7 +818,6 @@ body.trimble-view-mode #propsPanel {
 
   <strong>ModelIQ</strong>
 
-  <!-- Viewer mode selector -->
   <select id="viewerMode" aria-label="Viewer mode">
     <option value="modeliq">ModelIQ Viewer</option>
     <option value="trimble">Trimble Connect Viewer</option>
@@ -921,15 +846,15 @@ body.trimble-view-mode #propsPanel {
   <div id="panelHeader" class="fheader">
     <strong>Trimble Model Viewer</strong>
 
-    <button class="win-btn win-min" title="Minimize" aria-label="Minimize">
+    <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize">
       <svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg>
     </button>
 
-    <button class="win-btn win-max" title="Maximize" aria-label="Maximize">
+    <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize">
       <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
     </button>
 
-    <button class="win-btn close win-close" title="Close" aria-label="Close">
+    <button type="button" class="win-btn close win-close" title="Close" aria-label="Close">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
@@ -960,19 +885,18 @@ body.trimble-view-mode #propsPanel {
       <option value="frag">File is .frag (load directly)</option>
     </select>
 
-    <button id="loadBtn">Load from Trimble</button>
+    <button id="loadBtn" type="button">Load from Trimble</button>
 
-    <button id="localBtn" class="secondary">
+    <button id="localBtn" type="button" class="secondary">
       Open local .ifc / .frag
     </button>
 
-    <button id="exportBtn" class="tertiary">
+    <button id="exportBtn" type="button" class="tertiary">
       Export .frag
     </button>
 
     <input id="localFile" type="file" accept=".ifc,.frag" hidden>
 
-    <!-- Embedded viewer configuration -->
     <div id="trimbleEmbedSettings"
       style="margin-top:12px;padding:10px;background:#1b1f22;border:1px solid #464d53;border-radius:6px;">
 
@@ -1059,7 +983,7 @@ body.trimble-view-mode #propsPanel {
   <div id="resizeHandle" class="fhandle" title="Drag to resize"></div>
 </div>
 
-<button id="openPanelBtn">Trimble Viewer</button>
+<button id="openPanelBtn" type="button">Trimble Viewer</button>
 
 <!-- Properties panel -->
 <div id="propsPanel" class="fpanel">
@@ -1067,15 +991,15 @@ body.trimble-view-mode #propsPanel {
   <div class="fheader">
     <strong id="propTitle">Properties</strong>
 
-    <button class="win-btn win-min" title="Minimize" aria-label="Minimize">
+    <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize">
       <svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg>
     </button>
 
-    <button class="win-btn win-max" title="Maximize" aria-label="Maximize">
+    <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize">
       <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
     </button>
 
-    <button class="win-btn close win-close" title="Close" aria-label="Close">
+    <button type="button" class="win-btn close win-close" title="Close" aria-label="Close">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
@@ -1084,9 +1008,9 @@ body.trimble-view-mode #propsPanel {
     style="padding:0;display:flex;flex-direction:column;overflow:hidden;">
 
     <div id="propNav">
-      <button id="propPrev" class="secondary" aria-label="Previous object">&#9664; Prev</button>
+      <button id="propPrev" type="button" class="secondary" aria-label="Previous object">&#9664; Prev</button>
       <span id="propNavLabel"></span>
-      <button id="propNext" class="secondary" aria-label="Next object">Next &#9654;</button>
+      <button id="propNext" type="button" class="secondary" aria-label="Next object">Next &#9654;</button>
     </div>
 
     <div id="propTabs"></div>
@@ -1106,15 +1030,15 @@ body.trimble-view-mode #propsPanel {
   <div class="fheader">
     <strong>Model Explorer</strong>
 
-    <button class="win-btn win-min" title="Minimize" aria-label="Minimize">
+    <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize">
       <svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg>
     </button>
 
-    <button class="win-btn win-max" title="Maximize" aria-label="Maximize">
+    <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize">
       <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
     </button>
 
-    <button class="win-btn close win-close" title="Close" aria-label="Close">
+    <button type="button" class="win-btn close win-close" title="Close" aria-label="Close">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
@@ -1126,9 +1050,9 @@ body.trimble-view-mode #propsPanel {
       <input id="exSearch" type="search" placeholder="Search tree...">
 
       <div id="exBtns">
-        <button id="exZoom" class="secondary">Zoom</button>
-        <button id="exIsolate" class="secondary">Isolate</button>
-        <button id="exReset" class="tertiary">Reset</button>
+        <button id="exZoom" type="button" class="secondary">Zoom</button>
+        <button id="exIsolate" type="button" class="secondary">Isolate</button>
+        <button id="exReset" type="button" class="tertiary">Reset</button>
       </div>
     </div>
 
@@ -1160,7 +1084,7 @@ body.trimble-view-mode #propsPanel {
 <!-- Bottom menu -->
 <div id="bottomMenu">
 
-  <button class="menu-btn"
+  <button type="button" class="menu-btn"
     data-tool="explorer"
     title="Model Explorer"
     aria-label="Model Explorer">
@@ -1172,7 +1096,7 @@ body.trimble-view-mode #propsPanel {
 
   </button>
 
-  <button class="menu-btn"
+  <button type="button" class="menu-btn"
     data-tool="attributes"
     title="Model Attributes Checker"
     aria-label="Model Attributes Checker">
@@ -1185,7 +1109,7 @@ body.trimble-view-mode #propsPanel {
 
   </button>
 
-  <button class="menu-btn"
+  <button type="button" class="menu-btn"
     data-tool="data"
     title="Model Data Checker"
     aria-label="Model Data Checker">
@@ -1201,7 +1125,7 @@ body.trimble-view-mode #propsPanel {
 
 </div>
 
-<button id="menuToggle" aria-label="Show or hide menu" title="Menu">
+<button id="menuToggle" type="button" aria-label="Show or hide menu" title="Menu">
   <svg viewBox="0 0 24 24">
     <path d="M4 6h16M4 12h16M4 18h16"/>
   </svg>
@@ -2145,8 +2069,15 @@ document.getElementById("exportBtn").addEventListener("click", async () => {
 });
 
 // ============================================================
-// FLOATING PANELS
+// DRAGGABLE & RESIZABLE FLOATING PANELS
 // ============================================================
+
+let panelZCounter = 185;
+
+function bringToFront(panel) {
+  panelZCounter += 1;
+  panel.style.zIndex = String(panelZCounter);
+}
 
 function makeWindow(panel, onClose) {
 
@@ -2156,171 +2087,236 @@ function makeWindow(panel, onClose) {
 
   let saved = null;
 
+  function getMinTop() {
+    const topBarHeight = topMenu ? topMenu.getBoundingClientRect().bottom : 56;
+    return Math.max(0, Math.round(topBarHeight));
+  }
+
   function clamp() {
 
     if (
       panel.classList.contains("maximized") ||
-      panel.style.display === "none"
+      getComputedStyle(panel).display === "none"
     ) return;
 
     const r = panel.getBoundingClientRect();
+    const minTop = getMinTop();
+    const minW = parseInt(getComputedStyle(panel).minWidth, 10) || 240;
+    const minH = panel.classList.contains("minimized")
+      ? 36
+      : (parseInt(getComputedStyle(panel).minHeight, 10) || 120);
 
-    const w = Math.min(r.width, window.innerWidth);
+    const maxW = Math.max(minW, window.innerWidth - 8);
+    const maxH = Math.max(minH, window.innerHeight - minTop - 8);
 
-    panel.style.width = w + "px";
+    const w = Math.min(Math.max(r.width, minW), maxW);
+    const h = panel.classList.contains("minimized")
+      ? r.height
+      : Math.min(Math.max(r.height, minH), maxH);
 
-    panel.style.left =
-      Math.max(0, Math.min(r.left, window.innerWidth - w)) + "px";
+    const left = Math.max(0, Math.min(r.left, window.innerWidth - w));
+    const top = Math.max(minTop, Math.min(r.top, window.innerHeight - 40));
 
-    panel.style.top =
-      Math.max(
-        topMenu.offsetHeight,
-        Math.min(r.top, window.innerHeight - 40)
-      ) + "px";
+    panel.style.width = `${Math.round(w)}px`;
+    if (!panel.classList.contains("minimized")) {
+      panel.style.height = `${Math.round(h)}px`;
+    }
+    panel.style.left = `${Math.round(left)}px`;
+    panel.style.top = `${Math.round(top)}px`;
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
+    panel.classList.add("fpanel-custom-placed");
 
   }
+
+  panel.addEventListener("pointerdown", () => {
+    bringToFront(panel);
+  }, { capture:true });
 
   let drag = null;
 
   header.addEventListener("pointerdown", (e) => {
 
     if (
+      e.button !== 0 ||
       e.target.closest(".win-btn") ||
       panel.classList.contains("maximized")
     ) return;
 
+    bringToFront(panel);
+
     const r = panel.getBoundingClientRect();
 
     drag = {
-      dx:e.clientX - r.left,
-      dy:e.clientY - r.top
+      pointerId: e.pointerId,
+      dx: e.clientX - r.left,
+      dy: e.clientY - r.top,
+      w: r.width,
+      h: r.height
     };
 
+    panel.classList.add("dragging", "fpanel-custom-placed");
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
     header.setPointerCapture(e.pointerId);
+    e.preventDefault();
 
   });
 
   header.addEventListener("pointermove", (e) => {
 
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.pointerId) return;
 
-    const r = panel.getBoundingClientRect();
+    const minTop = getMinTop();
+    const maxLeft = Math.max(0, window.innerWidth - drag.w);
+    const maxTop = Math.max(minTop, window.innerHeight - 40);
 
-    panel.style.left =
-      Math.max(
-        0,
-        Math.min(e.clientX - drag.dx, window.innerWidth - r.width)
-      ) + "px";
+    const nextLeft = Math.max(0, Math.min(e.clientX - drag.dx, maxLeft));
+    const nextTop = Math.max(minTop, Math.min(e.clientY - drag.dy, maxTop));
 
-    panel.style.top =
-      Math.max(
-        topMenu.offsetHeight,
-        Math.min(e.clientY - drag.dy, window.innerHeight - 40)
-      ) + "px";
+    panel.style.left = `${Math.round(nextLeft)}px`;
+    panel.style.top = `${Math.round(nextTop)}px`;
 
   });
 
-  const endDrag = () => { drag = null; };
+  const endDrag = (e) => {
+    if (!drag) return;
+    if (e && drag.pointerId != null && header.hasPointerCapture(drag.pointerId)) {
+      header.releasePointerCapture(drag.pointerId);
+    }
+    drag = null;
+    panel.classList.remove("dragging");
+    clamp();
+  };
 
   header.addEventListener("pointerup", endDrag);
   header.addEventListener("pointercancel", endDrag);
+  header.addEventListener("lostpointercapture", endDrag);
 
   let rs = null;
 
-  handle.addEventListener("pointerdown", (e) => {
+  handle?.addEventListener("pointerdown", (e) => {
+
+    if (
+      e.button !== 0 ||
+      panel.classList.contains("maximized") ||
+      panel.classList.contains("minimized")
+    ) return;
+
+    bringToFront(panel);
 
     const r = panel.getBoundingClientRect();
 
     rs = {
-      x:e.clientX,
-      y:e.clientY,
-      w:r.width,
-      h:r.height,
-      left:r.left,
-      top:r.top
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startW: r.width,
+      startH: r.height,
+      left: r.left,
+      top: r.top
     };
 
+    panel.classList.add("resizing", "fpanel-custom-placed");
+    panel.style.left = `${Math.round(r.left)}px`;
+    panel.style.top = `${Math.round(r.top)}px`;
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
     handle.setPointerCapture(e.pointerId);
-
     e.preventDefault();
+    e.stopPropagation();
 
   });
 
-  handle.addEventListener("pointermove", (e) => {
+  handle?.addEventListener("pointermove", (e) => {
 
+    if (!rs || e.pointerId !== rs.pointerId) return;
+
+    const minW = parseInt(getComputedStyle(panel).minWidth, 10) || 240;
+    const minH = parseInt(getComputedStyle(panel).minHeight, 10) || 120;
+
+    const maxW = Math.max(minW, window.innerWidth - rs.left);
+    const maxH = Math.max(minH, window.innerHeight - rs.top);
+
+    const nextW = Math.max(minW, Math.min(rs.startW + (e.clientX - rs.startX), maxW));
+    const nextH = Math.max(minH, Math.min(rs.startH + (e.clientY - rs.startY), maxH));
+
+    panel.style.width = `${Math.round(nextW)}px`;
+    panel.style.height = `${Math.round(nextH)}px`;
+
+  });
+
+  const endResize = (e) => {
     if (!rs) return;
+    if (e && rs.pointerId != null && handle.hasPointerCapture(rs.pointerId)) {
+      handle.releasePointerCapture(rs.pointerId);
+    }
+    rs = null;
+    panel.classList.remove("resizing");
+    clamp();
+  };
 
-    panel.style.width =
-      Math.max(
-        240,
-        Math.min(
-          rs.w + e.clientX - rs.x,
-          window.innerWidth - rs.left
-        )
-      ) + "px";
+  handle?.addEventListener("pointerup", endResize);
+  handle?.addEventListener("pointercancel", endResize);
+  handle?.addEventListener("lostpointercapture", endResize);
 
-    panel.style.height =
-      Math.max(
-        120,
-        Math.min(
-          rs.h + e.clientY - rs.y,
-          window.innerHeight - rs.top
-        )
-      ) + "px";
-
-  });
-
-  const endResize = () => { rs = null; };
-
-  handle.addEventListener("pointerup", endResize);
-  handle.addEventListener("pointercancel", endResize);
-
-  panel.querySelector(".win-min").addEventListener("click", () => {
+  panel.querySelector(".win-min")?.addEventListener("click", () => {
+    panel.classList.remove("maximized");
     panel.classList.toggle("minimized");
+    clamp();
   });
 
-  panel.querySelector(".win-max").addEventListener("click", () => {
+  panel.querySelector(".win-max")?.addEventListener("click", () => {
+
+    const minTop = getMinTop();
 
     if (panel.classList.contains("maximized")) {
 
       panel.classList.remove("maximized");
 
-      Object.assign(panel.style, saved);
+      if (saved) {
+        panel.style.left = saved.left;
+        panel.style.top = saved.top;
+        panel.style.width = saved.width;
+        panel.style.height = saved.height;
+        panel.style.right = "auto";
+        panel.style.bottom = "auto";
+      }
 
       saved = null;
-
       clamp();
 
     } else {
 
       panel.classList.remove("minimized");
+      panel.classList.add("fpanel-custom-placed");
+      bringToFront(panel);
 
       const r = panel.getBoundingClientRect();
 
       saved = {
-        left:r.left + "px",
-        top:r.top + "px",
-        width:r.width + "px",
-        height:r.height + "px"
+        left: `${Math.round(r.left)}px`,
+        top: `${Math.round(r.top)}px`,
+        width: `${Math.round(r.width)}px`,
+        height: `${Math.round(r.height)}px`
       };
 
       panel.classList.add("maximized");
 
       Object.assign(panel.style, {
-        left:"0px",
-        top:topMenu.offsetHeight + "px",
-        width:window.innerWidth + "px",
-        height:Math.max(
-          0,
-          window.innerHeight - topMenu.offsetHeight
-        ) + "px"
+        left: "0px",
+        top: `${minTop}px`,
+        right: "auto",
+        bottom: "auto",
+        width: `${window.innerWidth}px`,
+        height: `${Math.max(120, window.innerHeight - minTop)}px`
       });
 
     }
 
   });
 
-  panel.querySelector(".win-close").addEventListener("click", () => {
+  panel.querySelector(".win-close")?.addEventListener("click", () => {
 
     panel.style.display = "none";
 
@@ -2332,13 +2328,15 @@ function makeWindow(panel, onClose) {
 
     if (panel.classList.contains("maximized")) {
 
+      const minTop = getMinTop();
+
       Object.assign(panel.style, {
-        top:topMenu.offsetHeight + "px",
-        width:window.innerWidth + "px",
-        height:Math.max(
-          0,
-          window.innerHeight - topMenu.offsetHeight
-        ) + "px"
+        left: "0px",
+        top: `${minTop}px`,
+        right: "auto",
+        bottom: "auto",
+        width: `${window.innerWidth}px`,
+        height: `${Math.max(120, window.innerHeight - minTop)}px`
       });
 
     } else {
@@ -2349,7 +2347,7 @@ function makeWindow(panel, onClose) {
 
   });
 
-  return { clamp };
+  return { clamp, bringToFront: () => bringToFront(panel) };
 
 }
 
@@ -2366,6 +2364,7 @@ openBtn.addEventListener("click", () => {
   openBtn.style.display = "none";
 
   mainWin.clamp();
+  mainWin.bringToFront();
 
 });
 
@@ -2895,7 +2894,7 @@ renderer.domElement.addEventListener("pointerup", async (e) => {
 }, { capture:true });
 
 // ============================================================
-// PROPERTIES PANEL
+// PROPERTIES PANEL (MODELIQ)
 // ============================================================
 
 const propTabs = document.getElementById("propTabs");
@@ -3132,21 +3131,6 @@ async function showProperties(model, localId) {
   if (propsPanel.style.display !== "flex") {
 
     propsPanel.style.display = "flex";
-
-    if (!propsPanel.style.left) {
-
-      const w = Math.min(340, window.innerWidth - 16);
-
-      propsPanel.style.width = w + "px";
-
-      propsPanel.style.left =
-        Math.max(8, (window.innerWidth - w) / 2) + "px";
-
-      propsPanel.style.top =
-        Math.max(8, window.innerHeight - 320 - 60) + "px";
-
-    }
-
     propsWin.clamp();
 
   }
@@ -3154,7 +3138,7 @@ async function showProperties(model, localId) {
 }
 
 // ============================================================
-// MODEL EXPLORER
+// MODEL EXPLORER (MODELIQ)
 // ============================================================
 
 const explorerPanel = document.getElementById("explorerPanel");
@@ -3587,30 +3571,6 @@ function markNode(id) {
 
 }
 
-const nodeById = (id) => {
-
-  let found = null;
-
-  (function walk(n) {
-
-    if (found) return;
-
-    if (n.id === id) {
-      found = n;
-      return;
-    }
-
-    n.children.forEach(walk);
-
-  })({
-    id:0,
-    children:treeData
-  });
-
-  return found;
-
-};
-
 async function onNodeClick(node) {
 
   try {
@@ -3688,7 +3648,31 @@ async function boxOfAll() {
 
 }
 
+async function zoomTrimbleSelection() {
+  const API = trimbleWorkspaceAPI;
+  const sel = trimbleTreeState.selectedObject;
+  if (!API?.viewer) return;
+  try {
+    if (sel && sel.runtimeId != null) {
+      await API.viewer.setCamera({
+        selected: true
+      }).catch(async () => {
+        if (typeof API.viewer.getObjectBoundingBoxes === "function") {
+          await API.viewer.getObjectBoundingBoxes(sel.modelId, [sel.runtimeId]);
+        }
+      });
+    }
+  } catch (err) {
+    console.warn("Trimble zoom skipped:", err);
+  }
+}
+
 document.getElementById("exZoom").addEventListener("click", async () => {
+
+  if (document.body.classList.contains("trimble-view-mode")) {
+    await zoomTrimbleSelection();
+    return;
+  }
 
   try {
 
@@ -3725,6 +3709,25 @@ document.getElementById("exZoom").addEventListener("click", async () => {
 
 document.getElementById("exIsolate").addEventListener("click", async () => {
 
+  if (document.body.classList.contains("trimble-view-mode")) {
+    const API = trimbleWorkspaceAPI;
+    const sel = trimbleTreeState.selectedObject;
+    if (!API?.viewer || !sel) {
+      return setTrimbleStatus("Select an object in the tree first.", true);
+    }
+    try {
+      if (typeof API.viewer.setSelection === "function") {
+        await API.viewer.setSelection({
+          modelObjectIds: [{ modelId: sel.modelId, objectRuntimeIds: [sel.runtimeId] }]
+        }, "set");
+      }
+      setTrimbleStatus(`Focused on ${sel.label}`);
+    } catch (err) {
+      setTrimbleStatus(`Isolate error: ${err.message || err}`, true);
+    }
+    return;
+  }
+
   try {
 
     if (!selected) {
@@ -3752,6 +3755,22 @@ document.getElementById("exIsolate").addEventListener("click", async () => {
 });
 
 document.getElementById("exReset").addEventListener("click", async () => {
+
+  if (document.body.classList.contains("trimble-view-mode")) {
+    const API = trimbleWorkspaceAPI;
+    try {
+      if (typeof API?.viewer?.setSelection === "function") {
+        await API.viewer.setSelection({ modelObjectIds: [] }, "set");
+      }
+      trimbleTreeState.selectedKey = null;
+      trimbleTreeState.selectedObject = null;
+      renderTrimbleTree();
+      setTrimbleStatus("Reset selection.");
+    } catch (err) {
+      setTrimbleStatus(`Reset error: ${err.message || err}`, true);
+    }
+    return;
+  }
 
   try {
 
@@ -3796,20 +3815,19 @@ function toggleExplorer(open) {
 
   explorerPanel.style.display = "flex";
 
-  if (!explorerPanel.style.left) {
+  if (!explorerPanel.classList.contains("fpanel-custom-placed")) {
 
     const w = Math.min(320, window.innerWidth - 16);
 
-    explorerPanel.style.width = w + "px";
-
-    explorerPanel.style.left =
-      Math.max(8, window.innerWidth - w - 10) + "px";
-
-    explorerPanel.style.top = "70px";
+    explorerPanel.style.width = `${w}px`;
+    explorerPanel.style.height = `${Math.min(440, window.innerHeight - 90)}px`;
+    explorerPanel.style.left = "12px";
+    explorerPanel.style.top = "68px";
 
   }
 
   exWin.clamp();
+  exWin.bringToFront();
 
 }
 
@@ -3849,9 +3867,12 @@ bottomMenu.querySelectorAll(".menu-btn").forEach((btn) => {
     }
 
     if (btn.dataset.tool === "attributes" || btn.dataset.tool === "data") {
-      // These two checker panels are reserved in the existing UI. Keep their
-      // buttons responsive without changing or removing the existing tools.
-      setTrimbleStatus(`${btn.title} is available from the ModelIQ workflow.`);
+      propsPanel.style.display = nowActive ? "flex" : "none";
+      if (nowActive) {
+        propsWin.clamp();
+        propsWin.bringToFront();
+      }
+      setTrimbleStatus(`${btn.title} active.`);
     }
 
   });
@@ -3930,10 +3951,6 @@ function setTrimbleStatus(message, isError = false) {
 
 }
 
-// ------------------------------------------------------------
-// VIEWER MODE SWITCHING
-// ------------------------------------------------------------
-
 viewerModeSelect.addEventListener("change", () => {
 
   const mode = viewerModeSelect.value;
@@ -3950,6 +3967,7 @@ viewerModeSelect.addEventListener("change", () => {
 
     document.body.classList.remove("trimble-view-mode", "trimble-menu-open");
     setBottomMenuOpen(false);
+    renderTree();
 
     requestAnimationFrame(() => {
 
@@ -3980,10 +3998,6 @@ viewerModeSelect.addEventListener("change", () => {
   }
 
 });
-
-// ------------------------------------------------------------
-// LOAD TRIMBLE IFRAME
-// ------------------------------------------------------------
 
 function loadTrimbleFrame() {
 
@@ -4037,10 +4051,6 @@ function loadTrimbleFrame() {
   return trimbleFrameLoadPromise;
 
 }
-
-// ------------------------------------------------------------
-// CONNECT WORKSPACE API
-// ------------------------------------------------------------
 
 async function connectToTrimbleWorkspace() {
 
@@ -4120,10 +4130,6 @@ async function connectToTrimbleWorkspace() {
 
 }
 
-// ------------------------------------------------------------
-// INITIALIZE EMBEDDED 3D VIEWER
-// ------------------------------------------------------------
-
 async function initializeTrimbleViewer() {
 
   const token =
@@ -4194,14 +4200,18 @@ async function initializeTrimbleViewer() {
     console.warn("Initial Trimble selection sync skipped", error);
   }
 
-  // The Explorer and Properties panels are available immediately in viewer mode.
   toggleExplorer(true);
+  explorerBtn?.classList.add("active");
+
   propsPanel.style.display = "flex";
-  if (!propsPanel.style.left) {
-    propsPanel.style.width = `${Math.min(360, window.innerWidth - 16)}px`;
-    propsPanel.style.left = `${Math.max(8, window.innerWidth - Math.min(360, window.innerWidth - 16) - 12)}px`;
-    propsPanel.style.top = "72px";
+  if (!propsPanel.classList.contains("fpanel-custom-placed")) {
+    const width = Math.min(360, window.innerWidth - 16);
+    propsPanel.style.width = `${width}px`;
+    propsPanel.style.height = `${Math.min(360, window.innerHeight - 90)}px`;
+    propsPanel.style.left = `${Math.max(8, window.innerWidth - width - 12)}px`;
+    propsPanel.style.top = "68px";
   }
+  propsWin.clamp();
 
   setTrimbleStatus(
     projectId
@@ -4211,25 +4221,17 @@ async function initializeTrimbleViewer() {
 
 }
 
-// ------------------------------------------------------------
+// ============================================================
 // TRIMBLE CONNECT MODEL EXPLORER + SELECTION + PROPERTIES
-// ------------------------------------------------------------
+// ============================================================
 
 const trimbleTreeState = {
   models: [],
-  rows: [],
   selectedKey: null,
   selectedObject: null,
   loading: false,
   refreshTimer: null
 };
-
-const trimbleEscapeHtml = (value) => String(value ?? "")
-  .replaceAll("&", "&amp;")
-  .replaceAll("<", "&lt;")
-  .replaceAll(">", "&gt;")
-  .replaceAll('"', "&quot;")
-  .replaceAll("'", "&#39;");
 
 function trimbleSetPanelMessage(message) {
   treeEl.innerHTML = "";
@@ -4239,10 +4241,6 @@ function trimbleSetPanelMessage(message) {
   treeEl.appendChild(note);
 }
 
-// Workspace API getObjects() returns ModelObjects[]; each ModelObjects
-// contains { modelId, objects: ObjectProperties[] }. Flatten that wrapper
-// before building the Explorer tree. Also accept wrapped variants for
-// compatibility with different Workspace API builds.
 function trimbleNormalizeObjects(result, expectedModelId) {
   let groups = [];
   if (Array.isArray(result)) groups = result;
@@ -4258,7 +4256,6 @@ function trimbleNormalizeObjects(result, expectedModelId) {
   );
   if (matchingGroups.length) return matchingGroups.flatMap(group => group.objects);
 
-  // Some API versions may return a flat ObjectProperties array.
   return groups.filter(item => item && typeof item === "object" &&
     (item.id !== undefined || item.objectRuntimeId !== undefined || item.runtimeId !== undefined));
 }
@@ -4268,9 +4265,55 @@ function trimbleObjectId(object) {
 }
 
 function trimbleObjectLabel(object) {
-  return object?.name || object?.Name || object?.product?.name ||
-    object?.properties?.find?.(p => p.name === "Name")?.value ||
-    `${object?.class || object?.type || "Object"} ${trimbleObjectId(object) ?? ""}`;
+  const propName = Array.isArray(object?.properties)
+    ? object.properties
+        .flatMap(set => Array.isArray(set?.properties) ? set.properties : [])
+        .find(p => /^(name|object\s*name|tag\s*name)$/i.test(String(p?.name || "")))?.value
+    : null;
+
+  return object?.name ||
+    object?.Name ||
+    object?.product?.name ||
+    propName ||
+    `${object?.class || object?.type || "Object"} #${trimbleObjectId(object) ?? ""}`;
+}
+
+async function fetchTrimbleModelObjects(API, modelId) {
+  if (typeof API.viewer.getObjects === "function") {
+    const result = await API.viewer.getObjects({
+      modelObjectIds: [{ modelId, recursive: true }]
+    });
+    const normalized = trimbleNormalizeObjects(result, modelId);
+    if (normalized.length) return normalized;
+  }
+
+  if (typeof API.viewer.getChildren === "function") {
+    const collected = [];
+    const visited = new Set();
+
+    async function walk(entityIds) {
+      const ids = entityIds.filter(id => id != null && !visited.has(String(id)));
+      if (!ids.length) return;
+      ids.forEach(id => visited.add(String(id)));
+
+      const childrenRes = await API.viewer.getChildren(modelId, ids, undefined, false);
+      const kids = trimbleNormalizeObjects(childrenRes, modelId);
+      const nextIds = [];
+      for (const kid of kids) {
+        collected.push(kid);
+        const kidId = trimbleObjectId(kid);
+        if (kidId != null) nextIds.push(kidId);
+      }
+      if (nextIds.length) {
+        await walk(nextIds);
+      }
+    }
+
+    await walk([0]);
+    return collected;
+  }
+
+  return [];
 }
 
 async function refreshTrimbleExplorer() {
@@ -4281,7 +4324,7 @@ async function refreshTrimbleExplorer() {
   }
   if (trimbleTreeState.loading) return;
   trimbleTreeState.loading = true;
-  trimbleSetPanelMessage("Reading models from Trimble Connect...");
+  trimbleSetPanelMessage("Reading models and hierarchy from Trimble Connect...");
   try {
     const modelsResult = await API.viewer.getModels("loaded");
     const models = Array.isArray(modelsResult) ? modelsResult :
@@ -4291,18 +4334,10 @@ async function refreshTrimbleExplorer() {
     for (const model of models) {
       const modelId = model.versionId || model.id;
       if (!modelId) continue;
+
       let objects = [];
       try {
-        // recursive:true is essential: without it the API can return no
-        // entities because only the model root was queried.
-        const result = await API.viewer.getObjects({
-          modelObjectIds: [{ modelId, recursive:true }]
-        });
-        objects = trimbleNormalizeObjects(result, modelId);
-        console.debug("Trimble getObjects result", {
-          modelName:model.name, modelId, response:result,
-          objectCount:objects.length
-        });
+        objects = await fetchTrimbleModelObjects(API, modelId);
       } catch (error) {
         console.warn("Could not read objects for Trimble model", model, error);
       }
@@ -4311,7 +4346,7 @@ async function refreshTrimbleExplorer() {
       for (const object of objects) {
         const runtimeId = trimbleObjectId(object);
         if (runtimeId === undefined || runtimeId === null) continue;
-        const className = object.class || object.type || "Objects";
+        const className = object.class || object.type || object.product?.type || "Objects";
         if (!classes.has(className)) classes.set(className, []);
         classes.get(className).push({
           modelId,
@@ -4322,13 +4357,15 @@ async function refreshTrimbleExplorer() {
         });
       }
 
-      const classNodes = [...classes.entries()].sort((a,b) => a[0].localeCompare(b[0])).map(([className, items]) => ({
-        type: "class",
-        label: className,
-        count: items.length,
-        key: `${modelId}:class:${className}`,
-        children: items.sort((a,b) => a.label.localeCompare(b.label, undefined, {numeric:true}))
-      }));
+      const classNodes = [...classes.entries()]
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([className, items]) => ({
+          type: "class",
+          label: className,
+          count: items.length,
+          key: `${modelId}:class:${className}`,
+          children: items.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+        }));
 
       modelNodes.push({
         type: "model",
@@ -4364,7 +4401,7 @@ function renderTrimbleTree() {
     row.style.paddingLeft = `${8 + level * 14}px`;
     const caret = document.createElement("span");
     caret.className = "caret";
-    caret.textContent = kind === "object" ? "" : "▾";
+    caret.textContent = kind === "object" ? "" : "\u25BE";
     const lbl = document.createElement("span");
     lbl.className = "lbl";
     lbl.textContent = label;
@@ -4391,7 +4428,7 @@ function renderTrimbleTree() {
     const modelChildren = document.createElement("div");
     const modelRow = makeRow(model.label, 0, model.key, model.count, "model", () => {
       modelChildren.hidden = !modelChildren.hidden;
-      modelRow.querySelector(".caret").textContent = modelChildren.hidden ? "▸" : "▾";
+      modelRow.querySelector(".caret").textContent = modelChildren.hidden ? "\u25B8" : "\u25BE";
     });
     modelBlock.append(modelRow, modelChildren);
 
@@ -4401,10 +4438,10 @@ function renderTrimbleTree() {
       if (!groupMatches) continue;
       const groupBlock = document.createElement("div");
       const objectContainer = document.createElement("div");
-      objectContainer.hidden = !!q;
+      objectContainer.hidden = !q;
       const groupRow = makeRow(group.label, 1, group.key, group.count, "class", () => {
         objectContainer.hidden = !objectContainer.hidden;
-        groupRow.querySelector(".caret").textContent = objectContainer.hidden ? "▸" : "▾";
+        groupRow.querySelector(".caret").textContent = objectContainer.hidden ? "\u25B8" : "\u25BE";
       });
       groupBlock.append(groupRow, objectContainer);
 
@@ -4445,8 +4482,10 @@ async function selectTrimbleObject(item) {
 }
 
 function trimbleValueText(value) {
-  if (value === null || value === undefined || value === "") return "—";
+  if (value === null || value === undefined || value === "") return "\u2014";
+  if (typeof value === "boolean") return value ? "True" : "False";
   if (typeof value === "object") {
+    if ("value" in value) return trimbleValueText(value.value);
     try { return JSON.stringify(value); } catch (_) { return String(value); }
   }
   return String(value);
@@ -4464,62 +4503,137 @@ function renderTrimblePropertyRows(rows) {
   }
   if (!rows?.length) {
     const tr = table.insertRow();
-    const td = tr.insertCell(); td.colSpan = 2; td.textContent = "No properties available.";
+    const td = tr.insertCell();
+    td.colSpan = 2;
+    td.textContent = "No properties available.";
   }
   return table;
 }
 
-function showTrimblePropertyTabs(objectProperties) {
-  const propSets = objectProperties?.properties || [];
-  const tabs = [{name:"Attributes", rows:[
-    {name:"Object ID",value:objectProperties?.id},
-    {name:"Class",value:objectProperties?.class},
-    {name:"Product",value:objectProperties?.product?.name || objectProperties?.product}
-  ].filter(r => r.value !== undefined && r.value !== null)}];
-  for (const set of propSets) {
-    tabs.push({name:set.name || "Property Set", rows:(set.properties || []).map(p => ({name:p.name,value:p.value,type:p.type}))});
+function extractTrimbleAttributeRows(obj) {
+  const rows = [];
+  const pushIfPresent = (label, val, type) => {
+    if (val !== undefined && val !== null && val !== "") {
+      rows.push({ name: label, value: val, type });
+    }
+  };
+
+  pushIfPresent("Object ID", obj?.id ?? obj?.objectRuntimeId ?? obj?.runtimeId);
+  pushIfPresent("GUID / GlobalId", obj?.guid || obj?.globalId || obj?.product?.guid);
+  pushIfPresent("Name", obj?.name || obj?.Name || obj?.product?.name);
+  pushIfPresent("Class", obj?.class || obj?.type);
+  pushIfPresent("Product Type", obj?.product?.type);
+  pushIfPresent("Color", obj?.color);
+
+  if (obj?.position && typeof obj.position === "object") {
+    const { x, y, z } = obj.position;
+    if ([x, y, z].every(v => typeof v === "number" && Number.isFinite(v))) {
+      pushIfPresent("Position (X, Y, Z)", `${x.toFixed(3)}, ${y.toFixed(3)}, ${z.toFixed(3)} m`);
+    }
   }
-  propTitle.textContent = objectProperties?.product?.name || objectProperties?.class || `Object ${objectProperties?.id ?? ""}`;
+
+  if (Array.isArray(obj?.attributes)) {
+    for (const attr of obj.attributes) {
+      if (attr && typeof attr === "object" && attr.name) {
+        pushIfPresent(attr.name, attr.value, attr.type);
+      }
+    }
+  }
+
+  return rows;
+}
+
+function extractTrimblePropertySets(obj) {
+  const rawSets = [
+    ...(Array.isArray(obj?.properties) ? obj.properties : []),
+    ...(Array.isArray(obj?.propertySets) ? obj.propertySets : []),
+    ...(Array.isArray(obj?.quantities) ? obj.quantities : [])
+  ];
+
+  const sets = [];
+  for (const set of rawSets) {
+    if (!set || typeof set !== "object") continue;
+    const setName = set.name || set.Name || "Property Set";
+    const entries = Array.isArray(set.properties)
+      ? set.properties
+      : Array.isArray(set.items)
+        ? set.items
+        : Array.isArray(set.quantities)
+          ? set.quantities
+          : [];
+
+    const rows = entries
+      .filter(p => p && typeof p === "object")
+      .map(p => ({
+        name: p.name || p.Name || "(unnamed)",
+        value: p.value !== undefined ? p.value : p.val,
+        type: p.type || p.dataType || p.unit
+      }));
+
+    sets.push({ name: setName, rows });
+  }
+
+  return sets;
+}
+
+function showTrimblePropertyTabs(objectProperties) {
+  const attrRows = extractTrimbleAttributeRows(objectProperties);
+  const propSets = extractTrimblePropertySets(objectProperties);
+
+  const tabs = [
+    { name: "Attributes", rows: attrRows },
+    ...propSets
+  ];
+
+  propTitle.textContent =
+    objectProperties?.name ||
+    objectProperties?.Name ||
+    objectProperties?.product?.name ||
+    objectProperties?.class ||
+    `Object ${objectProperties?.id ?? ""}`;
+
   propTabs.replaceChildren();
+
   const showTab = (index) => {
-    [...propTabs.children].forEach((button,i) => button.classList.toggle("active",i===index));
+    [...propTabs.children].forEach((button, i) => button.classList.toggle("active", i === index));
     propContent.replaceChildren(renderTrimblePropertyRows(tabs[index].rows));
   };
-  tabs.forEach((tab,index) => {
+
+  tabs.forEach((tab, index) => {
     const button = document.createElement("button");
+    button.type = "button";
     button.className = "tab";
     button.textContent = tab.name;
-    button.addEventListener("click",() => showTab(index));
+    button.addEventListener("click", () => showTab(index));
     propTabs.appendChild(button);
   });
+
   showTab(0);
   propsPanel.style.display = "flex";
-  if (!propsPanel.style.left) {
-    const width = Math.min(360,window.innerWidth-16);
-    propsPanel.style.width = `${width}px`;
-    propsPanel.style.left = `${Math.max(8,window.innerWidth-width-12)}px`;
-    propsPanel.style.top = "72px";
-  }
   propsWin.clamp();
 }
 
 async function showTrimbleProperties(modelId, runtimeId) {
   try {
-    const result = await trimbleWorkspaceAPI.viewer.getObjectProperties(modelId,[runtimeId]);
-    const objectProperties = Array.isArray(result) ? result[0] : (result?.objects?.[0] || result?.data?.[0] || result);
+    const result = await trimbleWorkspaceAPI.viewer.getObjectProperties(modelId, [runtimeId]);
+    const objectProperties = Array.isArray(result)
+      ? result[0]
+      : (result?.objects?.[0] || result?.data?.[0] || result);
+
     if (!objectProperties) {
       propTitle.textContent = "Element Properties";
       propTabs.replaceChildren();
-      propContent.textContent = "No property data returned for this object.";
+      propContent.innerHTML = '<div id="propMsg">No property data returned for this object.</div>';
       propsPanel.style.display = "flex";
       return;
     }
+
     showTrimblePropertyTabs(objectProperties);
   } catch (error) {
-    console.error("Trimble property lookup failed",error);
+    console.error("Trimble property lookup failed", error);
     propTitle.textContent = "Element Properties";
     propTabs.replaceChildren();
-    propContent.textContent = `Unable to load properties: ${error.message || error}`;
+    propContent.innerHTML = `<div id="propMsg">Unable to load properties: ${error.message || error}</div>`;
     propsPanel.style.display = "flex";
   }
 }
@@ -4528,19 +4642,18 @@ async function syncTrimbleSelection(selection) {
   if (!trimbleWorkspaceAPI?.viewer) return;
   try {
     let current = selection;
-    // ViewerAPI.getSelection() returns Selection = ModelObjectIds[], while
-    // onSelectionChanged sends an EventArgument whose .data is that array.
     let entries = Array.isArray(current) ? current :
       (Array.isArray(current?.data) ? current.data :
       (current?.modelObjectIds || current?.selection?.modelObjectIds ||
        current?.data?.modelObjectIds || current?.detail?.modelObjectIds || []));
-    // If the callback supplied only an event envelope/name, query live state.
+
     if (!Array.isArray(entries) || !entries.length) {
       current = await trimbleWorkspaceAPI.viewer.getSelection();
       entries = Array.isArray(current) ? current :
         (Array.isArray(current?.data) ? current.data :
          current?.modelObjectIds || current?.selection?.modelObjectIds || []);
     }
+
     const first = entries[0];
     const runtimeId = first?.objectRuntimeIds?.[0];
     if (!first?.modelId || runtimeId === undefined || runtimeId === null) {
@@ -4549,18 +4662,19 @@ async function syncTrimbleSelection(selection) {
       renderTrimbleTree();
       propTitle.textContent = "Element Properties";
       propTabs.replaceChildren();
-      propContent.textContent = "Select an object in the Trimble Connect viewer to inspect its property sets.";
+      propContent.innerHTML = '<div id="propMsg">Select an object in the Trimble Connect viewer to inspect its property sets.</div>';
       return;
     }
+
     const model = trimbleTreeState.models.find(m => m.id === first.modelId);
     const item = model?.children.flatMap(c => c.children).find(o => String(o.runtimeId) === String(runtimeId));
     if (item) trimbleTreeState.selectedKey = item.key;
     else trimbleTreeState.selectedKey = `${first.modelId}:${runtimeId}`;
-    trimbleTreeState.selectedObject = item || {modelId:first.modelId,runtimeId,key:trimbleTreeState.selectedKey};
+    trimbleTreeState.selectedObject = item || { modelId: first.modelId, runtimeId, key: trimbleTreeState.selectedKey };
     renderTrimbleTree();
-    await showTrimbleProperties(first.modelId,runtimeId);
+    await showTrimbleProperties(first.modelId, runtimeId);
   } catch (error) {
-    console.warn("Unable to synchronize Trimble selection",error);
+    console.warn("Unable to synchronize Trimble selection", error);
   }
 }
 
@@ -4569,15 +4683,14 @@ function subscribeTrimbleViewerEvents(API) {
     API.viewer?.onSelectionChanged?.addListener?.(async (eventName, eventData) => {
       await syncTrimbleSelection(eventData?.data || eventData || eventName);
     });
-  } catch (error) { console.warn("Selection event subscription failed",error); }
+  } catch (error) { console.warn("Selection event subscription failed", error); }
   try {
     API.viewer?.onModelStateChanged?.addListener?.(() => {
       clearTimeout(trimbleTreeState.refreshTimer);
-      trimbleTreeState.refreshTimer = setTimeout(refreshTrimbleExplorer,700);
+      trimbleTreeState.refreshTimer = setTimeout(refreshTrimbleExplorer, 700);
     });
-  } catch (error) { console.warn("Model state event subscription failed",error); }
+  } catch (error) { console.warn("Model state event subscription failed", error); }
 }
-
 
 window.addEventListener("resize", () => {
   if (!document.body.classList.contains("trimble-view-mode")) return;
@@ -4586,10 +4699,6 @@ window.addEventListener("resize", () => {
     try { propsWin.clamp(); } catch (_) {}
   });
 });
-
-// ------------------------------------------------------------
-// CONNECT BUTTON
-// ------------------------------------------------------------
 
 connectTrimbleButton.addEventListener("click", async () => {
 
@@ -4631,10 +4740,6 @@ connectTrimbleButton.addEventListener("click", async () => {
   }
 
 });
-
-// ============================================================
-// END EMBEDDED TRIMBLE CONNECT WORKSPACE VIEWER
-// ============================================================
 
 </script>
 </body>
