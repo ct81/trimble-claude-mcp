@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -715,31 +714,138 @@ body.trimble-view-mode #trimbleViewerContainer {
 }
 
 body.trimble-view-mode #topMenu {
-  z-index:220;
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  z-index:240;
 }
 
+/* Desktop: Explorer left, Properties right. Both panels stay inside the
+   usable viewport area between the top bar and the persistent bottom menu. */
 body.trimble-view-mode #explorerPanel,
 body.trimble-view-mode #propsPanel {
+  position:fixed !important;
   display:flex;
-  z-index:180;
-  max-height:calc(100vh - 82px);
+  top:68px !important;
+  bottom:12px !important;
+  height:auto !important;
+  max-height:none !important;
+  min-height:0;
+  z-index:230;
+  box-sizing:border-box;
+}
+
+body.trimble-view-mode #explorerPanel {
+  left:12px !important;
+  right:auto !important;
+  width:min(320px, calc(50vw - 20px)) !important;
+}
+
+body.trimble-view-mode #propsPanel {
+  left:auto !important;
+  right:12px !important;
+  width:min(360px, calc(50vw - 20px)) !important;
 }
 
 body.trimble-view-mode #bottomMenu {
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
   display:flex !important;
-  z-index:210;
-  transform:translateY(0) !important;
-  padding-bottom:14px;
-  background:rgba(37,42,46,.97);
+  z-index:250;
+  transform:translateY(100%);
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  background:rgba(37,42,46,.98);
+  transition:transform .25s ease;
 }
 
+body.trimble-view-mode #bottomMenu.open {
+  transform:translateY(0);
+}
+
+/* The handle stays available in Trimble mode whether the menu is open or closed. */
 body.trimble-view-mode #menuToggle {
-  display:none !important;
+  position:fixed;
+  display:flex !important;
+  left:50%;
+  bottom:12px;
+  z-index:260;
+}
+
+body.trimble-view-mode.trimble-menu-open #menuToggle {
+  bottom:82px;
+}
+
+/* Reclaim the menu space when it is hidden; reserve it when expanded. */
+body.trimble-view-mode.trimble-menu-open #trimbleViewerContainer {
+  bottom:76px !important;
+}
+
+body.trimble-view-mode.trimble-menu-open #explorerPanel,
+body.trimble-view-mode.trimble-menu-open #propsPanel {
+  bottom:94px !important;
 }
 
 body.trimble-view-mode #tree,
 body.trimble-view-mode #propContent {
+  min-height:0;
   overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+
+body.trimble-view-mode #explorerPanel,
+body.trimble-view-mode #propsPanel {
+  padding:0;
+}
+
+@media(max-width:700px) {
+  body.trimble-view-mode #explorerPanel {
+    left:8px !important;
+    right:8px !important;
+    top:64px !important;
+    bottom:auto !important;
+    width:auto !important;
+    height:38dvh !important;
+    max-height:38dvh !important;
+  }
+
+  body.trimble-view-mode #propsPanel {
+    left:8px !important;
+    right:8px !important;
+    top:calc(64px + 38dvh + 8px) !important;
+    bottom:12px !important;
+    width:auto !important;
+    height:auto !important;
+    max-height:none !important;
+  }
+
+  body.trimble-view-mode #bottomMenu {
+    gap:10px;
+    padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  body.trimble-view-mode #bottomMenu .menu-btn {
+    width:46px;
+    height:46px;
+  }
+
+  body.trimble-view-mode.trimble-menu-open #propsPanel {
+    bottom:82px !important;
+  }
+
+  body.trimble-view-mode.trimble-menu-open #menuToggle {
+    bottom:72px;
+  }
+}
+
+@media(max-height:520px) and (min-width:701px) {
+  body.trimble-view-mode #explorerPanel,
+  body.trimble-view-mode #propsPanel {
+    top:62px !important;
+    bottom:76px !important;
+  }
 }
 
 @media(max-width:600px) {
@@ -3712,9 +3818,21 @@ function toggleExplorer(open) {
 // ============================================================
 
 const bottomMenu = document.getElementById("bottomMenu");
+const menuToggle = document.getElementById("menuToggle");
 
-document.getElementById("menuToggle").addEventListener("click", () => {
-  bottomMenu.classList.toggle("open");
+function setBottomMenuOpen(open) {
+  bottomMenu.classList.toggle("open", !!open);
+  document.body.classList.toggle(
+    "trimble-menu-open",
+    document.body.classList.contains("trimble-view-mode") && !!open
+  );
+  menuToggle.setAttribute("aria-expanded", String(!!open));
+  menuToggle.setAttribute("aria-label", open ? "Hide bottom menu" : "Show bottom menu");
+  menuToggle.title = open ? "Hide menu" : "Show menu";
+}
+
+menuToggle.addEventListener("click", () => {
+  setBottomMenuOpen(!bottomMenu.classList.contains("open"));
 });
 
 bottomMenu.querySelectorAll(".menu-btn").forEach((btn) => {
@@ -3823,14 +3941,15 @@ viewerModeSelect.addEventListener("change", () => {
   if (mode === "trimble") {
 
     document.body.classList.add("trimble-view-mode");
-    bottomMenu.classList.add("open");
+    setBottomMenuOpen(true);
     if (trimbleWorkspaceAPI) {
       refreshTrimbleExplorer();
     }
 
   } else {
 
-    document.body.classList.remove("trimble-view-mode");
+    document.body.classList.remove("trimble-view-mode", "trimble-menu-open");
+    setBottomMenuOpen(false);
 
     requestAnimationFrame(() => {
 
@@ -4120,12 +4239,28 @@ function trimbleSetPanelMessage(message) {
   treeEl.appendChild(note);
 }
 
-function trimbleNormalizeObjects(result) {
-  if (Array.isArray(result)) return result;
-  if (Array.isArray(result?.objects)) return result.objects;
-  if (Array.isArray(result?.items)) return result.items;
-  if (Array.isArray(result?.data)) return result.data;
-  return [];
+// Workspace API getObjects() returns ModelObjects[]; each ModelObjects
+// contains { modelId, objects: ObjectProperties[] }. Flatten that wrapper
+// before building the Explorer tree. Also accept wrapped variants for
+// compatibility with different Workspace API builds.
+function trimbleNormalizeObjects(result, expectedModelId) {
+  let groups = [];
+  if (Array.isArray(result)) groups = result;
+  else if (Array.isArray(result?.models)) groups = result.models;
+  else if (Array.isArray(result?.items)) groups = result.items;
+  else if (Array.isArray(result?.data)) groups = result.data;
+  else if (Array.isArray(result?.objects)) return result.objects;
+  else return [];
+
+  const matchingGroups = groups.filter(group =>
+    Array.isArray(group?.objects) &&
+    (!expectedModelId || !group.modelId || String(group.modelId) === String(expectedModelId))
+  );
+  if (matchingGroups.length) return matchingGroups.flatMap(group => group.objects);
+
+  // Some API versions may return a flat ObjectProperties array.
+  return groups.filter(item => item && typeof item === "object" &&
+    (item.id !== undefined || item.objectRuntimeId !== undefined || item.runtimeId !== undefined));
 }
 
 function trimbleObjectId(object) {
@@ -4158,10 +4293,16 @@ async function refreshTrimbleExplorer() {
       if (!modelId) continue;
       let objects = [];
       try {
+        // recursive:true is essential: without it the API can return no
+        // entities because only the model root was queried.
         const result = await API.viewer.getObjects({
-          modelObjectIds: [{ modelId }]
+          modelObjectIds: [{ modelId, recursive:true }]
         });
-        objects = trimbleNormalizeObjects(result);
+        objects = trimbleNormalizeObjects(result, modelId);
+        console.debug("Trimble getObjects result", {
+          modelName:model.name, modelId, response:result,
+          objectCount:objects.length
+        });
       } catch (error) {
         console.warn("Could not read objects for Trimble model", model, error);
       }
@@ -4386,8 +4527,20 @@ async function showTrimbleProperties(modelId, runtimeId) {
 async function syncTrimbleSelection(selection) {
   if (!trimbleWorkspaceAPI?.viewer) return;
   try {
-    const current = selection || await trimbleWorkspaceAPI.viewer.getSelection();
-    const entries = current?.modelObjectIds || current?.selection?.modelObjectIds || current?.data?.modelObjectIds || [];
+    let current = selection;
+    // ViewerAPI.getSelection() returns Selection = ModelObjectIds[], while
+    // onSelectionChanged sends an EventArgument whose .data is that array.
+    let entries = Array.isArray(current) ? current :
+      (Array.isArray(current?.data) ? current.data :
+      (current?.modelObjectIds || current?.selection?.modelObjectIds ||
+       current?.data?.modelObjectIds || current?.detail?.modelObjectIds || []));
+    // If the callback supplied only an event envelope/name, query live state.
+    if (!Array.isArray(entries) || !entries.length) {
+      current = await trimbleWorkspaceAPI.viewer.getSelection();
+      entries = Array.isArray(current) ? current :
+        (Array.isArray(current?.data) ? current.data :
+         current?.modelObjectIds || current?.selection?.modelObjectIds || []);
+    }
     const first = entries[0];
     const runtimeId = first?.objectRuntimeIds?.[0];
     if (!first?.modelId || runtimeId === undefined || runtimeId === null) {
@@ -4413,8 +4566,8 @@ async function syncTrimbleSelection(selection) {
 
 function subscribeTrimbleViewerEvents(API) {
   try {
-    API.viewer?.onSelectionChanged?.addListener?.(async (event) => {
-      await syncTrimbleSelection(event?.data || event);
+    API.viewer?.onSelectionChanged?.addListener?.(async (eventName, eventData) => {
+      await syncTrimbleSelection(eventData?.data || eventData || eventName);
     });
   } catch (error) { console.warn("Selection event subscription failed",error); }
   try {
@@ -4424,6 +4577,15 @@ function subscribeTrimbleViewerEvents(API) {
     });
   } catch (error) { console.warn("Model state event subscription failed",error); }
 }
+
+
+window.addEventListener("resize", () => {
+  if (!document.body.classList.contains("trimble-view-mode")) return;
+  requestAnimationFrame(() => {
+    try { exWin.clamp(); } catch (_) {}
+    try { propsWin.clamp(); } catch (_) {}
+  });
+});
 
 // ------------------------------------------------------------
 // CONNECT BUTTON
@@ -4477,4 +4639,3 @@ connectTrimbleButton.addEventListener("click", async () => {
 </script>
 </body>
 </html>
-

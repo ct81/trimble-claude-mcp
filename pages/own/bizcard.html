@@ -93,6 +93,11 @@ button.rec{background:#ff4d6d;color:#fff}
     <label class="f">X / Twitter<input type="text" id="iX" placeholder="@handle"></label>
     <label class="f">Website<input type="text" id="iWeb" placeholder="yoursite.com"></label>
     <label class="f">Hologram reply language<select id="iLang" class="at" style="min-height:0"><option value="en-US">English</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="it-IT">Italiano</option><option value="pt-BR">Português</option><option value="ru-RU">Русский</option><option value="zh-CN">中文</option><option value="ja-JP">日本語</option><option value="ko-KR">한국어</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option><option value="id-ID">Bahasa Indonesia</option><option value="tr-TR">Türkçe</option><option value="vi-VN">Tiếng Việt</option><option value="th-TH">ไทย</option></select></label>
+    <label class="f">Voice type<select id="iVType" class="at" style="min-height:0"><option value="any">Any</option><option value="female">Female</option><option value="male">Male</option></select></label>
+    <label class="f">Hologram voice<select id="iVoice" class="at" style="min-height:0"><option value="">Auto</option></select></label>
+    <label class="f">Voice pitch (deeper ↔ higher)<input type="range" id="iPitch" min="0.5" max="1.8" step="0.05" value="1"></label>
+    <label class="f">Speaking speed<input type="range" id="iRate" min="0.6" max="1.5" step="0.05" value="1"></label>
+    <div style="grid-column:1/3;display:grid;gap:6px"><button class="sec" id="vtest" type="button">▶ Test voice</button><p class="note">Voices come from your device and browser, so the list differs on each device. Male/female labels are guessed from the voice name. Recorded voices are not affected.</p></div>
     <label class="f" style="grid-column:1/3">About me (visitors can ask the hologram questions; it answers by matching their words to your Q&amp;A and this text, so use plain keywords like price, location, hours)<textarea class="at" id="iAbout" placeholder="Who you are, what you do, prices, location, hours…"></textarea></label>
   </div>
 </div>
@@ -115,6 +120,15 @@ button.rec{background:#ff4d6d;color:#fff}
   <p class="note" id="dbst"></p>
 </div>
 
+<div class="wrap panel">
+  <h2>4 · Greeter: human detection model</h2>
+  <p class="note">The Greeter uses TensorFlow.js COCO-SSD to look for a person through the camera. Leave the URL empty to use the built-in model, or paste the address of another COCO-SSD compatible <b>model.json</b> (the server must allow cross-origin access).</p>
+  <label class="f">Built-in model<select id="iBase" class="at" style="min-height:0"><option value="lite_mobilenet_v2">Lite MobileNet v2 (fast, default)</option><option value="mobilenet_v2">MobileNet v2 (more accurate, slower)</option><option value="mobilenet_v1">MobileNet v1</option></select></label>
+  <label class="f">Custom model URL (optional)<input type="text" id="iModel" placeholder="https://example.com/model/model.json"></label>
+  <label class="f">Pause between talks while a person stays (seconds, minimum 2)<input type="text" id="iGap" placeholder="5"></label>
+  <p class="note">If the Greeter is on when you change the model, it restarts with the new model.</p>
+</div>
+
 <div class="wrap"><button id="go" style="width:100%;padding:14px;font-size:16px">✓ Apply &amp; show hologram</button><p class="note" id="msg" style="margin-top:8px"></p></div>
 
 </div>
@@ -133,6 +147,7 @@ button.rec{background:#ff4d6d;color:#fff}
       <div id="askp"><select id="lang" aria-label="Spoken language"><option value="">Device language</option><option value="en-US">English</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="it-IT">Italiano</option><option value="pt-BR">Português</option><option value="ru-RU">Русский</option><option value="zh-CN">中文</option><option value="ja-JP">日本語</option><option value="ko-KR">한국어</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option><option value="id-ID">Bahasa Indonesia</option><option value="tr-TR">Türkçe</option><option value="vi-VN">Tiếng Việt</option><option value="th-TH">ไทย</option></select><div class="ar"><input type="text" id="askin" placeholder="Type your question…"><button id="mic">🎤</button><button id="send">➤</button></div><div id="askst">Pick the language you will speak, then tap 🎤, or type your question.</div></div></div>
     <div class="chips">
       <button class="y" id="save">Save contact</button>
+      <button id="greet">👋 Greeter</button>
       <button id="ar">📷 AR</button>
       <button id="lock">🔓 Lock</button>
     </div>
@@ -147,7 +162,7 @@ var $=function(i){return document.getElementById(i)};
 var srcs=[],idx=0,on=false,raf=0,last=0,cycT=null,pos={x:0,y:0},scale=1,locked=false,arOn=false,camStream=null;
 var mode=0,kick=0,cv=$('cv'),cx=cv.getContext('2d'),sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
 var SW=140,HW=320;
-var FIELDS=['iName','iTag','iTel','iMail','iIg','iLi','iX','iWeb','iLang','iAbout'];
+var FIELDS=['iName','iTag','iTel','iMail','iIg','iLi','iX','iWeb','iLang','iAbout','iBase','iModel','iGap','iVType','iVoice','iPitch','iRate'];
 
 /* ---- local storage (IndexedDB): details and recorded voices stay in this browser ---- */
 var dbp=new Promise(function(res){
@@ -174,7 +189,7 @@ function kvAll(){
     });
   });
 }
-function saveFields(){var o={};FIELDS.forEach(function(k){o[k]=$(k).value});kvSet('fields',o).catch(function(){})}
+function saveFields(){var o={},vsel=$('iVoice');FIELDS.forEach(function(k){o[k]=$(k).value});if(window.speechSynthesis&&speechSynthesis.getVoices().length&&vsel.selectedIndex>=0)wantVoice=vsel.value;o.iVoice=wantVoice;kvSet('fields',o).catch(function(){})}
 
 /* ---- media upload ---- */
 function addFiles(list){
@@ -321,19 +336,54 @@ $('addq').onclick=function(){if(qas.length<7)addQA('')};
 var ply=new Audio(),holoEl=$('holo');
 function applyT(){holoEl.style.transform='translate(calc(-50% + '+pos.x+'px),'+pos.y+'px) scale('+scale+')'}
 function url(v,base){v=v.trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;if(base&&/^@?[\w.]+$/.test(v))return base+v.replace('@','');return 'https://'+v.replace(/^\/+/,'')}
-function stopTalk(){mode=0;ply.pause();if(window.speechSynthesis)speechSynthesis.cancel();holoEl.classList.remove('talk');$('cap').textContent='';var s=srcs[idx];if(s&&s.video)s.el.muted=true;cycle(5000)}
+/* ---- voice choice: male / female / specific device voice, pitch and speed ---- */
+var wantVoice='';
+function gender(n){
+  n=String(n).toLowerCase();
+  if(/female|woman|samantha|victoria|karen|zira|susan|hazel|linda|moira|tessa|fiona|kate|serena|allison|ava|helena|paulina|monica|amelie|anna|jenny|aria|emma|sara|laura|elena|joana|catherine|sonia|libby|nicole|salli|kimberly|joanna|ivy|kendra|yuna|kyoko|mei-jia|ting-ting|lekha|milena|ioana|carmit|damayanti|luciana|marie/.test(n))return 'female';
+  if(/\bmale\b|\bman\b|david|mark|james|george|daniel|alex\b|fred|tom\b|guy|ryan|richard|paul|oliver|arthur|thomas|jorge|diego|juan|carlos|pablo|yannick|stefan|hans|markus|luca|eric|brian|matthew|joey|justin|kevin|russell|nathan|rishi|aaron|gordon|otoya|ichiro|hemant/.test(n))return 'male';
+  return '';
+}
+function pickVoice(lang){
+  if(!window.speechSynthesis)return null;
+  var vs=speechSynthesis.getVoices(),p2=String(lang||'en').toLowerCase().slice(0,2),t=$('iVType').value,i;
+  if(wantVoice)for(i=0;i<vs.length;i++)if(vs[i].name===wantVoice&&vs[i].lang.toLowerCase().indexOf(p2)===0)return vs[i];
+  var c=vs.filter(function(v){return v.lang.toLowerCase().indexOf(p2)===0});
+  if(t!=='any'){var g=c.filter(function(v){return gender(v.name)===t});if(g.length)return g[0]}
+  return c[0]||null;
+}
+function fillVoices(){
+  if(!window.speechSynthesis)return;
+  var sel=$('iVoice'),p2=String($('iLang').value||'en').slice(0,2).toLowerCase(),t=$('iVType').value,o;
+  sel.innerHTML='';
+  o=document.createElement('option');o.value='';o.textContent='Auto';sel.appendChild(o);
+  speechSynthesis.getVoices().forEach(function(v){
+    if(v.lang.toLowerCase().indexOf(p2)!==0)return;
+    var g=gender(v.name);if(t!=='any'&&g!==t)return;
+    o=document.createElement('option');o.value=v.name;o.textContent=v.name+(g?' · '+g:'');sel.appendChild(o);
+  });
+  sel.value=wantVoice;if(sel.selectedIndex<0)sel.value='';
+}
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=fillVoices;
+$('iLang').addEventListener('change',fillVoices);$('iVType').addEventListener('change',fillVoices);
+$('vtest').onclick=function(){
+  var vs=$('iVoice');if(speechSynthesis.getVoices().length&&vs.selectedIndex>=0)wantVoice=vs.value;
+  say(qas[0].text||'Hello, this is my hologram voice.',$('iLang').value||'en-US');
+};
+fillVoices();
+var after=null,tok=0;
+function stopTalk(nat){var f=after;after=null;if(nat&&f)setTimeout(f,700);gend=Date.now();mode=0;ply.pause();if(window.speechSynthesis)speechSynthesis.cancel();holoEl.classList.remove('talk');$('cap').textContent='';var s=srcs[idx];if(s&&s.video)s.el.muted=true;cycle(5000)}
 function say(text,lang){
   stopTalk();
-  if(!window.speechSynthesis){$('cap').textContent=text;return}
+  if(!window.speechSynthesis){$('cap').textContent=text;setTimeout(function(){stopTalk(true)},3000);return}
   var u=new SpeechSynthesisUtterance(text);u.lang=lang;
-  var vs=speechSynthesis.getVoices(),p2=String(lang).toLowerCase().slice(0,2);
-  for(var i=0;i<vs.length;i++){if(vs[i].lang.toLowerCase().indexOf(p2)===0){u.voice=vs[i];break}}
-  u.onboundary=function(){kick=1};u.onend=stopTalk;
+  var pv=pickVoice(lang);if(pv)u.voice=pv;u.pitch=+$('iPitch').value||1;u.rate=+$('iRate').value||1;
+  var my=++tok;u.onboundary=function(){kick=1};u.onend=function(){if(my===tok)stopTalk(true)};
   mode=2;holoEl.classList.add('talk');cycle(2500);$('cap').textContent=text;speechSynthesis.speak(u);
 }
 function talk(o){
   stopTalk();
-  if(o.url){ply.src=o.url;ply.onended=stopTalk;ply.play();mode=1;$('cap').textContent=o.inp.value}
+  if(o.url){ply.src=o.url;ply.onended=function(){stopTalk(true)};ply.play();mode=1;$('cap').textContent=o.inp.value}
   else if(o.text&&window.speechSynthesis){say(o.text,($('iLang').value||'en'));return}
   else{var s=srcs[idx];if(s&&s.video){s.el.muted=false;s.el.currentTime=0;s.el.play().catch(function(){});$('cap').textContent='🔊 '+(o.inp.value||'')}}
   holoEl.classList.add('talk');cycle(2500);
@@ -374,7 +424,7 @@ holoEl.addEventListener('pointermove',function(e){if(!drag)return;pos.x=e.client
 
 /* ---- AR: camera behind, tap a surface to place ---- */
 function setAR(v){
-  arOn=v;$('stage').classList.toggle('ar',v);$('ar').classList.toggle('on',v);
+  arOn=v;if(v)stopGV();else if(greetOn)setTimeout(function(){ensureGV().catch(function(){})},300);$('stage').classList.toggle('ar',v);$('ar').classList.toggle('on',v);
   if(!v&&camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null;$('cam').srcObject=null}
 }
 $('ar').onclick=async function(){
@@ -492,6 +542,82 @@ function ask(q){
   $('askp').classList.remove('open');
 }
 
+/* ---- greeter: the camera looks for a person (AI human detection); when one appears it greets and says a random answer ---- */
+var greetOn=false,gv=document.createElement('video'),gstream=null,gpend=false,gtimer=null,gmodel=null,gload=null,gbusy=false,ghits=0,gabsent=0,gseen=false,gend=0,glastQ=null;
+gv.muted=true;gv.playsInline=true;gv.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';document.body.appendChild(gv);
+function loadJS(u){return new Promise(function(res,rej){var e=document.createElement('script');e.src=u;e.onload=res;e.onerror=function(){rej(new Error('load'))};document.head.appendChild(e)})}
+var gscr=null,gkey='';
+function libs(){
+  return gscr||(gscr=loadJS('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js')
+    .then(function(){return loadJS('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js')})
+    .catch(function(e){gscr=null;throw e}));
+}
+function loadModel(){
+  var u=$('iModel').value.trim(),b=$('iBase').value||'lite_mobilenet_v2',key=u+'|'+b;
+  if(gkey===key&&gload)return gload;
+  gkey=key;gmodel=null;
+  var opt=u?{modelUrl:u}:{base:b};
+  gload=libs().then(function(){return cocoSsd.load(opt)}).then(function(m){if(gkey===key)gmodel=m;return m},function(e){if(gkey===key){gload=null;gkey=''}throw e});
+  return gload;
+}
+function reloadModel(){gmodel=null;gload=null;gkey='';if(greetOn){setGreet(false);$('greet').onclick()}}
+function stopGV(){if(gstream){gstream.getTracks().forEach(function(t){t.stop()});gstream=null}gv.srcObject=null}
+function ensureGV(){
+  if(!greetOn||arOn||gstream||gpend)return Promise.resolve();
+  gpend=true;
+  return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false}).then(function(st){
+    gpend=false;
+    if(!greetOn||arOn){st.getTracks().forEach(function(t){t.stop()});return}
+    gstream=st;gv.srcObject=st;return gv.play();
+  },function(e){gpend=false;throw e});
+}
+function setGreet(v,msg){
+  greetOn=v;clearInterval(gtimer);var b=$('greet');
+  b.classList.toggle('on',v);b.textContent=v?'👋 Greeter on':'👋 Greeter';
+  if(!v){if(!arOn)stopGV();gseen=false}
+  if(msg){$('cap').textContent=msg;setTimeout(function(){if($('cap').textContent===msg)$('cap').textContent=''},4000)}
+}
+function randomQA(){
+  var c=qas.filter(function(o,k){return k>0&&(o.url||o.text)});
+  if(c.length>1&&glastQ)c=c.filter(function(o){return o!==glastQ});
+  var r=c.length?c[Math.random()*c.length|0]:null;if(r)glastQ=r;return r;
+}
+function greet(){
+  var g=qas[0],r=randomQA();
+  if(g&&(g.url||g.text)){talk(g);if(r)after=function(){talk(r)}}
+  else if(r)talk(r);
+}
+function gtick(){
+  var v=(arOn&&$('cam').videoWidth)?$('cam'):gv;
+  if(!arOn)ensureGV().catch(function(){setGreet(false,'Camera blocked. Allow it (the page must be served over https or localhost).')});
+  if(!gmodel||gbusy||!v.videoWidth||v.readyState<2)return;
+  gbusy=true;
+  gmodel.detect(v,5,.5).then(function(r){
+    var area=v.videoWidth*v.videoHeight,now=Date.now(),
+        p=r.some(function(o){return o.class==='person'&&o.score>=.55&&o.bbox[2]*o.bbox[3]>area*.02});
+    if(p){ghits++;gabsent=0}else{ghits=0;gabsent++}
+    if(gabsent*500>=4000)gseen=false;
+    /* a person is there: greet on arrival, then keep talking (random answers) for as long as they stay */
+    if(ghits>=2&&on&&mode===0&&!after){
+      if(!gseen){gseen=true;greet()}
+      else if(now-gend>=Math.max(2,+$('iGap').value||5)*1000){var r=randomQA();if(r)talk(r)}
+    }
+  }).catch(function(){}).then(function(){gbusy=false});
+}
+$('iModel').addEventListener('change',reloadModel);$('iBase').addEventListener('change',reloadModel);
+$('greet').onclick=function(){
+  if(greetOn){setGreet(false,'Greeter off');return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('cap').textContent='Camera is not available (the page must be served over https or localhost).';return}
+  ghits=0;gabsent=0;gseen=false;
+  setGreet(true,gmodel?'':'Loading human detector…');
+  ensureGV().catch(function(){setGreet(false,'Camera blocked. Allow it (the page must be served over https or localhost).')});
+  loadModel().then(function(){
+    if(!greetOn)return;
+    clearInterval(gtimer);gtimer=setInterval(gtick,500);
+    $('cap').textContent='Greeter on: watching for people';setTimeout(function(){if($('cap').textContent==='Greeter on: watching for people')$('cap').textContent=''},3500);
+  },function(){setGreet(false,'Could not load the human detector. Check the model URL and your internet connection.')});
+};
+
 /* ---- load details and voices saved in this browser ---- */
 function loadVoices(){
   var st=$('dbst');st.textContent='Saved data: checking…';
@@ -500,6 +626,7 @@ function loadVoices(){
     var c=0;
     if(all.fields)FIELDS.forEach(function(k){if(typeof all.fields[k]==='string')$(k).value=all.fields[k]});
     if($('iLang').selectedIndex<0)$('iLang').value='en-US';
+    wantVoice=(all.fields&&all.fields.iVoice)||'';fillVoices();
     Object.keys(all).forEach(function(key){
       var m=/^q(\d)$/.exec(key);if(!m)return;
       var n=+m[1],v=all[key];if(!v||n>6)return;
