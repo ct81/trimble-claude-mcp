@@ -24,6 +24,7 @@ button.rec{background:#ff4d6d;color:#fff}
 .bar{display:flex;gap:8px;flex-wrap:wrap}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap;background:#0b1a28;border-radius:8px;padding:6px;min-height:20px}
 .thumbs canvas{height:60px;width:auto;min-width:30px;border-radius:6px;display:block;background:repeating-conic-gradient(#8aa 0 25%,#567 0 50%) 50%/12px 12px}.thumbs .th{position:relative}.thumbs .th button.del{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border-radius:50%;background:#ff4d6d;color:#fff;font-size:15px;line-height:1}
+.thumbs .th input.cb{position:absolute;left:3px;top:3px;width:20px;height:20px;margin:0;accent-color:#38e1ff;cursor:pointer}
 .note{font-size:12px;opacity:.7;margin:0}
 .qa{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
 .qa small{grid-column:1/3;opacity:.65;font-size:11px;margin-top:-4px}
@@ -109,6 +110,11 @@ button.rec{background:#ff4d6d;color:#fff}
   <input type="file" id="media" accept="video/*,image/*" multiple>
   <label class="f">Background removal strength <input type="range" id="tol" min="20" max="140" value="60"></label>
   <div class="thumbs" id="thumbs"></div>
+  <p class="note">Tick the box on a photo or video to include it in the show. Untick to skip it.</p>
+  <div class="row">
+    <label class="f">Play order<select id="iOrder" class="at" style="min-height:0"><option value="sequence">Sequence (one after another)</option><option value="random">Random</option></select></label>
+    <label class="f">Change photo / video every (seconds)<input type="text" id="iSecs" placeholder="5"></label>
+  </div>
   <p class="note">If your clip already has your lip-synced voice, leave the greeting below empty: “Tap to hear me” will unmute the clip.</p>
 </div>
 
@@ -162,7 +168,7 @@ var $=function(i){return document.getElementById(i)};
 var srcs=[],idx=0,on=false,raf=0,last=0,cycT=null,pos={x:0,y:0},scale=1,locked=false,arOn=false,camStream=null;
 var mode=0,kick=0,cv=$('cv'),cx=cv.getContext('2d'),sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
 var SW=140,HW=320;
-var FIELDS=['iName','iTag','iTel','iMail','iIg','iLi','iX','iWeb','iLang','iAbout','iBase','iModel','iGap','iVType','iVoice','iPitch','iRate'];
+var FIELDS=['iName','iTag','iTel','iMail','iIg','iLi','iX','iWeb','iLang','iAbout','iBase','iModel','iGap','iVType','iVoice','iPitch','iRate','iSecs','iOrder'];
 
 /* ---- local storage (IndexedDB): details and recorded voices stay in this browser ---- */
 var dbp=new Promise(function(res){
@@ -199,10 +205,16 @@ function addFiles(list){
       el=document.createElement('video');el.muted=true;el.loop=true;el.playsInline=true;el.preload='auto';el.src=u;
     }else{el=new Image();el.src=u;}
     th=document.createElement('canvas');var item={el:el,video:isV,url:u,th:th},w=document.createElement('div'),x=document.createElement('button');
-    w.className='th';x.className='del';x.textContent='×';x.setAttribute('aria-label','Delete');
-    x.onclick=function(){var k=srcs.indexOf(item);if(k<0)return;if(isV)el.pause();srcs.splice(k,1);if(k<idx)idx--;idx=Math.max(0,Math.min(idx,srcs.length-1));URL.revokeObjectURL(u);w.remove();if(on)startMedia()};
+    w.className='th';x.className='del';
+    var cb=document.createElement('input');cb.type='checkbox';cb.className='cb';cb.checked=true;cb.title='Include in the show';item.cb=cb;item.on=true;
+    cb.onchange=function(){
+      item.on=cb.checked;
+      if(!srcs.some(function(s){return s.on!==false})){item.on=true;cb.checked=true;$('msg').textContent='Keep at least one photo or video ticked.';return}
+      if(on&&!item.on&&srcs[idx]===item)next();
+    };x.textContent='×';x.setAttribute('aria-label','Delete');
+    x.onclick=function(){var k=srcs.indexOf(item);if(k<0)return;if(isV)el.pause();srcs.splice(k,1);if(k<idx)idx--;idx=Math.max(0,Math.min(idx,srcs.length-1));URL.revokeObjectURL(u);w.remove();if(srcs.length&&!srcs.some(function(s){return s.on!==false})){srcs[0].on=true;srcs[0].cb.checked=true}if(on)startMedia()};
     if(isV){el.addEventListener('loadedmetadata',function(){el.currentTime=.1},{once:true});el.addEventListener('seeked',function(){paintThumb(item)},{once:true})}else el.onload=function(){paintThumb(item)};
-    w.appendChild(th);w.appendChild(x);srcs.push(item);$('thumbs').appendChild(w);
+    w.appendChild(th);w.appendChild(cb);w.appendChild(x);srcs.push(item);$('thumbs').appendChild(w);
   });
 }
 $('media').addEventListener('change',function(){addFiles(this.files);this.value=''});
@@ -290,12 +302,17 @@ function draw(t){
 }
 function startMedia(){srcs.forEach(function(s,k){if(s.video){if(k===idx){s.el.currentTime=0;s.el.play().catch(function(){})}else s.el.pause()}})}
 function next(){
-  if(srcs.length<2)return;
-  var o=srcs[idx];if(o.video){o.el.pause();o.el.muted=true}
-  idx=(idx+1)%srcs.length;var n=srcs[idx];if(n.video){n.el.currentTime=0;n.el.play().catch(function(){})}
+  var c=[];srcs.forEach(function(s,k){if(s.on!==false)c.push(k)});
+  if(!c.length||(c.length===1&&c[0]===idx))return;
+  var o=srcs[idx],n;if(o&&o.video){o.el.pause();o.el.muted=true}
+  if($('iOrder').value==='random'){do{n=c[Math.random()*c.length|0]}while(n===idx)}
+  else{var q=c.indexOf(idx);n=c[(q<0?0:q+1)%c.length]}
+  idx=n;var nx=srcs[idx];if(nx.video){nx.el.currentTime=0;nx.el.play().catch(function(){})}
   cv.classList.remove('g');void cv.offsetWidth;cv.classList.add('g');
 }
-function cycle(ms){clearInterval(cycT);cycT=setInterval(next,ms)}
+function secs(){var v=parseFloat($('iSecs').value);return Math.max(1,isFinite(v)&&v>0?v:5)*1000}
+var cycMs=0;
+function cycle(){var m=secs();if(cycT&&cycMs===m)return;clearInterval(cycT);cycMs=m;cycT=setInterval(next,m)}
 
 /* ---- Q&A recorder ---- */
 var qas=[];
@@ -372,21 +389,21 @@ $('vtest').onclick=function(){
 };
 fillVoices();
 var after=null,tok=0;
-function stopTalk(nat){var f=after;after=null;if(nat&&f)setTimeout(f,700);gend=Date.now();mode=0;ply.pause();if(window.speechSynthesis)speechSynthesis.cancel();holoEl.classList.remove('talk');$('cap').textContent='';var s=srcs[idx];if(s&&s.video)s.el.muted=true;cycle(5000)}
+function stopTalk(nat){var f=after;after=null;if(nat&&f)setTimeout(f,700);gend=Date.now();mode=0;ply.pause();if(window.speechSynthesis)speechSynthesis.cancel();holoEl.classList.remove('talk');$('cap').textContent='';var s=srcs[idx];if(s&&s.video)s.el.muted=true;cycle()}
 function say(text,lang){
   stopTalk();
   if(!window.speechSynthesis){$('cap').textContent=text;setTimeout(function(){stopTalk(true)},3000);return}
   var u=new SpeechSynthesisUtterance(text);u.lang=lang;
   var pv=pickVoice(lang);if(pv)u.voice=pv;u.pitch=+$('iPitch').value||1;u.rate=+$('iRate').value||1;
   var my=++tok;u.onboundary=function(){kick=1};u.onend=function(){if(my===tok)stopTalk(true)};
-  mode=2;holoEl.classList.add('talk');cycle(2500);$('cap').textContent=text;speechSynthesis.speak(u);
+  mode=2;holoEl.classList.add('talk');cycle();$('cap').textContent=text;speechSynthesis.speak(u);
 }
 function talk(o){
   stopTalk();
   if(o.url){ply.src=o.url;ply.onended=function(){stopTalk(true)};ply.play();mode=1;$('cap').textContent=o.inp.value}
   else if(o.text&&window.speechSynthesis){say(o.text,($('iLang').value||'en'));return}
   else{var s=srcs[idx];if(s&&s.video){s.el.muted=false;s.el.currentTime=0;s.el.play().catch(function(){});$('cap').textContent='🔊 '+(o.inp.value||'')}}
-  holoEl.classList.add('talk');cycle(2500);
+  holoEl.classList.add('talk');cycle();
 }
 function buildDock(){
   var q=$('qchips');q.innerHTML='';
@@ -408,7 +425,7 @@ $('go').onclick=function(){
   saveFields();
   $('sName').textContent=$('iName').value.trim()||'Your Name';
   $('sTag').textContent=$('iTag').value.trim()||'Hologram card';
-  buildDock();pos={x:0,y:0};scale=+$('size').value/100;applyT();idx=0;startMedia();cycle(5000);
+  buildDock();pos={x:0,y:0};scale=+$('size').value/100;applyT();idx=Math.max(0,srcs.findIndex(function(s){return s.on!==false}));startMedia();cycle();
   $('settings').classList.remove('on');$('gear').textContent='⚙️ Settings';$('stage').classList.add('on');on=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);
   if(qas[0].url)talk(qas[0]);
 };
@@ -468,6 +485,7 @@ Object.keys(D).forEach(function(k){$(k).value=D[k]});
 setT(qas[0],"Hi, I'm Chester Tan. Welcome to my hologram business card.");
 qas[1].inp.value='What do you do?';setT(qas[1],'I help teams use AI to save time and grow their business.');addQA('Where are you based?');setT(qas[2],'I am based in Singapore and work with clients around the world.');
 FIELDS.forEach(function(k){$(k).addEventListener('change',saveFields)});
+$('iSecs').addEventListener('change',function(){if(on)cycle()});
 function pose(kind){return new Promise(function(res){
   var c=document.createElement('canvas');c.width=300;c.height=520;var g=c.getContext('2d');
   g.fillStyle='#e6e9ee';g.fillRect(0,0,300,520);g.lineCap='round';g.lineJoin='round';
