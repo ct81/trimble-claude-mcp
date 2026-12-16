@@ -103,10 +103,6 @@ button.rec{background:#ff4d6d;color:#fff}
   <div class="bar"><label class="btn" for="media">+ Add videos / photos</label><button class="sec" id="clear">Clear</button></div>
   <input type="file" id="media" accept="video/*,image/*" multiple>
   <label class="f">Background removal strength <input type="range" id="tol" min="20" max="140" value="60"></label>
-  <label class="f">Lip-sync mouth height <input type="range" id="mY" min="40" max="140" value="74"></label>
-  <label class="f">Lip-sync mouth left/right <input type="range" id="mX" min="-50" max="50" value="0"></label>
-  <label class="f">Lip-sync mouth size <input type="range" id="mS" min="50" max="220" value="100"></label>
-  <p class="note">Lip-sync moves a mouth on photos while the hologram talks. Use the three sliders to line it up with your mouth. Videos are not changed: use clips that are already lip-synced.</p>
   <div class="thumbs" id="thumbs"></div>
   <p class="note">If your clip already has your lip-synced voice, leave the greeting below empty: “Tap to hear me” will unmute the clip.</p>
 </div>
@@ -149,7 +145,7 @@ button.rec{background:#ff4d6d;color:#fff}
 (function(){
 var $=function(i){return document.getElementById(i)};
 var srcs=[],idx=0,on=false,raf=0,last=0,cycT=null,pos={x:0,y:0},scale=1,locked=false,arOn=false,camStream=null;
-var mode=0,kick=0,amp=0,cv=$('cv'),cx=cv.getContext('2d'),sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
+var mode=0,kick=0,cv=$('cv'),cx=cv.getContext('2d'),sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
 var SW=140,HW=320;
 var FIELDS=['iName','iTag','iTel','iMail','iIg','iLi','iX','iWeb','iLang','iAbout'];
 
@@ -227,21 +223,6 @@ function paintThumb(it){
 }
 $('tol').addEventListener('input',function(){srcs.forEach(paintThumb)});
 
-/* ---- lip-sync helpers ---- */
-function geo(M,W,H){
-  var top=-1,bot=0,y,x,cnt;
-  for(y=0;y<H;y+=2){cnt=0;for(x=0;x<W;x+=2)if(M[y*W+x]>.5)cnt++;if(cnt*2>=W*.11&&top<0)top=y;if(cnt>0)bot=y}
-  if(top<0)return null;
-  var hh=(bot-top)/7.2,yy=Math.min(H-1,(top+hh*.5)|0),xmin=W,xmax=0;
-  for(x=0;x<W;x++)if(M[yy*W+x]>.5){if(x<xmin)xmin=x;if(x>xmax)xmax=x}
-  if(xmax<=xmin)return null;
-  return {k:W+'x'+H,top:top,hh:hh,cx:(xmin+xmax)/2,hw:xmax-xmin};
-}
-function curAmp(t){
-  if(mode===1&&!ply.paused)return .25+.75*Math.abs(Math.sin(t/85)*Math.sin(t/210+1));
-  if(mode===2){kick*=.9;return Math.min(1,.15+.55*Math.abs(Math.sin(t/80)*Math.sin(t/210+1))+kick*.4)}
-  return 0;
-}
 /* ---- realistic hologram renderer (hi-res face and body) ---- */
 var oc=document.createElement('canvas'),ox=oc.getContext('2d'),hc=document.createElement('canvas'),hx=hc.getContext('2d',{willReadFrequently:true}),gl=0,Lb=null,Mb=null;
 function draw(t){
@@ -288,17 +269,6 @@ function draw(t){
     cx.drawImage(oc,0,g1,HW,hh,dx,g1,HW,hh);
     cx.drawImage(oc,0,g1+hh,HW,HH-g1-hh,0,g1+hh,HW,HH-g1-hh);
   }else cx.drawImage(oc,0,0);
-  if(!s.video){
-    amp+=(curAmp(t)-amp)*.55;
-    if(amp>.04){
-      var G=(s.geo&&s.geo.k===HW+'x'+HH)?s.geo:(s.geo=geo(M,HW,HH));
-      if(G){
-        var mx=G.cx+(+$('mX').value/100)*G.hw,my=G.top+G.hh*(+$('mY').value/100),sz=+$('mS').value/100,rx=G.hw*.1*sz,ry=Math.max(1,amp*G.hh*.11*sz);
-        cx.fillStyle='rgba(0,18,28,.9)';cx.beginPath();cx.ellipse(mx,my,rx,ry,0,0,7);cx.fill();
-        cx.strokeStyle='rgba(130,245,255,.9)';cx.lineWidth=1.2;cx.stroke();
-      }
-    }
-  }else amp=0;
   cx.globalCompositeOperation='lighter';
   for(i=0;i<60;i++){var rx=Math.random()*HW|0,ry=Math.random()*HH|0;if(M[ry*HW+rx]>.7){cx.fillStyle='rgba(190,250,255,'+(.4+Math.random()*.5)+')';cx.fillRect(rx,ry,2,2)}}
   cx.globalCompositeOperation='source-over';
@@ -328,7 +298,7 @@ function addQA(label,fixed){
   var inp=document.createElement('input');inp.type='text';inp.value=label;inp.placeholder='Question, e.g. What do you do?';if(fixed)inp.readOnly=true;
   var b=document.createElement('button');b.className='rec';b.textContent='● Record';
   var a=document.createElement('audio');a.controls=true;a.hidden=true;a.style.gridColumn='1/3';
-  row.appendChild(inp);row.appendChild(b);row.appendChild(a);var ta=document.createElement('textarea');ta.className='at';ta.placeholder='Answer text (used for spoken answers, lip-sync and typed questions)';row.appendChild(ta);var sm=document.createElement('small');row.appendChild(sm);$('qas').appendChild(row);
+  row.appendChild(inp);row.appendChild(b);row.appendChild(a);var ta=document.createElement('textarea');ta.className='at';ta.placeholder='Answer text (used for spoken answers and typed questions)';row.appendChild(ta);var sm=document.createElement('small');row.appendChild(sm);$('qas').appendChild(row);
   var mr=null,ch=[];
   b.onclick=async function(){
     if(mr&&mr.state==='recording'){mr.stop();return}
@@ -478,30 +448,39 @@ $('mic').onclick=function(){
 };
 $('send').onclick=function(){var t=$('askin').value.trim();if(t)ask(t)};
 $('askin').addEventListener('keydown',function(e){if(e.key==='Enter')$('send').onclick()});
-var STOP=['the','and','are','you','your','what','who','how','where','when','why','does','can','for','with','that','this','have','about','tell','me','please'];
-function toks(s){
+var STOP=['the','and','are','you','your','what','who','how','where','when','why','does','did','can','for','with','that','this','have','about','tell','please','was','will','would','could','any','there','from','our','his','her','they','them','its','not','but','all','get','got'];
+function stem(w){return w.length>4?w.replace(/(ing|ed|es|s)$/,''):w}
+function toks(s,all){
   s=String(s||'').toLowerCase();
-  var w=s.split(/[^\p{L}\p{N}]+/u).filter(function(x){return x.length>2&&STOP.indexOf(x)<0});
+  var w=s.split(/[^\p{L}\p{N}]+/u).filter(function(x){return x.length>2&&(all||STOP.indexOf(x)<0)}).map(stem);
   var c=s.replace(/[^\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g,'');
   for(var i=0;i<c.length-1;i++)w.push(c.slice(i,i+2));
   return w;
 }
-function score(qt,txt){var t=toks(txt),n=0;qt.forEach(function(x){if(t.indexOf(x)>=0)n++});return n}
+/* two words match if equal, or one starts with the other (price/prices, base/based) */
+function same(a,b){return a===b||(a.length>=3&&b.length>=3&&(a.indexOf(b)===0||b.indexOf(a)===0))}
+function score(qt,tt){var n=0;qt.forEach(function(x){if(tt.some(function(y){return same(x,y)}))n++});return n}
+function norm(s){return String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
 function ask(q){
-  var st=$('askst'),qt=toks(q),own=$('iLang').value||'en',best=-1,bs=0;
+  var st=$('askst'),own=$('iLang').value||'en',best=-1,bs=0,nq=norm(q),pass,qt;
   st.textContent='Heard: '+q;
-  qas.forEach(function(o,k){
-    if(k===0)return;
-    var s=score(qt,o.inp.value)*2+score(qt,o.ta.value);
-    if(s>bs){bs=s;best=k}
-  });
-  if(best>=0&&bs>=2){
+  qas.forEach(function(o,k){if(k>0&&norm(o.inp.value)===nq){best=k;bs=99}});
+  for(pass=0;pass<2&&bs<1;pass++){
+    qt=toks(q,pass===1);
+    qas.forEach(function(o,k){
+      if(k===0)return;
+      var s=score(qt,toks(o.inp.value,pass===1))*3+score(qt,toks(o.ta.value,pass===1));
+      if(s>bs){bs=s;best=k}
+    });
+  }
+  if(best>=0){
     var o=qas[best];
     if(o.url)talk(o);else say(o.ta.value,own);
     $('askp').classList.remove('open');return;
   }
+  qt=toks(q);
   var sents=$('iAbout').value.split(/[.!?。]\s*/).filter(Boolean),bt='',bss=0;
-  sents.forEach(function(s){var n=score(qt,s);if(n>bss){bss=n;bt=s}});
+  sents.forEach(function(x){var n=score(qt,toks(x));if(n>bss){bss=n;bt=x}});
   if(bt)say(bt+'.',own);
   else say("I don't have that information. Please use the contact buttons.",own);
   $('askp').classList.remove('open');
