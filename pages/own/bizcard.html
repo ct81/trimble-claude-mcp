@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hologram Business Card</title>
+<meta name="claude:search" content="A holographic digital business card builder. Upload short full-body video clips or photos of yourself, which are rendered as glowing cyan dots on a platform. Record a tap-to-hear greeting and voice answers to common questions, add social links and a save-contact button, and place the hologram on your desk with the camera in AR mode.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f6fa;--fg:#14202e;--panel:#fff;--line:#cfd8e3;--acc:#0a8fb0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070b12;--fg:#dff6ff;--panel:#0e1622;--line:#1d2b3d;--acc:#38e1ff}}
+:root[data-theme="dark"]{--bg:#070b12;--fg:#dff6ff;--panel:#0e1622;--line:#1d2b3d;--acc:#38e1ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px}
+.wrap{max-width:560px;margin:0 auto 14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.panel h2{margin:0;font-size:15px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label.f{display:grid;gap:4px;font-size:12px;opacity:.85}
+input[type=text]{font:inherit;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+input[type=file]{display:none}
+button,.btn{font:inherit;background:var(--acc);color:#001018;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600;text-align:center}
+button.sec,.btn.sec{background:transparent;color:var(--fg);border:1px solid var(--line)}
+button.rec{background:#ff4d6d;color:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;background:#0b1a28;border-radius:8px;padding:6px;min-height:20px}
+.thumbs canvas{height:60px;width:auto;min-width:30px;border-radius:6px;display:block;background:repeating-conic-gradient(#8aa 0 25%,#567 0 50%) 50%/12px 12px}.thumbs .th{position:relative}.thumbs .th button.del{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border-radius:50%;background:#ff4d6d;color:#fff;font-size:15px;line-height:1}
+.note{font-size:12px;opacity:.7;margin:0}
+.qa{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+.qa small{grid-column:1/3;opacity:.65;font-size:11px;margin-top:-4px}
+#settings{display:none;position:fixed;inset:0;z-index:60;overflow:auto;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 56px) 14px 28px}
+#settings.on{display:block}
+#gear{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:70;background:#0b1a28;color:#fff;border:1px solid #38e1ff88;border-radius:20px;padding:8px 14px;font-size:13px}
+#stage{display:none;position:fixed;inset:0;z-index:50;background:#02070c;color:#dff6ff;overflow:hidden;touch-action:none;padding-top:env(safe-area-inset-top,0px)}
+#stage.on{display:block}
+.bg{position:absolute;inset:0;background:radial-gradient(90% 60% at 50% 100%,#0b3a4a,#02070c 70%)}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#stage.ar #cam{display:block}#stage.ar .bg,#stage.ar .cone{display:none}
+.cone{position:absolute;left:50%;bottom:21%;width:150%;height:60%;transform:translateX(-50%);background:linear-gradient(to top,#38e1ff40,transparent);clip-path:polygon(35% 100%,65% 100%,100% 0,0 0)}
+.hd{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:0;right:0;text-align:center;z-index:5;pointer-events:none}
+.hd small{display:block;color:#ffd84a;font-size:10px;letter-spacing:.2em;font-weight:700;text-transform:uppercase}
+.hd h1{margin:4px 0 0;font-size:clamp(22px,7vw,32px);text-shadow:0 0 14px #38e1ff,0 0 2px #fff}
+.info{position:absolute;top:calc(env(safe-area-inset-top,0px) + 74px);left:14px;right:14px;z-index:5;display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;font-size:12px;color:#bff6ff;text-shadow:0 0 8px #000;pointer-events:none}
+.info span{background:#0b1a2899;border:1px solid #38e1ff33;border-radius:12px;padding:2px 8px}
+#holo{position:absolute;left:50%;bottom:21%;height:50%;transform-origin:50% 100%;z-index:3;cursor:grab;animation:flick 3s infinite}
+#holo.lock{cursor:default}
+#holo canvas{height:100%;width:auto;display:block;pointer-events:none;filter:drop-shadow(0 0 7px #38e1ff) drop-shadow(2px 0 0 #ff2d9555) drop-shadow(-2px 0 0 #00e5ff55)}
+#holo canvas.g{animation:glitch .3s}
+#holo.talk canvas{filter:drop-shadow(0 0 14px #38e1ff) brightness(1.25)}
+.ring{position:absolute;left:50%;bottom:-5%;width:190%;aspect-ratio:5/1;transform:translateX(-50%);border-radius:50%;background:repeating-radial-gradient(ellipse at center,#38e1ff 0 2px,#03121b 2px 9px);box-shadow:0 0 40px #38e1ff88;-webkit-mask-image:radial-gradient(ellipse at center,#000 55%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 55%,transparent 75%);z-index:-1;pointer-events:none}
+.size{position:absolute;right:12px;top:50%;transform:translateY(-50%);height:26%;width:30px;background:#0007;border:1px solid #38e1ff55;border-radius:16px;z-index:6;display:grid;place-items:center;padding:6px 0}
+.size span{font-size:8px;letter-spacing:.1em}
+.size input{-webkit-appearance:slider-vertical;appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;height:75%;width:20px;accent-color:#38e1ff}
+.scan{position:absolute;inset:0;background:repeating-linear-gradient(to bottom,#38e1ff10 0 1px,transparent 1px 4px);pointer-events:none;z-index:4}
+#cap{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);text-align:center;font-size:13px;min-height:18px;z-index:6;text-shadow:0 0 8px #000;color:#c9f8ff}
+.dock{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:7;display:grid;gap:8px;padding:0 10px}
+.chips{display:flex;gap:6px;overflow-x:auto;justify-content:safe center}
+.dock button,.dock a{background:#0b1a28;color:#fff;border:1px solid #38e1ff55;font:inherit;font-size:12px;padding:8px 12px;border-radius:20px;white-space:nowrap;text-decoration:none;cursor:pointer}
+.dock .y{background:#ffd84a;color:#111;border:0;font-weight:700}
+.dock .hear{background:#38e1ff;color:#001018;border:0;font-weight:700}
+.dock .on{background:#38e1ff;color:#001018}
+#links{position:absolute;left:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px;z-index:7}
+#links a{display:block;width:96px;text-align:center;background:#0b1a28;color:#fff;border:1px solid #38e1ff77;font-size:12px;padding:8px 6px;border-radius:20px;text-decoration:none;transform:rotate(10deg);box-shadow:0 0 12px #38e1ff55}
+.vwrap{position:relative;display:flex;justify-content:center}
+#qchips{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);flex-direction:column;gap:6px;min-width:230px;max-width:92vw;max-height:42vh;overflow-y:auto;background:#050f18f2;border:1px solid #38e1ff77;border-radius:14px;padding:8px;box-shadow:0 0 24px #38e1ff44;z-index:8}
+#qchips.open{display:flex}
+#qchips button{width:100%;text-align:left;white-space:normal}
+.scr{position:absolute;inset:0;z-index:9}
+#vc{display:none;position:absolute;inset:0;z-index:20;background:#000c;place-items:center;padding:20px}
+#vc.on{display:grid}
+#vc div{background:#0e1622;border:1px solid #38e1ff55;border-radius:14px;padding:14px;width:100%;max-width:380px;display:grid;gap:8px}
+#vc textarea{background:#02070c;color:#dff6ff;border:1px solid #1d2b3d;border-radius:8px;min-height:150px;font-size:12px;padding:8px;width:100%}
+@keyframes flick{0%,100%{opacity:.95}45%{opacity:.82}50%{opacity:1}55%{opacity:.75}}
+@keyframes glitch{0%{transform:translateX(0);clip-path:inset(0)}30%{transform:translateX(-8px) skewX(5deg);clip-path:inset(20% 0 40% 0)}60%{transform:translateX(8px);clip-path:inset(55% 0 10% 0)}100%{transform:none;clip-path:inset(0)}}
+</style>
+</head>
+<body>
+<button id="gear">⚙️ Settings</button>
+<div id="settings">
+<div class="wrap panel">
+  <h2>1 · Your details &amp; links</h2>
+  <div class="row">
+    <label class="f">Name<input type="text" id="iName" placeholder="Your Name"></label>
+    <label class="f">Tagline<input type="text" id="iTag" placeholder="Your title or brand"></label>
+    <label class="f">Phone<input type="text" id="iTel" placeholder="+00 000 000 000"></label>
+    <label class="f">Email<input type="text" id="iMail" placeholder="you@email.com"></label>
+    <label class="f">Instagram<input type="text" id="iIg" placeholder="@handle"></label>
+    <label class="f">LinkedIn<input type="text" id="iLi" placeholder="linkedin.com/in/you"></label>
+    <label class="f">X / Twitter<input type="text" id="iX" placeholder="@handle"></label>
+    <label class="f">Website<input type="text" id="iWeb" placeholder="yoursite.com"></label>
+  </div>
+</div>
+
+<div class="wrap panel">
+  <h2>2 · Your hologram clips</h2>
+  <p class="note">Upload short full-body videos (waving, arms crossed…) from your AI video tool, or photos. They are drawn as glowing dots with the background removed. The background is removed automatically (you can see the cut-out in the previews). Plain backgrounds work best. Files stay on your device.</p>
+  <div class="bar"><label class="btn" for="media">+ Add videos / photos</label><button class="sec" id="clear">Clear</button></div>
+  <input type="file" id="media" accept="video/*,image/*" multiple>
+  <label class="f">Background removal strength <input type="range" id="tol" min="20" max="140" value="60"></label>
+  <div class="thumbs" id="thumbs"></div>
+  <p class="note">If your clip already has your lip-synced voice, leave the greeting below empty: “Tap to hear me” will unmute the clip.</p>
+</div>
+
+<div class="wrap panel">
+  <h2>3 · Voice: greeting &amp; answers</h2>
+  <p class="note">Record each in your own voice. Each becomes a button on the hologram.</p>
+  <div id="qas" style="display:grid;gap:10px"></div>
+  <div class="bar"><button class="sec" id="addq">+ Add a question</button></div>
+</div>
+
+<div class="wrap"><button id="go" style="width:100%;padding:14px;font-size:16px">✓ Apply &amp; show hologram</button><p class="note" id="msg" style="margin-top:8px"></p></div>
+
+</div>
+<div id="stage">
+  <video id="cam" playsinline muted></video>
+  <div class="bg"></div><div class="cone"></div>
+  <div class="hd"><small id="sTag">Hologram card</small><h1 id="sName">Your Name</h1></div>
+  <div class="info" id="info"></div>
+  <div id="holo"><canvas id="cv"></canvas><div class="ring"></div></div>
+  <div class="size"><span>SIZE</span><input type="range" id="size" min="40" max="180" value="100"></div>
+  <div class="scan"></div>
+  <div id="cap"></div>
+  <div id="links"></div>
+  <div class="dock">
+    <div class="vwrap"><button class="hear" id="vtog">🔊 Voice ▾</button><div id="qchips"></div></div>
+    <div class="chips">
+      <button class="y" id="save">Save contact</button>
+      <button id="ar">📷 AR</button>
+      <button id="lock">🔓 Lock</button>
+    </div>
+  </div>
+  <div id="vc"><div><b>Contact card</b><textarea id="vtxt" readonly></textarea>
+    <div class="bar"><button id="vcopy">Copy</button><button class="sec" id="vclose" style="color:#fff">Close</button></div></div></div>
+</div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var srcs=[],idx=0,on=false,raf=0,last=0,cycT=null,pos={x:0,y:0},scale=1,locked=false,arOn=false,camStream=null;
+var cv=$('cv'),cx=cv.getContext('2d'),sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
+var SW=150,STEP=3;
+
+/* ---- media upload ---- */
+function addFiles(list){
+  Array.prototype.slice.call(list).forEach(function(f){
+    var u=URL.createObjectURL(f),isV=f.type.indexOf('video')===0,el,th;
+    if(isV){
+      el=document.createElement('video');el.muted=true;el.loop=true;el.playsInline=true;el.preload='auto';el.src=u;
+      
+    }else{el=new Image();el.src=u;}
+    th=document.createElement('canvas');var item={el:el,video:isV,url:u,th:th},w=document.createElement('div'),x=document.createElement('button');
+    w.className='th';x.className='del';x.textContent='×';x.setAttribute('aria-label','Delete');
+    x.onclick=function(){var k=srcs.indexOf(item);if(k<0)return;if(isV)el.pause();srcs.splice(k,1);if(k<idx)idx--;idx=Math.max(0,Math.min(idx,srcs.length-1));URL.revokeObjectURL(u);w.remove();if(on)startMedia()};
+    if(isV){el.addEventListener('loadedmetadata',function(){el.currentTime=.1},{once:true});el.addEventListener('seeked',function(){paintThumb(item)},{once:true})}else el.onload=function(){paintThumb(item)};
+    w.appendChild(th);w.appendChild(x);srcs.push(item);$('thumbs').appendChild(w);
+  });
+}
+$('media').addEventListener('change',function(){addFiles(this.files);this.value=''});
+$('clear').onclick=function(){srcs.forEach(function(s){if(s.video)s.el.pause();URL.revokeObjectURL(s.url)});srcs=[];idx=0;$('thumbs').innerHTML=''};
+
+/* ---- background removal: flood-fill from the edges, keeps enclosed areas ---- */
+function segment(p,W,H,tol){
+  var N=W*H,i,k,x,y,n=0,br=0,bg=0,bb=0,L=new Float32Array(N),A=new Float32Array(N),E=new Float32Array(N),B=new Float32Array(N),vis=new Uint8Array(N),stk=new Int32Array(N),sp=0;
+  function smp(x,y){k=(y*W+x)*4;br+=p[k];bg+=p[k+1];bb+=p[k+2];n++}
+  for(i=0;i<W;i+=2)smp(i,0);
+  for(i=0;i<(H*.7|0);i+=2){smp(0,i);smp(W-1,i)}
+  br/=n;bg/=n;bb/=n;
+  for(i=0;i<N;i++){k=i*4;L[i]=(.3*p[k]+.59*p[k+1]+.11*p[k+2])/255}
+  function dbg(a){var dr=p[a]-br,dg=p[a+1]-bg,db=p[a+2]-bb;return Math.sqrt(dr*dr+dg*dg+db*db)}
+  function dpx(a,b){var dr=p[a]-p[b],dg=p[a+1]-p[b+1],db=p[a+2]-p[b+2];return Math.sqrt(dr*dr+dg*dg+db*db)}
+  function seed(j){if(!vis[j]&&dbg(j*4)<tol*1.3){vis[j]=1;stk[sp++]=j}}
+  function tr(j,c){if(vis[j])return;var a=j*4,g=dbg(a);if(g<tol||(g<tol*2&&dpx(a,c*4)<tol*.3)){vis[j]=1;stk[sp++]=j}}
+  for(x=0;x<W;x++){seed(x);seed((H-1)*W+x)}
+  for(y=0;y<H;y++){seed(y*W);seed(y*W+W-1)}
+  while(sp){var c=stk[--sp],cc=c%W;if(cc>0)tr(c-1,c);if(cc<W-1)tr(c+1,c);if(c>=W)tr(c-W,c);if(c<N-W)tr(c+W,c)}
+  for(i=0;i<N;i++)A[i]=vis[i]?0:1;
+  for(y=1;y<H-1;y++)for(x=1;x<W-1;x++){i=y*W+x;E[i]=Math.min(A[i],A[i-1],A[i+1],A[i-W],A[i+W])}
+  for(y=1;y<H-1;y++)for(x=1;x<W-1;x++){i=y*W+x;B[i]=(E[i]*4+E[i-1]+E[i+1]+E[i-W]+E[i+W])/8}
+  return {L:L,B:B};
+}
+function paintThumb(it){
+  var el=it.el,vw=el.videoWidth||el.naturalWidth,vh=el.videoHeight||el.naturalHeight;if(!vw||!vh)return;
+  var W=90,H=Math.round(W*vh/vw),t=document.createElement('canvas');t.width=W;t.height=H;
+  var tx=t.getContext('2d',{willReadFrequently:true});tx.drawImage(el,0,0,W,H);
+  var d=tx.getImageData(0,0,W,H),sg=segment(d.data,W,H,+$('tol').value);
+  for(var i=0;i<W*H;i++)d.data[i*4+3]=Math.min(255,sg.B[i]*300);
+  it.th.width=W;it.th.height=H;it.th.getContext('2d').putImageData(d,0,0);
+}
+$('tol').addEventListener('input',function(){srcs.forEach(paintThumb)});
+
+/* ---- realistic hologram renderer ---- */
+var oc=document.createElement('canvas'),ox=oc.getContext('2d'),gl=0;
+function draw(t){
+  raf=requestAnimationFrame(draw);
+  if(t-last<40)return;last=t;
+  var s=srcs[idx];if(!s)return;var el=s.el;
+  var vw=el.videoWidth||el.naturalWidth,vh=el.videoHeight||el.naturalHeight;if(!vw||!vh)return;
+  var SH=Math.round(SW*vh/vw);
+  if(sc.width!==SW||sc.height!==SH){sc.width=oc.width=SW;sc.height=oc.height=SH;cv.width=SW*STEP;cv.height=SH*STEP}
+  sx.drawImage(el,0,0,SW,SH);
+  var p=sx.getImageData(0,0,SW,SH).data,N=SW*SH,i,k,x,y,sg=segment(p,SW,SH,+$('tol').value),L=sg.L,B=sg.B;
+  var o=ox.createImageData(SW,SH),q=o.data,band=(t/18)%(SH+60)-30;
+  for(y=1;y<SH-1;y++){
+    var row=(y%2===0)?.72:1,bd=Math.abs(y-band)<5?1:0,fade=Math.min(1,(SH-y)/(SH*.05));
+    for(x=1;x<SW-1;x++){
+      i=y*SW+x;var a=B[i];if(a<.03)continue;
+      var gx=L[i-SW+1]+2*L[i+1]+L[i+SW+1]-L[i-SW-1]-2*L[i-1]-L[i+SW-1],
+          gy=L[i+SW-1]+2*L[i+SW]+L[i+SW+1]-L[i-SW-1]-2*L[i-SW]-L[i-SW+1],
+          e=Math.min(1,Math.sqrt(gx*gx+gy*gy)*1.6),rim=Math.max(0,1-a*1.25),
+          l=Math.pow(L[i],.85),w=Math.min(1,e+rim*1.2+bd*.5);
+      k=i*4;
+      q[k]=25+l*60+w*140;q[k+1]=100+l*130+w*140;q[k+2]=150+l*100+w*105;
+      q[k+3]=Math.min(255,a*(70+l*120+w*150)*row*fade);
+    }
+  }
+  ox.putImageData(o,0,0);
+  cx.clearRect(0,0,cv.width,cv.height);cx.imageSmoothingEnabled=true;
+  if(!gl&&Math.random()<.04)gl=3;
+  if(gl>0){
+    gl--;var y1=Math.floor(SH*Math.random()*.8),hh=Math.floor(SH*.08+3),dx=(Math.random()-.5)*14*STEP;
+    cx.drawImage(oc,0,0,SW,y1,0,0,cv.width,y1*STEP);
+    cx.drawImage(oc,0,y1,SW,hh,dx,y1*STEP,cv.width,hh*STEP);
+    cx.drawImage(oc,0,y1+hh,SW,SH-y1-hh,0,(y1+hh)*STEP,cv.width,(SH-y1-hh)*STEP);
+  }else cx.drawImage(oc,0,0,cv.width,cv.height);
+  cx.globalCompositeOperation='lighter';
+  for(i=0;i<30;i++){var rx=Math.random()*SW|0,ry=Math.random()*SH|0;if(B[ry*SW+rx]>.6){cx.fillStyle='rgba(190,250,255,'+(.4+Math.random()*.5)+')';cx.fillRect(rx*STEP,ry*STEP,2,2)}}
+  cx.globalCompositeOperation='source-over';
+}
+function startMedia(){srcs.forEach(function(s,k){if(s.video){if(k===idx){s.el.currentTime=0;s.el.play().catch(function(){})}else s.el.pause()}})}
+function next(){
+  if(srcs.length<2)return;
+  var o=srcs[idx];if(o.video){o.el.pause();o.el.muted=true}
+  idx=(idx+1)%srcs.length;var n=srcs[idx];if(n.video){n.el.currentTime=0;n.el.play().catch(function(){})}
+  cv.classList.remove('g');void cv.offsetWidth;cv.classList.add('g');
+}
+function cycle(ms){clearInterval(cycT);cycT=setInterval(next,ms)}
+
+/* ---- Q&A recorder ---- */
+var qas=[],DB=null;
+function persist(o,blob){
+  var m=$('msg');
+  if(!DB){m.textContent='Voice kept for this visit only: saving to the page needs an editor of this artifact.';return}
+  var r=new FileReader();
+  r.onload=function(){
+    if(r.result.length>240000){m.textContent='Recording too long to save. Please record a shorter one (about 20 seconds).';return}
+    DB.doc('voices/q'+o.i).set({label:o.inp.value,audio:r.result}).then(function(){m.textContent='Voice saved to the page. Anyone who opens it will hear it.'},function(){m.textContent='Could not save: only editors of this artifact can save voices to the page.'});
+  };
+  r.readAsDataURL(blob);
+}
+function addQA(label,fixed){
+  var o={url:null,i:qas.length},row=document.createElement('div');row.className='qa';
+  var inp=document.createElement('input');inp.type='text';inp.value=label;inp.placeholder='Question, e.g. What do you do?';if(fixed)inp.readOnly=true;
+  var b=document.createElement('button');b.className='rec';b.textContent='● Record';
+  var a=document.createElement('audio');a.controls=true;a.hidden=true;a.style.gridColumn='1/3';
+  row.appendChild(inp);row.appendChild(b);row.appendChild(a);$('qas').appendChild(row);
+  var mr=null,ch=[];
+  b.onclick=async function(){
+    if(mr&&mr.state==='recording'){mr.stop();return}
+    if(!navigator.mediaDevices||!window.MediaRecorder){$('msg').textContent='Recording is not supported in this browser.';return}
+    try{
+      var st=await navigator.mediaDevices.getUserMedia({audio:true});ch=[];mr=new MediaRecorder(st,{audioBitsPerSecond:24000});
+      mr.ondataavailable=function(e){if(e.data.size)ch.push(e.data)};
+      mr.onstop=function(){st.getTracks().forEach(function(t){t.stop()});var bl=new Blob(ch,{type:mr.mimeType||'audio/webm'});o.url=URL.createObjectURL(bl);persist(o,bl);a.src=o.url;a.hidden=false;b.textContent='● Re-record'};
+      mr.start();b.textContent='■ Stop';setTimeout(function(){if(mr&&mr.state==='recording')mr.stop()},25000);
+    }catch(e){$('msg').textContent='Microphone blocked. Allow it, or open the page in its own tab.'}
+  };
+  o.inp=inp;o.a=a;o.b=b;qas.push(o);
+  inp.addEventListener('change',function(){if(DB&&o.url&&!fixed)DB.doc('voices/q'+o.i).update({label:inp.value}).catch(function(){})});
+}
+addQA('Tap to hear me',true);addQA('What do you do?');
+$('addq').onclick=function(){if(qas.length<7)addQA('')};
+
+/* ---- stage ---- */
+var ply=new Audio(),holoEl=$('holo');
+function applyT(){holoEl.style.transform='translate(calc(-50% + '+pos.x+'px),'+pos.y+'px) scale('+scale+')'}
+function url(v,base){v=v.trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;if(base&&/^@?[\w.]+$/.test(v))return base+v.replace('@','');return 'https://'+v.replace(/^\/+/,'')}
+function stopTalk(){ply.pause();if(window.speechSynthesis)speechSynthesis.cancel();holoEl.classList.remove('talk');$('cap').textContent='';var s=srcs[idx];if(s&&s.video)s.el.muted=true;cycle(5000)}
+function talk(o){
+  stopTalk();
+  if(o.url){ply.src=o.url;ply.onended=stopTalk;ply.play();$('cap').textContent=o.inp.value}
+  else if(o.text&&window.speechSynthesis){var u=new SpeechSynthesisUtterance(o.text);u.onend=stopTalk;speechSynthesis.speak(u);$('cap').textContent=o.text}
+  else{var s=srcs[idx];if(s&&s.video){s.el.muted=false;s.el.currentTime=0;s.el.play().catch(function(){});$('cap').textContent='🔊 '+(o.inp.value||'')}}
+  holoEl.classList.add('talk');cycle(2500);
+}
+function buildDock(){
+  var q=$('qchips');q.innerHTML='';
+  qas.forEach(function(o,k){
+    if(!o.url&&!o.text&&(k>0||!srcs.some(function(s){return s.video})))return;
+    var b=document.createElement('button');b.textContent=k===0?'🔊 Tap to hear me':'💬 '+(o.inp.value||'Answer');
+    if(k===0)b.className='hear';b.onclick=function(){talk(o);q.classList.remove('open')};q.appendChild(b);
+  });
+  $('vtog').style.display=q.children.length?'':'none';q.classList.remove('open');
+  var I=$('info');I.innerHTML='';
+  [['☎',$('iTel').value],['✉',$('iMail').value],['🌐',$('iWeb').value],['IG',$('iIg').value],['in',$('iLi').value],['X',$('iX').value]].forEach(function(x){var v=x[1].trim();if(!v)return;var sp=document.createElement('span');sp.textContent=x[0]+' '+v;I.appendChild(sp)});
+  var L=$('links');L.innerHTML='';
+  [['Instagram',url($('iIg').value,'https://instagram.com/')],['LinkedIn',url($('iLi').value)],['X',url($('iX').value,'https://x.com/')],['Website',url($('iWeb').value)],
+   ['Email',$('iMail').value.trim()?'mailto:'+$('iMail').value.trim():''],['Call',$('iTel').value.trim()?'tel:'+$('iTel').value.replace(/[^\d+]/g,''):'']]
+  .forEach(function(x){if(!x[1])return;var a=document.createElement('a');a.textContent=x[0];a.href=x[1];a.target='_blank';a.rel='noopener';L.appendChild(a)});
+}
+$('go').onclick=function(){
+  if(!srcs.length){$('msg').textContent='Add at least one video or photo first.';return}
+  $('sName').textContent=$('iName').value.trim()||'Your Name';
+  $('sTag').textContent=$('iTag').value.trim()||'Hologram card';
+  buildDock();pos={x:0,y:0};scale=+$('size').value/100;applyT();idx=0;startMedia();cycle(5000);
+  $('settings').classList.remove('on');$('gear').textContent='⚙️ Settings';$('stage').classList.add('on');on=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);
+  if(qas[0].url)talk(qas[0]);
+};
+$('vtog').onclick=function(){$('qchips').classList.toggle('open')};
+$('stage').addEventListener('pointerdown',function(e){if(!e.target.closest('#qchips,#vtog'))$('qchips').classList.remove('open')});
+$('gear').onclick=function(){var s=$('settings');if(s.classList.contains('on')){$('go').onclick()}else{s.classList.add('on');this.textContent='✕ Hide settings'}};
+$('size').addEventListener('input',function(){scale=this.value/100;applyT()});
+$('lock').onclick=function(){locked=!locked;holoEl.classList.toggle('lock',locked);this.classList.toggle('on',locked);this.textContent=locked?'🔒 Locked':'🔓 Lock'};
+var drag=null;
+holoEl.addEventListener('pointerdown',function(e){if(locked)return;drag={x:e.clientX-pos.x,y:e.clientY-pos.y};holoEl.setPointerCapture(e.pointerId)});
+holoEl.addEventListener('pointermove',function(e){if(!drag)return;pos.x=e.clientX-drag.x;pos.y=e.clientY-drag.y;applyT()});
+['pointerup','pointercancel'].forEach(function(ev){holoEl.addEventListener(ev,function(){drag=null})});
+
+/* ---- AR: camera behind, tap a surface to place ---- */
+function setAR(v){
+  arOn=v;$('stage').classList.toggle('ar',v);$('ar').classList.toggle('on',v);
+  if(!v&&camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null;$('cam').srcObject=null}
+}
+$('ar').onclick=async function(){
+  if(arOn){setAR(false);return}
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    $('cam').srcObject=camStream;await $('cam').play();setAR(true);$('cap').textContent='Tap a surface to place your hologram';
+    setTimeout(function(){if($('cap').textContent.indexOf('Tap a')===0)$('cap').textContent=''},3500);
+  }catch(e){$('cap').textContent='Camera blocked. Allow it, or open the page in its own tab.'}
+};
+$('stage').addEventListener('pointerdown',function(e){
+  if(!arOn||locked||e.target.closest('.dock,#holo,.size,#vc,#links'))return;
+  var r=$('stage').getBoundingClientRect(),baseY=r.height*(1-.21);
+  pos.x=e.clientX-r.width/2;pos.y=e.clientY-r.top-baseY;applyT();
+});
+
+/* ---- Save contact (vCard to copy; downloads are blocked in published pages) ---- */
+$('save').onclick=function(){
+  var n=$('iName').value.trim()||'Your Name',v=['BEGIN:VCARD','VERSION:3.0','FN:'+n,'N:;'+n+';;;'];
+  if($('iTag').value.trim())v.push('TITLE:'+$('iTag').value.trim());
+  if($('iTel').value.trim())v.push('TEL:'+$('iTel').value.trim());
+  if($('iMail').value.trim())v.push('EMAIL:'+$('iMail').value.trim());
+  if($('iWeb').value.trim())v.push('URL:'+url($('iWeb').value));
+  v.push('END:VCARD');$('vtxt').value=v.join('\n');$('vc').classList.add('on');
+};
+$('vclose').onclick=function(){$('vc').classList.remove('on')};
+$('vcopy').onclick=function(){
+  var t=$('vtxt');t.select();
+  function ok(){$('vcopy').textContent='Copied ✓'}
+  try{navigator.clipboard.writeText(t.value).then(ok,function(){document.execCommand('copy');ok()})}catch(e){try{document.execCommand('copy');ok()}catch(_){}}
+};
+/* ---- TEST DATA: change anything here, or just edit the form and re-project ---- */
+var D={iName:'Alex Morgan',iTag:'Founder · AI Consultant',iTel:'+1 555 010 2030',iMail:'alex@example.com',iIg:'@alexmorgan',iLi:'linkedin.com/in/alexmorgan',iX:'@alexmorgan',iWeb:'alexmorgan.example.com'};
+Object.keys(D).forEach(function(k){$(k).value=D[k]});
+qas[0].text="Hi, I'm Alex Morgan. Welcome to my hologram business card.";
+qas[1].inp.value='What do you do?';qas[1].text='I help teams use AI to save time and grow their business.';
+function pose(kind){return new Promise(function(res){
+  var c=document.createElement('canvas');c.width=300;c.height=520;var g=c.getContext('2d');
+  g.fillStyle='#e6e9ee';g.fillRect(0,0,300,520);g.lineCap='round';g.lineJoin='round';
+  function ln(col,w,p){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);for(var i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()}
+  function dot(col,x,y,r){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  ln('#2b3a55',34,[130,310,128,460]);ln('#2b3a55',34,[170,310,172,460]);
+  ln('#6b7a90',28,[122,482,142,482]);ln('#6b7a90',28,[160,482,182,482]);
+  g.fillStyle='#1f2430';g.fillRect(100,160,100,150);ln('#1f2430',22,[100,160,200,160,200,310,100,310,100,160]);
+  var arms={stand:[[100,175,80,300],[200,175,220,300]],wave:[[100,175,80,300],[200,175,248,120,262,50]],cross:[[100,175,110,250,190,235],[200,175,190,250,110,235]]}[kind];
+  arms.forEach(function(a){ln('#1f2430',26,a);dot('#e8b894',a[a.length-2],a[a.length-1],15)});
+  ln('#e8b894',22,[150,150,150,132]);dot('#e8b894',150,100,38);
+  g.fillStyle='#4a3426';g.beginPath();g.arc(150,94,41,Math.PI,0);g.fill();
+  dot('#222',137,104,3);dot('#222',163,104,3);
+  c.toBlob(function(b){res(new File([b],'test-'+kind+'.png',{type:'image/png'}))});
+})}
+Promise.all([pose('stand'),pose('wave'),pose('cross')]).then(function(fs){
+  addFiles(fs);$('msg').textContent='Test data loaded. Change the form, add your own photos, videos and voice, then tap Project again.';$('go').onclick();
+});
+/* ---- load shared voices saved on the page ---- */
+(window.claude&&window.claude.use?window.claude.use('db'):Promise.resolve(null)).then(function(db){
+  if(!db)return;DB=db;
+  return db.collection('voices').get().then(function(snap){
+    snap.docs.forEach(function(d){
+      var v=d.data(),n=parseInt(String(d.id).slice(1),10);
+      if(!v||!v.audio||isNaN(n)||n>6)return;
+      while(qas.length<=n)addQA('');
+      var o=qas[n];o.url=v.audio;if(n>0)o.inp.value=v.label||'';o.a.src=v.audio;o.a.hidden=false;o.b.textContent='● Re-record';
+    });
+    if(on)buildDock();
+  });
+}).catch(function(){});
+})();
+</script>
+</body>
+</html>
