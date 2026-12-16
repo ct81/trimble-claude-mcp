@@ -448,29 +448,35 @@ $('mic').onclick=function(){
 };
 $('send').onclick=function(){var t=$('askin').value.trim();if(t)ask(t)};
 $('askin').addEventListener('keydown',function(e){if(e.key==='Enter')$('send').onclick()});
-var STOP=['the','and','are','you','your','what','who','how','where','when','why','does','did','can','for','with','that','this','have','about','tell','please','was','will','would','could','any','there','from','our','his','her','they','them','its','not','but','all','get','got'];
-function stem(w){return w.length>4?w.replace(/(ing|ed|es|s)$/,''):w}
-function toks(s,all){
+var STOP=['what','who','how','where','when','why','you','your','do','be','can','the','and','for','with','that','this','have','about','tell','please','was','will','would','could','any','there','from','our','his','her','they','them','its','not','but','all','get','got','me','my','an','to','of','in','on','it'];
+var ALIAS={does:'do',did:'do',doing:'do',done:'do',are:'be',is:'be',am:'be'};
+function stem(w){if(ALIAS[w])return ALIAS[w];return w.length>4?w.replace(/(ing|ed|es|s)$/,''):w}
+function words(s){
   s=String(s||'').toLowerCase();
-  var w=s.split(/[^\p{L}\p{N}]+/u).filter(function(x){return x.length>2&&(all||STOP.indexOf(x)<0)}).map(stem);
+  var w=s.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stem);
   var c=s.replace(/[^\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g,'');
   for(var i=0;i<c.length-1;i++)w.push(c.slice(i,i+2));
-  return w;
+  return w.filter(function(x,i){return w.indexOf(x)===i});
 }
-/* two words match if equal, or one starts with the other (price/prices, base/based) */
+function notStop(w){return STOP.indexOf(w)<0}
+/* equal words, or one starts with the other (price/prices) */
 function same(a,b){return a===b||(a.length>=3&&b.length>=3&&(a.indexOf(b)===0||b.indexOf(a)===0))}
-function score(qt,tt){var n=0;qt.forEach(function(x){if(tt.some(function(y){return same(x,y)}))n++});return n}
-function norm(s){return String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+function score(a,b){var n=0;a.forEach(function(x){if(b.some(function(y){return same(x,y)}))n++});return n}
+/* similarity of two word lists: how much of each is found in the other (0 to 1) */
+function sim(a,b){if(!a.length||!b.length)return 0;return (score(a,b)/a.length+score(b,a)/b.length)/2}
 function ask(q){
-  var st=$('askst'),own=$('iLang').value||'en',best=-1,bs=0,nq=norm(q),pass,qt;
+  var st=$('askst'),own=$('iLang').value||'en',V=words(q),VC=V.filter(notStop),best=-1,bs=0;
   st.textContent='Heard: '+q;
-  qas.forEach(function(o,k){if(k>0&&norm(o.inp.value)===nq){best=k;bs=99}});
-  for(pass=0;pass<2&&bs<1;pass++){
-    qt=toks(q,pass===1);
-    qas.forEach(function(o,k){
+  /* 1) same question, any wording: "what do you do", "what you do", "what you doing" */
+  qas.forEach(function(o,k){if(k===0)return;var s=sim(V,words(o.inp.value));if(s>bs){bs=s;best=k}});
+  /* 2) keywords only: every key word the visitor said must be in that question's text */
+  if(bs<.6){
+    best=-1;bs=0;
+    if(VC.length)qas.forEach(function(o,k){
       if(k===0)return;
-      var s=score(qt,toks(o.inp.value,pass===1))*3+score(qt,toks(o.ta.value,pass===1));
-      if(s>bs){bs=s;best=k}
+      var Q=words(o.inp.value),QC=Q.filter(notStop);
+      if(!QC.length||score(VC,QC)<VC.length)return;
+      var s=VC.length+sim(V,Q);if(s>bs){bs=s;best=k}
     });
   }
   if(best>=0){
@@ -478,9 +484,9 @@ function ask(q){
     if(o.url)talk(o);else say(o.ta.value,own);
     $('askp').classList.remove('open');return;
   }
-  qt=toks(q);
+  /* 3) no matching question: look in About me */
   var sents=$('iAbout').value.split(/[.!?。]\s*/).filter(Boolean),bt='',bss=0;
-  sents.forEach(function(x){var n=score(qt,toks(x));if(n>bss){bss=n;bt=x}});
+  sents.forEach(function(x){var n=score(VC,words(x));if(n>bss){bss=n;bt=x}});
   if(bt)say(bt+'.',own);
   else say("I don't have that information. Please use the contact buttons.",own);
   $('askp').classList.remove('open');
