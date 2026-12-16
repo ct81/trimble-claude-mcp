@@ -3939,7 +3939,7 @@ renderer.setAnimationLoop(() => {
 });
 
 // ============================================================
-// TRIMBLE CONNECT WORKSPACE API 3D VIEWER
+// TRIMBLE CONNECT WORKSPACE API VIEWER & EXTENSION BRIDGE
 // ============================================================
 
 const viewerModeSelect =
@@ -3972,6 +3972,82 @@ function setTrimbleStatus(message, isError = false) {
   trimbleEmbedStatus.style.color =
     isError ? "#fca5a5" : "#fbad26";
 
+}
+
+function handleWorkspaceEvent(event, data) {
+  console.log("Trimble Connect Workspace Event:", event, data);
+
+  if (typeof data?.data === "string") {
+    data.data.replace('"', '');
+  }
+
+  if (event === "viewer.onPicked") {
+    const picked = data?.data || data;
+    const pModelId = picked?.modelId;
+    const pRuntimeId = picked?.objectRuntimeId ?? picked?.objectRuntimeIds?.[0];
+    if (pModelId && pRuntimeId !== undefined && pRuntimeId !== null) {
+      const key = `${pModelId}:${pRuntimeId}`;
+      trimbleTreeState.selectedKey = key;
+      trimbleTreeState.selectedObject = { modelId: pModelId, runtimeId: pRuntimeId, key };
+      renderTrimbleTree();
+      showTrimbleProperties(pModelId, pRuntimeId).catch(err =>
+        console.warn("Picked object property lookup failed:", err)
+      );
+    }
+  } else if (event === "viewer.onSelectionChanged") {
+    syncTrimbleSelection(data?.data || data).catch(err =>
+      console.warn("Selection sync from event failed:", err)
+    );
+  } else if (
+    event === "viewer.onModelStateChanged" ||
+    event === "viewer.onPresentationChanged"
+  ) {
+    clearTimeout(trimbleTreeState.refreshTimer);
+    trimbleTreeState.refreshTimer = setTimeout(refreshTrimbleExplorer, 900);
+  } else if (
+    event === "embed.session.invalid" ||
+    event === "extension.sessionInvalid"
+  ) {
+    setTrimbleStatus("Trimble session expired. Please reconnect.", true);
+  }
+}
+
+function attachWorkspaceApi(api, { refreshNow = true } = {}) {
+  if (!api) return;
+  trimbleWorkspaceAPI = api;
+  window.trimbleWorkspaceAPI = api;
+  subscribeTrimbleViewerEvents(api);
+  if (refreshNow) {
+    refreshTrimbleExplorer().catch(err =>
+      console.warn("Explorer refresh after attach failed:", err)
+    );
+  }
+}
+
+window.addEventListener("modeliq:trimble-api-ready", (ev) => {
+  if (ev.detail?.api) {
+    attachWorkspaceApi(ev.detail.api, { refreshNow: true });
+  }
+});
+
+// If running as an extension inside Trimble Connect (window.parent !== window),
+// attach directly to the host Workspace API automatically.
+if (window.TrimbleConnectWorkspace && window.parent && window.parent !== window) {
+  window.TrimbleConnectWorkspace.connect(window.parent, handleWorkspaceEvent, 30000)
+    .then((hostApi) => {
+      attachWorkspaceApi(hostApi, { refreshNow: false });
+      return hostApi.viewer?.getModels?.("loaded").then((modelsRes) => {
+        const list = Array.isArray(modelsRes)
+          ? modelsRes
+          : (modelsRes?.models || modelsRes?.items || modelsRes?.data || []);
+        if (list.length) {
+          refreshTrimbleExplorer().catch(() => {});
+        }
+      }).catch(() => {});
+    })
+    .catch((err) => {
+      console.debug("Host extension auto-connect skipped:", err?.message || err);
+    });
 }
 
 viewerModeSelect.addEventListener("change", () => {
@@ -4102,59 +4178,12 @@ async function connectToTrimbleWorkspace() {
     );
 
     const api = await window.TrimbleConnectWorkspace.connect(
-
       trimbleViewerFrame,
-
-      (event, data) => {
-
-        console.log(
-          "Trimble Connect Workspace Event:",
-          event,
-          data
-        );
-
-        if (event === "viewer.onPicked") {
-          const picked = data?.data || data;
-          const pModelId = picked?.modelId;
-          const pRuntimeId = picked?.objectRuntimeId ?? picked?.objectRuntimeIds?.[0];
-          if (pModelId && pRuntimeId !== undefined && pRuntimeId !== null) {
-            const key = `${pModelId}:${pRuntimeId}`;
-            trimbleTreeState.selectedKey = key;
-            trimbleTreeState.selectedObject = { modelId: pModelId, runtimeId: pRuntimeId, key };
-            renderTrimbleTree();
-            showTrimbleProperties(pModelId, pRuntimeId).catch(err =>
-              console.warn("Picked object property lookup failed:", err)
-            );
-          }
-        } else if (event === "viewer.onSelectionChanged") {
-          syncTrimbleSelection(data?.data || data).catch(err =>
-            console.warn("Selection sync from event failed:", err)
-          );
-        } else if (
-          event === "viewer.onModelStateChanged" ||
-          event === "viewer.onPresentationChanged"
-        ) {
-          clearTimeout(trimbleTreeState.refreshTimer);
-          trimbleTreeState.refreshTimer = setTimeout(refreshTrimbleExplorer, 900);
-        } else if (
-          event === "embed.session.invalid" ||
-          event === "extension.sessionInvalid"
-        ) {
-
-          setTrimbleStatus(
-            "Trimble session expired. Please reconnect.",
-            true
-          );
-
-        }
-
-      },
-
+      handleWorkspaceEvent,
       30000
-
     );
 
-    trimbleWorkspaceAPI = api;
+    attachWorkspaceApi(api, { refreshNow: false });
 
     return api;
 
@@ -4464,11 +4493,12 @@ function buildHierarchyFromObjects(modelId, objects) {
 }
 
 async function fetchTrimbleModelObjects(API, modelId) {
-  if (typeof API.viewer.getObjects === "function") {
+  if (typeof API?.viewer?.getObjects === "function") {
     try {
       const result = await API.viewer.getObjects({
         modelObjectIds: [{ modelId, recursive: true }]
       });
+      console.log("API.viewer.getObjects({ recursive: true }) raw result:", modelId, result);
       const normalized = trimbleNormalizeObjects(result, modelId);
       if (normalized.length) return normalized;
     } catch (err) {
@@ -4479,6 +4509,7 @@ async function fetchTrimbleModelObjects(API, modelId) {
       const result = await API.viewer.getObjects({
         modelObjectIds: [{ modelId }]
       });
+      console.log("API.viewer.getObjects() raw result:", modelId, result);
       return trimbleNormalizeObjects(result, modelId);
     } catch (err) {
       console.warn("getObjects fallback failed:", err);
@@ -4542,6 +4573,7 @@ async function refreshTrimbleExplorer() {
   trimbleSetPanelMessage("Reading model hierarchy from Trimble Connect...");
   try {
     const modelsResult = await API.viewer.getModels("loaded");
+    console.log("API.viewer.getModels('loaded') raw result:", modelsResult);
     const models = Array.isArray(modelsResult) ? modelsResult :
       (modelsResult?.models || modelsResult?.items || modelsResult?.data || []);
     const modelNodes = [];
@@ -4976,7 +5008,7 @@ async function syncTrimbleSelection(selection) {
       renderTrimbleTree();
       propTitle.textContent = "Element Properties & Data";
       propTabs.replaceChildren();
-      propContent.innerHTML = '<div id="propMsg">Click or select an object in the Trimble Connect viewer to inspect attributes, property sets, and data.</div>';
+      propContent.innerHTML = '<div id="propMsg">Click or select an object to inspect attributes, property sets, and data.</div>';
       return;
     }
 
