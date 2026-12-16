@@ -1,0 +1,25 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>URL Redirect</title>
+</head>
+<body>
+<script>
+const links = {
+    bizcard: "/trimble-claude-mcp/pages/own/bizcard.html",
+    home: "/trimble-claude-mcp/pages/landing/buildtheimpossible.html"
+};
+
+const name = new URLSearchParams(
+    window.location.search
+).get("to");
+
+if (links[name]) {
+    window.location.replace(links[name]);
+} else {
+    document.body.innerHTML = "Short URL not found";
+}
+</script>
+</body>
+</html>
