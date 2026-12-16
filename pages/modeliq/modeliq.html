@@ -4123,7 +4123,10 @@ async function connectToTrimbleWorkspace() {
           syncTrimbleSelection(data?.data || data).catch(err =>
             console.warn("Selection sync from event failed:", err)
           );
-        } else if (event === "viewer.onModelStateChanged") {
+        } else if (
+          event === "viewer.onModelStateChanged" ||
+          event === "viewer.onPresentationChanged"
+        ) {
           clearTimeout(trimbleTreeState.refreshTimer);
           trimbleTreeState.refreshTimer = setTimeout(refreshTrimbleExplorer, 900);
         } else if (
@@ -4922,6 +4925,13 @@ function showTrimblePropertyTabs(objectProperties, defaultToRawData = false) {
 async function showTrimbleProperties(modelId, runtimeId) {
   try {
     const result = await trimbleWorkspaceAPI.viewer.getObjectProperties(modelId, [runtimeId]);
+    console.log("API.viewer.getObjectProperties(modelId, [runtimeId]):", {
+      modelId,
+      runtimeId,
+      result,
+      prettyJson: formatPrettyData(result)
+    });
+
     const objectProperties = Array.isArray(result)
       ? result[0]
       : (result?.objects?.[0] || result?.data?.[0] || result);
