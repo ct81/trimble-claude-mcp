@@ -10,7 +10,7 @@
 <script src="https://components.connect.trimble.com/trimble-connect-workspace-api/index.js"></script>
 <script src="modeliq-master.js" type="module" defer></script>
 
-<title>ModelIQ — Trimble Connect Workspace API Viewer</title>
+<title>ModelIQ — Explore. Inspect. Validate.</title>
 
 <style>
 :root {
@@ -839,8 +839,8 @@ body.trimble-view-mode #propContent {
   <strong>ModelIQ</strong>
 
   <select id="viewerMode" aria-label="Viewer mode">
+    <option value="modeliq" selected>ModelIQ Viewer</option>
     <option value="trimble">Trimble Connect Workspace Viewer</option>
-    <option value="modeliq">ModelIQ Viewer</option>
   </select>
 
   <button id="backgroundToggle"
@@ -1036,7 +1036,7 @@ body.trimble-view-mode #propContent {
     <div id="propTabs"></div>
 
     <div id="propContent">
-      <div id="propMsg">Click or select an object in the Trimble Connect viewer to inspect attributes, property sets, and data.</div>
+      <div id="propMsg">Click or select an object to inspect attributes, property sets, and data.</div>
     </div>
 
   </div>
@@ -1077,7 +1077,7 @@ body.trimble-view-mode #propContent {
     </div>
 
     <div id="tree">
-      <div class="note">Connect to Trimble Connect to load the model hierarchy tree.</div>
+      <div class="note">Load a model to see its tree.</div>
     </div>
 
   </div>
@@ -3890,18 +3890,12 @@ bottomMenu.querySelectorAll(".menu-btn").forEach((btn) => {
       if (nowActive && document.body.classList.contains("trimble-view-mode") && trimbleWorkspaceAPI) {
         refreshTrimbleExplorer();
       }
+      return;
     }
 
+    // Keep open nothing first for attributes & data buttons
     if (btn.dataset.tool === "attributes" || btn.dataset.tool === "data") {
-      propsPanel.style.display = nowActive ? "flex" : "none";
-      if (nowActive) {
-        propsWin.clamp();
-        propsWin.bringToFront();
-        if (btn.dataset.tool === "data" && trimbleTreeState.lastRawProperties) {
-          showTrimblePropertyTabs(trimbleTreeState.lastRawProperties, true);
-        }
-      }
-      setTrimbleStatus(`${btn.title} active.`);
+      setTrimbleStatus(`${btn.title} ${nowActive ? "selected" : "cleared"}.`);
     }
 
   });
@@ -4255,19 +4249,9 @@ async function initializeTrimbleViewer() {
   toggleExplorer(true);
   explorerBtn?.classList.add("active");
 
-  propsPanel.style.display = "flex";
-  if (!propsPanel.classList.contains("fpanel-custom-placed")) {
-    const width = Math.min(360, window.innerWidth - 16);
-    propsPanel.style.width = `${width}px`;
-    propsPanel.style.height = `${Math.min(400, window.innerHeight - 90)}px`;
-    propsPanel.style.left = `${Math.max(8, window.innerWidth - width - 12)}px`;
-    propsPanel.style.top = "68px";
-  }
-  propsWin.clamp();
-
   setTrimbleStatus(
     projectId
-      ? "Trimble Connect 3D Viewer initialized. TreeView & Properties ready."
+      ? "Trimble Connect 3D Viewer initialized. Explorer ready."
       : "Connected. Select a project and model in the viewer."
   );
 
@@ -4555,7 +4539,7 @@ async function refreshTrimbleExplorer() {
   }
   if (trimbleTreeState.loading) return;
   trimbleTreeState.loading = true;
-  trimbleSetPanelMessage("Reading model objects from Trimble Connect...");
+  trimbleSetPanelMessage("Reading model hierarchy from Trimble Connect...");
   try {
     const modelsResult = await API.viewer.getModels("loaded");
     const models = Array.isArray(modelsResult) ? modelsResult :
