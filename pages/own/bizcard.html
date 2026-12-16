@@ -413,10 +413,10 @@ $('vcopy').onclick=function(){
 };
 
 /* ---- TEST DATA: replaced by anything you saved earlier ---- */
-var D={iName:'Alex Morgan',iTag:'Founder · AI Consultant',iTel:'+1 555 010 2030',iMail:'alex@example.com',iIg:'@alexmorgan',iLi:'linkedin.com/in/alexmorgan',iX:'@alexmorgan',iWeb:'alexmorgan.example.com',iLang:'en-US',iAbout:'Alex Morgan is a founder and AI consultant based in San Francisco. Alex helps teams use AI to save time and grow. Services: AI strategy workshops, team training and custom automations. Available Monday to Friday, 9am to 5pm Pacific. Best contact: alex@example.com.'};
+var D={iName:'Chester Tan',iTag:'AI Housefly',iTel:'+65 9635 4497',iMail:'noodletan81@gmail.com',iIg:'@noodletan81',iLi:'linkedin.com/in/chester-tan-9960802a1',iX:'',iWeb:'https://ct81.github.io/trimble-claude-mcp/pages/landing/buildtheimpossible.html',iLang:'en-US',iAbout:'Chester Tan is a BiG and AI housefly based in Singapore. He helps teams use AI to save time and grow. Services: AI strategy workshops, team training and custom automations. Available Monday to Friday, 10am to 3pm Singapore Time (SGT). Best contact: noodletan81@gmail.com.'};
 Object.keys(D).forEach(function(k){$(k).value=D[k]});
-setT(qas[0],"Hi, I'm Alex Morgan. Welcome to my hologram business card.");
-qas[1].inp.value='What do you do?';setT(qas[1],'I help teams use AI to save time and grow their business.');addQA('Where are you based?');setT(qas[2],'I am based in San Francisco and work with clients around the world.');
+setT(qas[0],"Hi, I'm Chester Tan. Welcome to my hologram business card.");
+qas[1].inp.value='What do you do?';setT(qas[1],'I help teams use AI to save time and grow their business.');addQA('Where are you based?');setT(qas[2],'I am based in Singapore and work with clients around the world.');
 FIELDS.forEach(function(k){$(k).addEventListener('change',saveFields)});
 function pose(kind){return new Promise(function(res){
   var c=document.createElement('canvas');c.width=300;c.height=520;var g=c.getContext('2d');
