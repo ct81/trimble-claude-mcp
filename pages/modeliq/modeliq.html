@@ -22,7 +22,7 @@
   --tb-gray-3:#464d53;
 }
 
-- { scrollbar-color:var(--tb-blue) var(--tb-gray); box-sizing:border-box; }
+* { scrollbar-color:var(--tb-blue) var(--tb-gray); box-sizing:border-box; }
 ::-webkit-scrollbar { background:var(--tb-gray); width:8px; height:8px; }
 ::-webkit-scrollbar-thumb { background:var(--tb-blue); border-radius:4px; }
 ::-webkit-scrollbar-thumb:hover { background:var(--tb-yellow); }
@@ -3688,15 +3688,36 @@ async function boxOfAll() {
 
 function collectTrimbleTargetIds(sel) {
   if (!sel) return [];
-  if (Array.isArray(sel.ids) && sel.ids.length) return sel.ids;
-  if (sel.runtimeId !== undefined && sel.runtimeId !== null) return [sel.runtimeId];
-  return [];
+  const raw = Array.isArray(sel.ids) && sel.ids.length
+    ? sel.ids
+    : (sel.runtimeId !== undefined && sel.runtimeId !== null ? [sel.runtimeId] : []);
+  return [...new Set(raw.map(normalizeTrimbleRuntimeId).filter((id) => id !== null))];
+}
+
+function collectAllModelObjectIds(modelNode) {
+  const ids = new Set();
+  const walk = (n) => {
+    if (!n) return;
+    if (Array.isArray(n.ids)) {
+      for (const id of n.ids) {
+        const num = normalizeTrimbleRuntimeId(id);
+        if (num !== null) ids.add(num);
+      }
+    }
+    if (n.runtimeId !== undefined && n.runtimeId !== null) {
+      const num = normalizeTrimbleRuntimeId(n.runtimeId);
+      if (num !== null) ids.add(num);
+    }
+    for (const ch of n.children || []) walk(ch);
+  };
+  walk(modelNode);
+  return [...ids];
 }
 
 async function applyTrimbleSelection(modelId, ids, mode = "set") {
   const API = trimbleWorkspaceAPI;
   if (!API?.viewer?.setSelection || !ids?.length) return false;
-  const validIds = ids.filter((id) => isValidTrimbleRuntimeId(id));
+  const validIds = [...new Set(ids.map(normalizeTrimbleRuntimeId).filter((id) => id !== null))];
   if (!validIds.length) return false;
   const payload = modelId
     ? { modelObjectIds: [{ modelId, objectRuntimeIds: validIds }] }
@@ -3708,7 +3729,7 @@ async function applyTrimbleSelection(modelId, ids, mode = "set") {
 async function applyTrimbleIsolation(modelId, ids) {
   const API = trimbleWorkspaceAPI;
   if (!API?.viewer || !ids?.length) return false;
-  const validIds = ids.filter((id) => isValidTrimbleRuntimeId(id));
+  const validIds = [...new Set(ids.map(normalizeTrimbleRuntimeId).filter((id) => id !== null))];
   if (!validIds.length) return false;
 
   let applied = false;
@@ -3722,16 +3743,24 @@ async function applyTrimbleIsolation(modelId, ids) {
 
   try {
     if (typeof API.viewer.setObjectsState === "function") {
-      const payload = modelId
-        ? [{ modelId, objectRuntimeIds: validIds }]
-        : [{ objectRuntimeIds: validIds }];
-      await API.viewer.setObjectsState(payload, { visible: true }).catch(() => {});
-    }
-    if (typeof API.viewer.toggleObjects === "function") {
+      const targetModel = trimbleTreeState.models.find((m) => String(m.modelId || m.id) === String(modelId));
+      const allIds = targetModel ? collectAllModelObjectIds(targetModel) : [];
+      const keepSet = new Set(validIds.map(String));
+      const hideIds = allIds.filter((id) => !keepSet.has(String(id)));
+
+      if (hideIds.length && modelId) {
+        await API.viewer.setObjectsState([{ modelId, objectRuntimeIds: hideIds }], { visible: false }).catch(() => {});
+      }
+      if (modelId) {
+        await API.viewer.setObjectsState([{ modelId, objectRuntimeIds: validIds }], { visible: true }).catch(() => {});
+      }
+      applied = true;
+    } else if (typeof API.viewer.toggleObjects === "function") {
       await API.viewer.toggleObjects(
         modelId ? [{ modelId, objectRuntimeIds: validIds }] : validIds,
         true
       ).catch(() => {});
+      applied = true;
     }
   } catch (_) {}
 
@@ -3755,7 +3784,7 @@ async function zoomTrimbleSelection() {
     if (API?.viewer && typeof API.viewer.setCamera === "function") {
       try {
         await API.viewer.setCamera({ selected: true });
-        setTrimbleStatus(`Zoomed to ${sel?.label || "selection"}`);
+        setTrimbleStatus(`Highlighted & zoomed to ${sel?.label || "selection"}`);
         return;
       } catch (_) {}
     }
@@ -3764,7 +3793,7 @@ async function zoomTrimbleSelection() {
       const boxes = await API.viewer.getObjectBoundingBoxes(sel.modelId, ids);
       if (boxes && typeof API.viewer.setCamera === "function") {
         await API.viewer.setCamera({ boundingBoxes: boxes }).catch(() => {});
-        setTrimbleStatus(`Zoomed to ${sel?.label || "selection"}`);
+        setTrimbleStatus(`Highlighted & zoomed to ${sel?.label || "selection"}`);
         return;
       }
     }
@@ -3781,18 +3810,61 @@ async function zoomTrimbleSelection() {
     if (!sel && trimbleTreeState.models.length) {
       const firstModel = trimbleTreeState.models[0];
       const firstIds = collectTrimbleTargetIds(firstModel);
-      if (firstIds.length && API?.viewer?.setCamera) {
+      if (firstIds.length) {
         await applyTrimbleSelection(firstModel.modelId, firstIds, "set").catch(() => {});
-        await API.viewer.setCamera({ selected: true }).catch(() => {});
-        setTrimbleStatus(`Zoomed to ${firstModel.label}`);
+        if (API?.viewer?.setCamera) {
+          await API.viewer.setCamera({ selected: true }).catch(() => {});
+        }
+        setTrimbleStatus(`Highlighted & zoomed to ${firstModel.label}`);
         return;
       }
     }
 
-    setTrimbleStatus("Zoomed selection in Trimble Connect viewer.");
+    setTrimbleStatus(ids.length ? `Highlighted ${sel?.label || "selection"}` : "No valid object ID to highlight.");
   } catch (err) {
     setTrimbleStatus(`Zoom error: ${err.message || err}`, true);
   }
+}
+
+async function resetTrimbleViewerAndModel() {
+  const API = trimbleWorkspaceAPI;
+  const projectId = embedProjectInput.value.trim();
+  const modelId = embedModelInput.value.trim();
+
+  if (typeof API?.viewer?.setSelection === "function") {
+    await API.viewer.setSelection({ modelObjectIds: [] }, "set").catch(() => {});
+  }
+
+  if (typeof API?.viewer?.setObjectsState === "function") {
+    for (const m of trimbleTreeState.models) {
+      const mId = m.modelId || m.id;
+      const allIds = collectAllModelObjectIds(m);
+      if (mId && allIds.length) {
+        await API.viewer.setObjectsState([{ modelId: mId, objectRuntimeIds: allIds }], { visible: true }).catch(() => {});
+      }
+    }
+  }
+
+  if (typeof API?.embed?.init3DViewer === "function" && (projectId || modelId)) {
+    const config = {};
+    if (projectId) config.projectId = projectId;
+    if (modelId) config.modelId = modelId;
+    await API.embed.init3DViewer(config).catch(() => {});
+  }
+
+  if (typeof API?.viewer?.setCamera === "function") {
+    await API.viewer.setCamera({ fit: true }).catch(() => {});
+  }
+
+  trimbleTreeState.selectedKey = null;
+  trimbleTreeState.selectedObject = null;
+  trimbleTreeState.fallbackFetchedFileId = null;
+  if (exSearch.value) {
+    exSearch.value = "";
+  }
+
+  await refreshTrimbleExplorer();
+  setTrimbleStatus("Reset view and reloaded Trimble model.");
 }
 
 document.getElementById("exZoom").addEventListener("click", async () => {
@@ -3848,7 +3920,7 @@ document.getElementById("exIsolate").addEventListener("click", async () => {
       if (!ok) {
         return setTrimbleStatus("Unable to isolate in Trimble Connect viewer.", true);
       }
-      setTrimbleStatus(`Isolated / selected ${ids.length} item(s) in ${sel.label}`);
+      setTrimbleStatus(`Isolated ${ids.length} item(s) in ${sel.label}`);
     } catch (err) {
       setTrimbleStatus(`Isolate error: ${err.message || err}`, true);
     }
@@ -3884,21 +3956,8 @@ document.getElementById("exIsolate").addEventListener("click", async () => {
 document.getElementById("exReset").addEventListener("click", async () => {
 
   if (document.body.classList.contains("trimble-view-mode")) {
-    const API = trimbleWorkspaceAPI;
     try {
-      if (typeof API?.viewer?.setSelection === "function") {
-        await API.viewer.setSelection({ modelObjectIds: [] }, "set");
-      }
-      if (typeof API?.viewer?.setCamera === "function") {
-        await API.viewer.setCamera({ fit: true }).catch(() => {});
-      }
-      trimbleTreeState.selectedKey = null;
-      trimbleTreeState.selectedObject = null;
-      if (exSearch.value) {
-        exSearch.value = "";
-      }
-      renderTrimbleTree();
-      setTrimbleStatus("Reset selection and view.");
+      await resetTrimbleViewerAndModel();
     } catch (err) {
       setTrimbleStatus(`Reset error: ${err.message || err}`, true);
     }
@@ -4070,6 +4129,7 @@ let trimbleWorkspaceAPI = null;
 let trimbleFrameLoaded = false;
 let trimbleFrameLoadPromise = null;
 let trimbleConnectionPromise = null;
+let trimbleEventsSubscribed = false;
 
 function setTrimbleStatus(message, isError = false) {
 
@@ -4221,7 +4281,7 @@ async function connectToTrimbleWorkspace() {
           const picked = data?.data || data;
           const pModelId = typeof picked?.modelId === "string" && picked.modelId ? picked.modelId : null;
           const rawRuntimeId = picked?.objectRuntimeId ?? picked?.objectRuntimeIds?.[0];
-          const pRuntimeId = isValidTrimbleRuntimeId(rawRuntimeId) ? rawRuntimeId : null;
+          const pRuntimeId = isValidTrimbleRuntimeId(rawRuntimeId) ? normalizeTrimbleRuntimeId(rawRuntimeId) : null;
           if (pModelId && pRuntimeId !== null) {
             const key = `${pModelId}:${pRuntimeId}`;
             trimbleTreeState.selectedKey = key;
@@ -5540,6 +5600,8 @@ async function syncTrimbleSelection(selection) {
 }
 
 function subscribeTrimbleViewerEvents(API) {
+  if (trimbleEventsSubscribed) return;
+  trimbleEventsSubscribed = true;
   try {
     API.viewer?.onSelectionChanged?.addListener?.(async (eventName, eventData) => {
       await syncTrimbleSelection(eventData?.data || eventData || eventName);
