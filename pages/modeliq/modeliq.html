@@ -3696,9 +3696,11 @@ function collectTrimbleTargetIds(sel) {
 async function applyTrimbleSelection(modelId, ids, mode = "set") {
   const API = trimbleWorkspaceAPI;
   if (!API?.viewer?.setSelection || !ids?.length) return false;
+  const validIds = ids.filter((id) => isValidTrimbleRuntimeId(id));
+  if (!validIds.length) return false;
   const payload = modelId
-    ? { modelObjectIds: [{ modelId, objectRuntimeIds: ids }] }
-    : { modelObjectIds: ids.map((id) => ({ objectRuntimeIds: [id] })) };
+    ? { modelObjectIds: [{ modelId, objectRuntimeIds: validIds }] }
+    : { modelObjectIds: validIds.map((id) => ({ objectRuntimeIds: [id] })) };
   await API.viewer.setSelection(payload, mode);
   return true;
 }
@@ -3706,12 +3708,14 @@ async function applyTrimbleSelection(modelId, ids, mode = "set") {
 async function applyTrimbleIsolation(modelId, ids) {
   const API = trimbleWorkspaceAPI;
   if (!API?.viewer || !ids?.length) return false;
+  const validIds = ids.filter((id) => isValidTrimbleRuntimeId(id));
+  if (!validIds.length) return false;
 
   let applied = false;
 
   if (typeof API.viewer.setSelection === "function") {
     try {
-      await applyTrimbleSelection(modelId, ids, "set");
+      await applyTrimbleSelection(modelId, validIds, "set");
       applied = true;
     } catch (_) {}
   }
@@ -3719,13 +3723,13 @@ async function applyTrimbleIsolation(modelId, ids) {
   try {
     if (typeof API.viewer.setObjectsState === "function") {
       const payload = modelId
-        ? [{ modelId, objectRuntimeIds: ids }]
-        : [{ objectRuntimeIds: ids }];
+        ? [{ modelId, objectRuntimeIds: validIds }]
+        : [{ objectRuntimeIds: validIds }];
       await API.viewer.setObjectsState(payload, { visible: true }).catch(() => {});
     }
     if (typeof API.viewer.toggleObjects === "function") {
       await API.viewer.toggleObjects(
-        modelId ? [{ modelId, objectRuntimeIds: ids }] : ids,
+        modelId ? [{ modelId, objectRuntimeIds: validIds }] : validIds,
         true
       ).catch(() => {});
     }
@@ -4215,12 +4219,13 @@ async function connectToTrimbleWorkspace() {
 
         if (event === "viewer.onPicked") {
           const picked = data?.data || data;
-          const pModelId = picked?.modelId;
-          const pRuntimeId = picked?.objectRuntimeId ?? picked?.objectRuntimeIds?.[0];
-          if (pModelId && pRuntimeId !== undefined && pRuntimeId !== null) {
+          const pModelId = typeof picked?.modelId === "string" && picked.modelId ? picked.modelId : null;
+          const rawRuntimeId = picked?.objectRuntimeId ?? picked?.objectRuntimeIds?.[0];
+          const pRuntimeId = isValidTrimbleRuntimeId(rawRuntimeId) ? rawRuntimeId : null;
+          if (pModelId && pRuntimeId !== null) {
             const key = `${pModelId}:${pRuntimeId}`;
             trimbleTreeState.selectedKey = key;
-            trimbleTreeState.selectedObject = { modelId: pModelId, runtimeId: pRuntimeId, key };
+            trimbleTreeState.selectedObject = { modelId: pModelId, runtimeId: pRuntimeId, ids: [pRuntimeId], key };
             renderTrimbleTree();
             showTrimbleProperties(pModelId, pRuntimeId).catch(err =>
               console.warn("Picked object property lookup failed:", err)
@@ -4382,6 +4387,19 @@ const trimbleTreeState = {
   refreshTimer: null,
   fallbackFetchedFileId: null
 };
+
+function isValidTrimbleRuntimeId(id) {
+  if (typeof id === "number") return Number.isFinite(id);
+  if (typeof id === "string" && id.trim() !== "") {
+    return /^-?\d+$/.test(id.trim()) && Number.isFinite(Number(id.trim()));
+  }
+  return false;
+}
+
+function normalizeTrimbleRuntimeId(id) {
+  if (!isValidTrimbleRuntimeId(id)) return null;
+  return typeof id === "number" ? id : Number(String(id).trim());
+}
 
 function safeStringify(value, seen = new WeakSet()) {
   if (value === null || value === undefined) return String(value);
@@ -5115,17 +5133,16 @@ function renderTrimbleTree() {
             }
           }
 
-          const targetIds = collectTrimbleTargetIds(node);
-          if (targetIds.length) {
-            try {
-              await applyTrimbleSelection(node.modelId, targetIds, "set");
-            } catch (_) {}
-          }
-
-          if (node.modelId && node.runtimeId != null) {
-            await showTrimbleProperties(node.modelId, node.runtimeId);
-          } else if (node.fragModel && node.fragIds?.length) {
+          if (node.source === "modeliq-fallback" || node.fragModel) {
             await showModelIQFallbackProperties(node);
+          } else if (node.modelId && isValidTrimbleRuntimeId(node.runtimeId)) {
+            const targetIds = collectTrimbleTargetIds(node);
+            if (targetIds.length) {
+              try {
+                await applyTrimbleSelection(node.modelId, targetIds, "set");
+              } catch (_) {}
+            }
+            await showTrimbleProperties(node.modelId, node.runtimeId, node);
           }
 
           renderTrimbleTree();
@@ -5191,9 +5208,11 @@ function renderTrimbleTree() {
 
 async function showModelIQFallbackProperties(node) {
   try {
-    const localId = node.fragIds?.[0];
-    if (!node.fragModel || localId == null) return;
-    const [data] = await node.fragModel.getItemsData([localId], {
+    const localId = node?.fragIds?.[0] ?? (isValidTrimbleRuntimeId(node?.runtimeId) ? normalizeTrimbleRuntimeId(node.runtimeId) : null);
+    const fragModel = node?.fragModel || [...loadedFiles.values()].find((f) => f.visible)?.model;
+    if (!fragModel || localId === null || localId === undefined) return;
+
+    const [data] = await fragModel.getItemsData([localId], {
       attributesDefault: true,
       relations: {
         IsDefinedBy: { attributes: true, relations: true },
@@ -5201,6 +5220,7 @@ async function showModelIQFallbackProperties(node) {
       }
     });
     if (!data) return;
+
     const attrRows = attributeRows(data).map(([k, v]) => ({ name: k, value: v }));
     const psetTabs = collectPsets(data).map((ps) => ({
       name: ps.name,
@@ -5212,7 +5232,8 @@ async function showModelIQFallbackProperties(node) {
       ...psetTabs,
       { name: "Raw Data", kind: "raw", data }
     ];
-    propTitle.textContent = data.Name?.value || node.label || "Properties";
+
+    propTitle.textContent = data.Name?.value || node?.label || "Properties";
     propTabs.replaceChildren();
     const showTab = (index) => {
       [...propTabs.children].forEach((b, i) => b.classList.toggle("active", i === index));
@@ -5230,7 +5251,8 @@ async function showModelIQFallbackProperties(node) {
       b.addEventListener("click", () => showTab(index));
       propTabs.appendChild(b);
     });
-    showTab(0);
+    const dataBtnActive = document.querySelector('#bottomMenu .menu-btn[data-tool="data"]')?.classList.contains("active");
+    showTab(dataBtnActive ? tabs.length - 1 : 0);
     propsPanel.style.display = "flex";
     propsWin.clamp();
   } catch (err) {
@@ -5240,7 +5262,10 @@ async function showModelIQFallbackProperties(node) {
 
 function findTrimbleNodeByRuntimeId(nodes, runtimeId) {
   for (const n of nodes || []) {
-    if (String(n.runtimeId) === String(runtimeId)) {
+    if (n.runtimeId !== undefined && n.runtimeId !== null && String(n.runtimeId) === String(runtimeId)) {
+      return n;
+    }
+    if (Array.isArray(n.fragIds) && n.fragIds.some((fid) => String(fid) === String(runtimeId))) {
       return n;
     }
     const found = findTrimbleNodeByRuntimeId(n.children, runtimeId);
@@ -5397,22 +5422,34 @@ function showTrimblePropertyTabs(objectProperties, defaultToRawData = false) {
   propsWin.clamp();
 }
 
-async function showTrimbleProperties(modelId, runtimeId) {
-  if (!trimbleWorkspaceAPI?.viewer?.getObjectProperties) return;
-  try {
-    const result = await trimbleWorkspaceAPI.viewer.getObjectProperties(modelId, [runtimeId]);
-    console.log("API.viewer.getObjectProperties(modelId, [runtimeId]):", {
-      modelId,
-      runtimeId,
-      result,
-      json: formatPrettyData(result)
-    });
+async function showTrimbleProperties(modelId, runtimeId, matchedNode = null) {
+  const numRuntimeId = normalizeTrimbleRuntimeId(runtimeId);
 
+  if (matchedNode?.source === "modeliq-fallback" || matchedNode?.fragModel) {
+    await showModelIQFallbackProperties(matchedNode);
+    return;
+  }
+
+  if (!trimbleWorkspaceAPI?.viewer?.getObjectProperties || typeof modelId !== "string" || !modelId || numRuntimeId === null) {
+    const fallbackNode = matchedNode || trimbleTreeState.selectedObject;
+    if (fallbackNode?.fragModel || fallbackNode?.source === "modeliq-fallback") {
+      await showModelIQFallbackProperties(fallbackNode);
+    }
+    return;
+  }
+
+  try {
+    const result = await trimbleWorkspaceAPI.viewer.getObjectProperties(modelId, [numRuntimeId]);
     const objectProperties = Array.isArray(result)
       ? result[0]
       : (result?.objects?.[0] || result?.data?.[0] || result);
 
-    if (!objectProperties) {
+    if (!objectProperties || typeof objectProperties !== "object") {
+      const fallbackNode = matchedNode || findTrimbleNodeByRuntimeId(trimbleTreeState.models, numRuntimeId);
+      if (fallbackNode?.fragModel) {
+        await showModelIQFallbackProperties(fallbackNode);
+        return;
+      }
       propTitle.textContent = "Element Properties";
       propTabs.replaceChildren();
       propContent.innerHTML = '<div id="propMsg">No property data returned for this object.</div>';
@@ -5423,10 +5460,20 @@ async function showTrimbleProperties(modelId, runtimeId) {
     const dataBtnActive = document.querySelector('#bottomMenu .menu-btn[data-tool="data"]')?.classList.contains("active");
     showTrimblePropertyTabs(objectProperties, !!dataBtnActive);
   } catch (error) {
-    console.error("Trimble property lookup failed", error);
+    const msg = String(error?.message || error || "");
+    const fallbackNode = matchedNode || findTrimbleNodeByRuntimeId(trimbleTreeState.models, numRuntimeId);
+    if (fallbackNode?.fragModel) {
+      await showModelIQFallbackProperties(fallbackNode);
+      return;
+    }
+    if (msg.includes("identifierType")) {
+      console.warn("Trimble getObjectProperties skipped due to unindexed/missing identifierType on entity:", { modelId, runtimeId: numRuntimeId });
+      return;
+    }
+    console.warn("Trimble property lookup failed:", error);
     propTitle.textContent = "Element Properties";
     propTabs.replaceChildren();
-    propContent.innerHTML = `<div id="propMsg">Unable to load properties: ${error.message || error}</div>`;
+    propContent.innerHTML = `<div id="propMsg">Unable to load properties: ${msg || "Unknown error"}</div>`;
     propsPanel.style.display = "flex";
   }
 }
@@ -5441,15 +5488,28 @@ async function syncTrimbleSelection(selection) {
        current?.data?.modelObjectIds || current?.detail?.modelObjectIds || []));
 
     if (!Array.isArray(entries) || !entries.length) {
-      current = await trimbleWorkspaceAPI.viewer.getSelection();
-      entries = Array.isArray(current) ? current :
-        (Array.isArray(current?.data) ? current.data :
-         current?.modelObjectIds || current?.selection?.modelObjectIds || []);
+      try {
+        current = await trimbleWorkspaceAPI.viewer.getSelection();
+        entries = Array.isArray(current) ? current :
+          (Array.isArray(current?.data) ? current.data :
+           current?.modelObjectIds || current?.selection?.modelObjectIds || []);
+      } catch (selErr) {
+        const selMsg = String(selErr?.message || selErr || "");
+        if (!selMsg.includes("identifierType")) {
+          console.warn("Trimble getSelection skipped:", selErr);
+        }
+        return;
+      }
     }
 
-    const first = entries[0];
-    const runtimeId = first?.objectRuntimeIds?.[0];
-    if (!first?.modelId || runtimeId === undefined || runtimeId === null) {
+    const first = Array.isArray(entries) ? entries.find(
+      (e) => e && typeof e === "object" && typeof e.modelId === "string" && e.modelId && Array.isArray(e.objectRuntimeIds) && e.objectRuntimeIds.length
+    ) : null;
+
+    const rawRuntimeId = first?.objectRuntimeIds?.find((id) => isValidTrimbleRuntimeId(id));
+    const runtimeId = normalizeTrimbleRuntimeId(rawRuntimeId);
+
+    if (!first?.modelId || runtimeId === null) {
       trimbleTreeState.selectedKey = null;
       trimbleTreeState.selectedObject = null;
       renderTrimbleTree();
@@ -5459,15 +5519,23 @@ async function syncTrimbleSelection(selection) {
       return;
     }
 
-    const model = trimbleTreeState.models.find(m => m.id === first.modelId);
-    const item = findTrimbleNodeByRuntimeId(model?.children, runtimeId);
-    if (item) trimbleTreeState.selectedKey = item.key;
-    else trimbleTreeState.selectedKey = `${first.modelId}:node:${runtimeId}`;
-    trimbleTreeState.selectedObject = item || { modelId: first.modelId, runtimeId, ids: [runtimeId], key: trimbleTreeState.selectedKey };
+    const model = trimbleTreeState.models.find(m => String(m.id) === String(first.modelId) || String(m.modelId) === String(first.modelId));
+    const item = findTrimbleNodeByRuntimeId(model?.children || trimbleTreeState.models, runtimeId);
+    if (item) {
+      trimbleTreeState.selectedKey = item.key;
+      trimbleTreeState.selectedObject = item;
+    } else {
+      trimbleTreeState.selectedKey = `${first.modelId}:node:${runtimeId}`;
+      trimbleTreeState.selectedObject = { modelId: first.modelId, runtimeId, ids: [runtimeId], key: trimbleTreeState.selectedKey };
+    }
+
     renderTrimbleTree();
-    await showTrimbleProperties(first.modelId, runtimeId);
+    await showTrimbleProperties(first.modelId, runtimeId, item);
   } catch (error) {
-    console.warn("Unable to synchronize Trimble selection", error);
+    const msg = String(error?.message || error || "");
+    if (!msg.includes("identifierType")) {
+      console.warn("Unable to synchronize Trimble selection:", error);
+    }
   }
 }
 
