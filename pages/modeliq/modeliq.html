@@ -3613,6 +3613,18 @@ async function onNodeClick(node) {
 
   try {
 
+    console.log("[ModelIQ Treeview] Clicked item:", {
+      id: node.id,
+      label: node.label,
+      kind: node.kind || (node.leaf ? "leaf" : "node"),
+      leaf: !!node.leaf,
+      category: node.category || "",
+      ids: node.ids || [],
+      childCount: (node.children || []).length,
+      model: node.model,
+      rawNode: node
+    });
+
     await selectObjects(node.model, node.ids, 0);
 
     markNode(node.id);
@@ -5111,6 +5123,24 @@ function nodeMatchesQuery(node, q) {
   return (node.children || []).some(ch => nodeMatchesQuery(ch, q));
 }
 
+function logTrimbleClickedItem(node, extra = {}) {
+  console.log("[Trimble Treeview] Clicked item:", {
+    key: node?.key ?? null,
+    label: node?.label ?? "",
+    type: node?.type ?? "unknown",
+    source: node?.source ?? "unknown",
+    className: node?.className ?? "",
+    badge: node?.badge ?? "",
+    modelId: node?.modelId ?? node?.id ?? null,
+    runtimeId: node?.runtimeId ?? null,
+    ids: node?.ids ?? [],
+    fragIds: node?.fragIds ?? [],
+    ...extra,
+    object: node?.object ?? null,
+    rawNode: node
+  });
+}
+
 function renderTrimbleTree() {
   const q = exSearch.value.trim().toLowerCase();
   const root = document.createDocumentFragment();
@@ -5182,6 +5212,12 @@ function renderTrimbleTree() {
           renderTrimbleTree();
         },
         onRowClick: async () => {
+          logTrimbleClickedItem(node, {
+            level,
+            hasChildren: hasKids,
+            leafCount: leafCount ?? 0
+          });
+
           trimbleTreeState.selectedKey = node.key;
           trimbleTreeState.selectedObject = node;
 
@@ -5240,6 +5276,12 @@ function renderTrimbleTree() {
         renderTrimbleTree();
       },
       onRowClick: () => {
+        logTrimbleClickedItem(model, {
+          level: 0,
+          hasChildren: hasKids,
+          leafCount: model.count ?? 0
+        });
+
         trimbleTreeState.selectedKey = model.key;
         trimbleTreeState.selectedObject = model;
         if (trimbleTreeState.collapsedKeys.has(model.key)) {
