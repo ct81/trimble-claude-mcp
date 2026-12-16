@@ -22,7 +22,7 @@
   --tb-gray-3:#464d53;
 }
 
-* { scrollbar-color:var(--tb-blue) var(--tb-gray); box-sizing:border-box; }
+- { scrollbar-color:var(--tb-blue) var(--tb-gray); box-sizing:border-box; }
 ::-webkit-scrollbar { background:var(--tb-gray); width:8px; height:8px; }
 ::-webkit-scrollbar-thumb { background:var(--tb-blue); border-radius:4px; }
 ::-webkit-scrollbar-thumb:hover { background:var(--tb-yellow); }
@@ -1476,10 +1476,12 @@ fragments.models.list.onItemSet.add(({ value:model }) => {
 
   fragments.update(true);
 
-  setTimeout(() => {
-    fitGrid();
-    fitCamera(model.object);
-  }, 500);
+  if (!document.body.classList.contains("trimble-view-mode")) {
+    setTimeout(() => {
+      fitGrid();
+      fitCamera(model.object);
+    }, 500);
+  }
 
 });
 
@@ -1752,7 +1754,9 @@ async function convertIfc(bytes) {
 
 }
 
-async function showModel(bytes, type, name = "Model") {
+async function showModel(bytes, type, name = "Model", options = {}) {
+
+  const { skipTree = false } = options;
 
   if (!bytes.byteLength) {
     throw new Error("Empty file received");
@@ -1774,42 +1778,50 @@ async function showModel(bytes, type, name = "Model") {
 
   await fragments.load(fragBytes, { modelId });
 
+  const model = fragments.models.list.get(modelId);
+
   loadedFiles.set(modelId, {
     name,
-    model:fragments.models.list.get(modelId),
+    model,
     visible:true
   });
 
   await queueOpacity(
-    [fragments.models.list.get(modelId)],
+    [model],
     opacity
   );
 
   renderFileList();
 
-  setTimeout(fitGrid, 1500);
-
-  try {
-
-    setStatus("Building model tree...");
-
-    await addToTree(
-      fragments.models.list.get(modelId),
-      name
-    );
-
-    setStatus("Model loaded successfully!");
-
-  } catch (e) {
-
-    console.warn("Tree build failed:", e);
-
-    setStatus(
-      "Model loaded (explorer tree unavailable: " +
-      (e.message || e) + ")"
-    );
-
+  if (!document.body.classList.contains("trimble-view-mode")) {
+    setTimeout(fitGrid, 1500);
   }
+
+  if (!skipTree) {
+    try {
+
+      setStatus("Building model tree...");
+
+      await addToTree(
+        model,
+        name
+      );
+
+      setStatus("Model loaded successfully!");
+
+    } catch (e) {
+
+      console.warn("Tree build failed:", e);
+
+      setStatus(
+        "Model loaded (explorer tree unavailable: " +
+        (e.message || e) + ")"
+      );
+
+    }
+  }
+
+  return { modelId, model, name };
 
 }
 
@@ -3362,7 +3374,7 @@ function buildNode(n, model, names) {
 
 }
 
-async function addToTree(model, fileName) {
+async function buildModelIQHierarchyNodes(model) {
 
   const root = await model.getSpatialStructure();
 
@@ -3380,9 +3392,15 @@ async function addToTree(model, fileName) {
 
   const names = await fetchNames(model, allIds);
 
-  const tops = expandKids([root])
+  return expandKids([root])
     .map((k) => buildNode(k, model, names))
     .filter(Boolean);
+
+}
+
+async function addToTree(model, fileName) {
+
+  const tops = await buildModelIQHierarchyNodes(model);
 
   const fileNode = mk({
     label:fileName,
@@ -3668,25 +3686,108 @@ async function boxOfAll() {
 
 }
 
+function collectTrimbleTargetIds(sel) {
+  if (!sel) return [];
+  if (Array.isArray(sel.ids) && sel.ids.length) return sel.ids;
+  if (sel.runtimeId !== undefined && sel.runtimeId !== null) return [sel.runtimeId];
+  return [];
+}
+
+async function applyTrimbleSelection(modelId, ids, mode = "set") {
+  const API = trimbleWorkspaceAPI;
+  if (!API?.viewer?.setSelection || !ids?.length) return false;
+  const payload = modelId
+    ? { modelObjectIds: [{ modelId, objectRuntimeIds: ids }] }
+    : { modelObjectIds: ids.map((id) => ({ objectRuntimeIds: [id] })) };
+  await API.viewer.setSelection(payload, mode);
+  return true;
+}
+
+async function applyTrimbleIsolation(modelId, ids) {
+  const API = trimbleWorkspaceAPI;
+  if (!API?.viewer || !ids?.length) return false;
+
+  let applied = false;
+
+  if (typeof API.viewer.setSelection === "function") {
+    try {
+      await applyTrimbleSelection(modelId, ids, "set");
+      applied = true;
+    } catch (_) {}
+  }
+
+  try {
+    if (typeof API.viewer.setObjectsState === "function") {
+      const payload = modelId
+        ? [{ modelId, objectRuntimeIds: ids }]
+        : [{ objectRuntimeIds: ids }];
+      await API.viewer.setObjectsState(payload, { visible: true }).catch(() => {});
+    }
+    if (typeof API.viewer.toggleObjects === "function") {
+      await API.viewer.toggleObjects(
+        modelId ? [{ modelId, objectRuntimeIds: ids }] : ids,
+        true
+      ).catch(() => {});
+    }
+  } catch (_) {}
+
+  return applied;
+}
+
 async function zoomTrimbleSelection() {
   const API = trimbleWorkspaceAPI;
   const sel = trimbleTreeState.selectedObject;
-  if (!API?.viewer) return;
+  const ids = collectTrimbleTargetIds(sel);
+
+  if (!sel && !trimbleTreeState.models.length) {
+    return setTrimbleStatus("Load a model or select a node in the tree first.", true);
+  }
+
   try {
-    const ids = sel?.ids?.length
-      ? sel.ids
-      : (sel?.runtimeId != null ? [sel.runtimeId] : []);
-    if (sel?.modelId && ids.length) {
-      await API.viewer.setCamera({
-        selected: true
-      }).catch(async () => {
-        if (typeof API.viewer.getObjectBoundingBoxes === "function") {
-          await API.viewer.getObjectBoundingBoxes(sel.modelId, ids);
-        }
-      });
+    if (API?.viewer && ids.length) {
+      await applyTrimbleSelection(sel?.modelId, ids, "set").catch(() => {});
     }
+
+    if (API?.viewer && typeof API.viewer.setCamera === "function") {
+      try {
+        await API.viewer.setCamera({ selected: true });
+        setTrimbleStatus(`Zoomed to ${sel?.label || "selection"}`);
+        return;
+      } catch (_) {}
+    }
+
+    if (API?.viewer && sel?.modelId && ids.length && typeof API.viewer.getObjectBoundingBoxes === "function") {
+      const boxes = await API.viewer.getObjectBoundingBoxes(sel.modelId, ids);
+      if (boxes && typeof API.viewer.setCamera === "function") {
+        await API.viewer.setCamera({ boundingBoxes: boxes }).catch(() => {});
+        setTrimbleStatus(`Zoomed to ${sel?.label || "selection"}`);
+        return;
+      }
+    }
+
+    if (sel?.fragModel && sel?.fragIds?.length) {
+      const box = new THREE.Box3();
+      const groupBox = await sel.fragModel.getMergedBox(sel.fragIds);
+      box.union(groupBox.applyMatrix4(sel.fragModel.object.matrixWorld));
+      zoomBox(box);
+      setTrimbleStatus(`Zoomed to ${sel.label}`);
+      return;
+    }
+
+    if (!sel && trimbleTreeState.models.length) {
+      const firstModel = trimbleTreeState.models[0];
+      const firstIds = collectTrimbleTargetIds(firstModel);
+      if (firstIds.length && API?.viewer?.setCamera) {
+        await applyTrimbleSelection(firstModel.modelId, firstIds, "set").catch(() => {});
+        await API.viewer.setCamera({ selected: true }).catch(() => {});
+        setTrimbleStatus(`Zoomed to ${firstModel.label}`);
+        return;
+      }
+    }
+
+    setTrimbleStatus("Zoomed selection in Trimble Connect viewer.");
   } catch (err) {
-    console.warn("Trimble zoom skipped:", err);
+    setTrimbleStatus(`Zoom error: ${err.message || err}`, true);
   }
 }
 
@@ -3733,21 +3834,17 @@ document.getElementById("exZoom").addEventListener("click", async () => {
 document.getElementById("exIsolate").addEventListener("click", async () => {
 
   if (document.body.classList.contains("trimble-view-mode")) {
-    const API = trimbleWorkspaceAPI;
     const sel = trimbleTreeState.selectedObject;
-    const ids = sel?.ids?.length
-      ? sel.ids
-      : (sel?.runtimeId != null ? [sel.runtimeId] : []);
-    if (!API?.viewer || !sel?.modelId || !ids.length) {
+    const ids = collectTrimbleTargetIds(sel);
+    if (!sel || !ids.length) {
       return setTrimbleStatus("Select an object or group in the tree first.", true);
     }
     try {
-      if (typeof API.viewer.setSelection === "function") {
-        await API.viewer.setSelection({
-          modelObjectIds: [{ modelId: sel.modelId, objectRuntimeIds: ids }]
-        }, "set");
+      const ok = await applyTrimbleIsolation(sel.modelId, ids);
+      if (!ok) {
+        return setTrimbleStatus("Unable to isolate in Trimble Connect viewer.", true);
       }
-      setTrimbleStatus(`Selected ${ids.length} item(s) in ${sel.label}`);
+      setTrimbleStatus(`Isolated / selected ${ids.length} item(s) in ${sel.label}`);
     } catch (err) {
       setTrimbleStatus(`Isolate error: ${err.message || err}`, true);
     }
@@ -3788,10 +3885,16 @@ document.getElementById("exReset").addEventListener("click", async () => {
       if (typeof API?.viewer?.setSelection === "function") {
         await API.viewer.setSelection({ modelObjectIds: [] }, "set");
       }
+      if (typeof API?.viewer?.setCamera === "function") {
+        await API.viewer.setCamera({ fit: true }).catch(() => {});
+      }
       trimbleTreeState.selectedKey = null;
       trimbleTreeState.selectedObject = null;
+      if (exSearch.value) {
+        exSearch.value = "";
+      }
       renderTrimbleTree();
-      setTrimbleStatus("Reset selection.");
+      setTrimbleStatus("Reset selection and view.");
     } catch (err) {
       setTrimbleStatus(`Reset error: ${err.message || err}`, true);
     }
@@ -3887,13 +3990,12 @@ bottomMenu.querySelectorAll(".menu-btn").forEach((btn) => {
 
     if (btn.dataset.tool === "explorer") {
       toggleExplorer(nowActive);
-      if (nowActive && document.body.classList.contains("trimble-view-mode") && trimbleWorkspaceAPI) {
+      if (nowActive && document.body.classList.contains("trimble-view-mode")) {
         refreshTrimbleExplorer();
       }
       return;
     }
 
-    // Keep open nothing first for attributes & data buttons
     if (btn.dataset.tool === "attributes" || btn.dataset.tool === "data") {
       setTrimbleStatus(`${btn.title} ${nowActive ? "selected" : "cleared"}.`);
     }
@@ -3982,9 +4084,7 @@ viewerModeSelect.addEventListener("change", () => {
 
     document.body.classList.add("trimble-view-mode");
     setBottomMenuOpen(true);
-    if (trimbleWorkspaceAPI) {
-      refreshTrimbleExplorer();
-    }
+    refreshTrimbleExplorer();
 
   } else {
 
@@ -4279,7 +4379,8 @@ const trimbleTreeState = {
   selectedObject: null,
   lastRawProperties: null,
   loading: false,
-  refreshTimer: null
+  refreshTimer: null,
+  fallbackFetchedFileId: null
 };
 
 function safeStringify(value, seen = new WeakSet()) {
@@ -4367,7 +4468,7 @@ function trimbleNormalizeObjects(result, expectedModelId) {
 }
 
 function trimbleObjectId(object) {
-  return object?.id ?? object?.objectRuntimeId ?? object?.runtimeId ?? object?.objectId;
+  return object?.id ?? object?.objectRuntimeId ?? object?.runtimeId ?? object?.objectId ?? object?.entityId;
 }
 
 function trimbleParentId(object) {
@@ -4392,6 +4493,257 @@ function trimbleObjectLabel(object) {
     `${trimbleObjectClass(object)} #${trimbleObjectId(object) ?? ""}`;
 }
 
+function extractHierarchyIds(raw) {
+  if (!raw) return [];
+  const list = Array.isArray(raw)
+    ? raw
+    : (Array.isArray(raw?.entityIds) ? raw.entityIds :
+      (Array.isArray(raw?.children) ? raw.children :
+      (Array.isArray(raw?.parents) ? raw.parents :
+      (Array.isArray(raw?.items) ? raw.items :
+      (Array.isArray(raw?.data) ? raw.data : [])))));
+
+  const ids = [];
+  for (const item of list) {
+    if (typeof item === "number" || typeof item === "string") {
+      if (item !== "") ids.push(item);
+    } else if (item && typeof item === "object") {
+      const id = trimbleObjectId(item);
+      if (id !== undefined && id !== null) ids.push(id);
+      if (Array.isArray(item.children)) {
+        ids.push(...extractHierarchyIds(item.children));
+      }
+      if (Array.isArray(item.parents)) {
+        ids.push(...extractHierarchyIds(item.parents));
+      }
+    }
+  }
+  return ids;
+}
+
+function extractParentChildPairs(raw, defaultParentId = null, defaultChildId = null) {
+  const pairs = [];
+  const list = Array.isArray(raw)
+    ? raw
+    : (Array.isArray(raw?.items) ? raw.items :
+      (Array.isArray(raw?.data) ? raw.data :
+      (Array.isArray(raw?.hierarchy) ? raw.hierarchy :
+      (Array.isArray(raw?.parents) ? raw.parents :
+      (Array.isArray(raw?.children) ? raw.children : [])))));
+
+  for (const entry of list) {
+    if (typeof entry === "number" || typeof entry === "string") {
+      if (defaultParentId !== null && entry !== "") {
+        pairs.push({ parentId: defaultParentId, childId: entry });
+      } else if (defaultChildId !== null && entry !== "") {
+        pairs.push({ parentId: entry, childId: defaultChildId });
+      }
+    } else if (entry && typeof entry === "object") {
+      const eid = trimbleObjectId(entry);
+      const pid = entry.parentId ?? entry.parentRuntimeId ?? (defaultChildId !== null ? eid : defaultParentId);
+      const cid = entry.childId ?? entry.childRuntimeId ?? (defaultParentId !== null ? eid : defaultChildId);
+      if (pid !== undefined && pid !== null && cid !== undefined && cid !== null && String(pid) !== String(cid)) {
+        pairs.push({ parentId: pid, childId: cid });
+      }
+      if (Array.isArray(entry.children)) {
+        const currentParent = eid ?? defaultParentId;
+        for (const ch of entry.children) {
+          const chId = typeof ch === "object" ? trimbleObjectId(ch) : ch;
+          if (currentParent != null && chId != null && String(currentParent) !== String(chId)) {
+            pairs.push({ parentId: currentParent, childId: chId });
+          }
+          pairs.push(...extractParentChildPairs(ch, chId ?? currentParent, null));
+        }
+      }
+    }
+  }
+  return pairs;
+}
+
+async function fetchTrimbleModelObjects(API, modelId) {
+  if (typeof API.viewer.getObjects === "function") {
+    try {
+      const result = await API.viewer.getObjects({
+        modelObjectIds: [{ modelId, recursive: true }]
+      });
+      const normalized = trimbleNormalizeObjects(result, modelId);
+      if (normalized.length) return normalized;
+    } catch (err) {
+      console.warn("getObjects({ recursive: true }) failed, trying non-recursive:", err);
+    }
+
+    try {
+      const result = await API.viewer.getObjects({
+        modelObjectIds: [{ modelId }]
+      });
+      return trimbleNormalizeObjects(result, modelId);
+    } catch (err) {
+      console.warn("getObjects fallback failed:", err);
+    }
+  }
+  return [];
+}
+
+async function buildTrimbleHierarchyFromAPI(API, modelId, objects = []) {
+  const hasGetChildren = typeof API?.viewer?.getHierarchyChildren === "function";
+  const hasGetParents = typeof API?.viewer?.getHierarchyParents === "function";
+  if (!hasGetChildren && !hasGetParents) {
+    return null;
+  }
+
+  const objById = new Map();
+  for (const obj of objects) {
+    const id = trimbleObjectId(obj);
+    if (id !== undefined && id !== null) {
+      objById.set(String(id), obj);
+    }
+  }
+
+  const allIds = [...objById.keys()].map((k) => Number.isFinite(Number(k)) && String(Number(k)) === k ? Number(k) : k);
+  const childrenByParent = new Map();
+  const allDiscoveredIds = new Set(allIds.map(String));
+  const childIdSet = new Set();
+
+  const registerEdge = (parentId, childId) => {
+    if (parentId === undefined || parentId === null || childId === undefined || childId === null) return;
+    const pKey = String(parentId);
+    const cKey = String(childId);
+    if (pKey === cKey) return;
+    allDiscoveredIds.add(pKey);
+    allDiscoveredIds.add(cKey);
+    childIdSet.add(cKey);
+    if (!childrenByParent.has(pKey)) childrenByParent.set(pKey, new Set());
+    childrenByParent.get(pKey).add(cKey);
+  };
+
+  let rootCandidates = [...allIds];
+
+  if (hasGetParents && allIds.length) {
+    try {
+      const parentsRes = await API.viewer.getHierarchyParents(modelId, allIds, undefined, true);
+      const edges = extractParentChildPairs(parentsRes, null, null);
+      for (const e of edges) {
+        registerEdge(e.parentId, e.childId);
+      }
+
+      const topParents = new Set();
+      const collectTop = (raw) => {
+        if (!raw) return;
+        if (Array.isArray(raw)) {
+          raw.forEach(collectTop);
+        } else if (typeof raw === "object") {
+          const id = trimbleObjectId(raw);
+          const pid = raw.parentId ?? raw.parentRuntimeId;
+          if (id != null && (pid == null || !allDiscoveredIds.has(String(pid)))) {
+            topParents.add(id);
+          }
+          if (Array.isArray(raw.parents)) raw.parents.forEach(collectTop);
+          if (Array.isArray(raw.items)) raw.items.forEach(collectTop);
+          if (Array.isArray(raw.data)) raw.data.forEach(collectTop);
+        }
+      };
+      collectTop(parentsRes);
+      if (topParents.size) {
+        rootCandidates = [...topParents];
+      }
+    } catch (err) {
+      console.warn("getHierarchyParents failed:", err);
+    }
+  }
+
+  if (hasGetChildren) {
+    const visitedParents = new Set();
+    let frontier = rootCandidates.length ? [...rootCandidates] : [...allIds];
+    let depth = 0;
+
+    while (frontier.length && depth < 25) {
+      const batch = frontier.filter((id) => !visitedParents.has(String(id)));
+      if (!batch.length) break;
+      batch.forEach((id) => visitedParents.add(String(id)));
+
+      const nextFrontier = [];
+      for (let i = 0; i < batch.length; i += 200) {
+        const chunk = batch.slice(i, i + 200);
+        try {
+          const res = await API.viewer.getHierarchyChildren(modelId, chunk, undefined, false);
+          if (Array.isArray(res) && res.length === chunk.length && res.some((item) => Array.isArray(item) || item?.children)) {
+            res.forEach((item, idx) => {
+              const parentId = chunk[idx];
+              const childIds = extractHierarchyIds(item);
+              for (const cid of childIds) {
+                registerEdge(parentId, cid);
+                if (!visitedParents.has(String(cid))) nextFrontier.push(cid);
+              }
+            });
+          } else {
+            const childIds = extractHierarchyIds(res);
+            for (const cid of childIds) {
+              for (const pid of chunk) {
+                registerEdge(pid, cid);
+              }
+              if (!visitedParents.has(String(cid))) nextFrontier.push(cid);
+            }
+          }
+        } catch (err) {
+          console.warn("getHierarchyChildren chunk failed:", err);
+        }
+      }
+
+      frontier = nextFrontier;
+      depth++;
+    }
+  }
+
+  if (!childrenByParent.size) {
+    return null;
+  }
+
+  const roots = [...allDiscoveredIds].filter((idKey) => !childIdSet.has(idKey));
+  const activeRoots = roots.length ? roots : [...childrenByParent.keys()];
+  const visiting = new Set();
+
+  function buildTreeNode(idKey) {
+    if (visiting.has(idKey)) return null;
+    visiting.add(idKey);
+
+    const rawObj = objById.get(idKey) || { id: idKey, class: "Entity" };
+    const runtimeId = trimbleObjectId(rawObj) ?? idKey;
+    const cls = trimbleObjectClass(rawObj);
+    const childKeys = [...(childrenByParent.get(idKey) || [])];
+    const children = childKeys
+      .map((ck) => buildTreeNode(ck))
+      .filter(Boolean)
+      .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+
+    visiting.delete(idKey);
+
+    const upperCls = String(cls || "").toUpperCase();
+    const hasKids = children.length > 0;
+    const isSpatial = TRIMBLE_SPATIAL_CLASSES.has(upperCls) || hasKids;
+
+    return {
+      type: isSpatial ? "spatial" : "object",
+      source: "trimble-hierarchy",
+      modelId,
+      runtimeId,
+      ids: hasKids ? [...new Set([runtimeId, ...children.flatMap((c) => c.ids)])] : [runtimeId],
+      className: cls,
+      badge: isSpatial ? cls.replace(/^IFC/i, "") : "",
+      label: trimbleObjectLabel(rawObj),
+      object: rawObj,
+      key: `${modelId}:h:${idKey}`,
+      children
+    };
+  }
+
+  const builtRoots = activeRoots
+    .map((rk) => buildTreeNode(rk))
+    .filter(Boolean)
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+
+  return builtRoots.length ? builtRoots : null;
+}
+
 function buildHierarchyFromObjects(modelId, objects) {
   const itemsById = new Map();
   const childrenByParent = new Map();
@@ -4404,6 +4756,7 @@ function buildHierarchyFromObjects(modelId, objects) {
     const cls = trimbleObjectClass(object);
     const node = {
       type: "object",
+      source: "trimble-objects",
       modelId,
       runtimeId: id,
       ids: [id],
@@ -4463,30 +4816,6 @@ function buildHierarchyFromObjects(modelId, objects) {
     .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
 }
 
-async function fetchTrimbleModelObjects(API, modelId) {
-  if (typeof API.viewer.getObjects === "function") {
-    try {
-      const result = await API.viewer.getObjects({
-        modelObjectIds: [{ modelId, recursive: true }]
-      });
-      const normalized = trimbleNormalizeObjects(result, modelId);
-      if (normalized.length) return normalized;
-    } catch (err) {
-      console.warn("getObjects({ recursive: true }) failed, trying non-recursive:", err);
-    }
-
-    try {
-      const result = await API.viewer.getObjects({
-        modelObjectIds: [{ modelId }]
-      });
-      return trimbleNormalizeObjects(result, modelId);
-    } catch (err) {
-      console.warn("getObjects fallback failed:", err);
-    }
-  }
-  return [];
-}
-
 function buildClassGroupedNodes(modelId, objects) {
   const classes = new Map();
   for (const object of objects) {
@@ -4496,6 +4825,7 @@ function buildClassGroupedNodes(modelId, objects) {
     if (!classes.has(className)) classes.set(className, []);
     classes.get(className).push({
       type: "object",
+      source: "trimble-objects",
       modelId,
       runtimeId,
       ids: [runtimeId],
@@ -4512,6 +4842,7 @@ function buildClassGroupedNodes(modelId, objects) {
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([className, items]) => ({
       type: "class",
+      source: "trimble-objects",
       modelId,
       ids: items.map(i => i.runtimeId),
       className,
@@ -4531,52 +4862,165 @@ function countLeafObjects(nodes) {
   return total;
 }
 
+function adaptModelIQNodeForTrimble(n, fragModel, trimbleModelId, prefix = "fb") {
+  const fragIds = Array.isArray(n.ids) ? n.ids : [];
+  const runtimeId = fragIds.length === 1 ? fragIds[0] : null;
+  const key = `${trimbleModelId || fragModel?.modelId || "miq"}:${prefix}:${n.id}`;
+  const kids = (n.children || [])
+    .map((c) => adaptModelIQNodeForTrimble(c, fragModel, trimbleModelId, prefix))
+    .filter(Boolean);
+
+  return {
+    type: n.leaf ? "object" : (n.kind === "type" ? "class" : "spatial"),
+    source: "modeliq-fallback",
+    modelId: trimbleModelId || null,
+    runtimeId,
+    ids: runtimeId != null ? [runtimeId] : [],
+    fragModel,
+    fragIds,
+    className: n.category || (n.kind === "type" ? n.label : "Object"),
+    badge: n.kind === "type" ? "TYPE" : (n.category ? String(n.category).replace(/^IFC/i, "") : ""),
+    label: n.label,
+    key,
+    children: kids
+  };
+}
+
+async function ensureFallbackFragmentModels(API) {
+  const token = document.getElementById("token")?.value?.trim();
+  const fileId = document.getElementById("fileId")?.value?.trim() || embedModelInput?.value?.trim();
+  const fileType = document.getElementById("fileType")?.value || "ifc";
+
+  if (!loadedFiles.size && token && fileId && trimbleTreeState.fallbackFetchedFileId !== fileId) {
+    trimbleTreeState.fallbackFetchedFileId = fileId;
+    const [bytes, fetchedName] = await Promise.all([
+      getFileFromTrimble(fileId, token),
+      getTrimbleFileName(fileId, token).catch(() => null)
+    ]);
+    await showModel(
+      bytes,
+      fileType,
+      fetchedName || `Trimble file ${fileId}`,
+      { skipTree: true }
+    );
+  }
+
+  let activeTrimbleModelId = null;
+  if (API?.viewer && typeof API.viewer.getModels === "function") {
+    try {
+      const mRes = await API.viewer.getModels("all");
+      const list = Array.isArray(mRes) ? mRes : (mRes?.models || mRes?.items || mRes?.data || []);
+      activeTrimbleModelId = list[0]?.versionId || list[0]?.id || null;
+    } catch (_) {}
+  }
+  if (!activeTrimbleModelId && embedModelInput?.value?.trim()) {
+    activeTrimbleModelId = embedModelInput.value.trim();
+  }
+
+  const results = [];
+  for (const [fragModelId, entry] of loadedFiles.entries()) {
+    if (!entry?.visible || !entry?.model) continue;
+    const rawTops = await buildModelIQHierarchyNodes(entry.model);
+    const children = rawTops
+      .map((n) => adaptModelIQNodeForTrimble(n, entry.model, activeTrimbleModelId, fragModelId))
+      .filter(Boolean);
+    const leafCount = countLeafObjects(children);
+
+    results.push({
+      type: "model",
+      source: "modeliq-fallback",
+      id: fragModelId,
+      modelId: activeTrimbleModelId,
+      fragModel: entry.model,
+      fragIds: children.flatMap((c) => c.fragIds || []),
+      ids: [],
+      label: `${entry.name} (ModelIQ)`,
+      key: `fb-model:${fragModelId}`,
+      count: leafCount,
+      children
+    });
+  }
+
+  return results;
+}
+
 async function refreshTrimbleExplorer() {
   const API = trimbleWorkspaceAPI;
-  if (!API?.viewer) {
-    trimbleSetPanelMessage("Connect to Trimble Connect to load the active model tree.");
-    return;
-  }
   if (trimbleTreeState.loading) return;
   trimbleTreeState.loading = true;
   trimbleSetPanelMessage("Reading model hierarchy from Trimble Connect...");
+
   try {
-    const modelsResult = await API.viewer.getModels("loaded");
-    const models = Array.isArray(modelsResult) ? modelsResult :
-      (modelsResult?.models || modelsResult?.items || modelsResult?.data || []);
     const modelNodes = [];
 
-    for (const model of models) {
-      const modelId = model.versionId || model.id;
-      if (!modelId) continue;
+    if (API?.viewer && typeof API.viewer.getModels === "function") {
+      const modelsResult = await API.viewer.getModels("loaded");
+      const models = Array.isArray(modelsResult) ? modelsResult :
+        (modelsResult?.models || modelsResult?.items || modelsResult?.data || []);
 
-      const objects = await fetchTrimbleModelObjects(API, modelId);
-      const treeChildren =
-        buildHierarchyFromObjects(modelId, objects) ||
-        buildClassGroupedNodes(modelId, objects);
+      for (const model of models) {
+        const modelId = model.versionId || model.id;
+        if (!modelId) continue;
 
-      const objectCount = countLeafObjects(treeChildren);
+        const objects = await fetchTrimbleModelObjects(API, modelId);
+        const treeChildren =
+          (await buildTrimbleHierarchyFromAPI(API, modelId, objects)) ||
+          buildHierarchyFromObjects(modelId, objects) ||
+          (objects.length ? buildClassGroupedNodes(modelId, objects) : null);
 
-      modelNodes.push({
-        type: "model",
-        id: modelId,
-        modelId,
-        ids: treeChildren.flatMap(c => c.ids || []),
-        label: model.name || model.fileName || modelId,
-        key: `model:${modelId}`,
-        count: objectCount,
-        children: treeChildren
-      });
+        if (!treeChildren?.length) continue;
+
+        const objectCount = countLeafObjects(treeChildren);
+
+        modelNodes.push({
+          type: "model",
+          source: "trimble",
+          id: modelId,
+          modelId,
+          ids: treeChildren.flatMap(c => c.ids || []),
+          label: model.name || model.fileName || modelId,
+          key: `model:${modelId}`,
+          count: objectCount,
+          children: treeChildren
+        });
+      }
+    }
+
+    if (!modelNodes.length) {
+      trimbleSetPanelMessage("Trimble Workspace hierarchy unavailable; building tree via ModelIQ...");
+      const fallbackNodes = await ensureFallbackFragmentModels(API);
+      modelNodes.push(...fallbackNodes);
     }
 
     trimbleTreeState.models = modelNodes;
     renderTrimbleTree();
-    setTrimbleStatus(modelNodes.length
-      ? `Explorer updated: ${modelNodes.length} loaded model(s).`
-      : "Connected. No loaded models were found; load a model in Trimble Connect.");
+
+    if (modelNodes.length) {
+      const usedFallback = modelNodes.some((m) => m.source === "modeliq-fallback");
+      setTrimbleStatus(
+        usedFallback
+          ? `Explorer built via ModelIQ fallback (${modelNodes.length} model(s)).`
+          : `Explorer updated: ${modelNodes.length} loaded model(s).`
+      );
+    } else {
+      setTrimbleStatus(
+        "No Trimble hierarchy or objects found. Load a local/Trimble IFC or FRAG file to build the ModelIQ tree."
+      );
+    }
   } catch (error) {
     console.error("Trimble Explorer refresh failed", error);
-    trimbleSetPanelMessage(`Unable to read Trimble models: ${error.message || error}`);
+    try {
+      const fallbackNodes = await ensureFallbackFragmentModels(API);
+      if (fallbackNodes.length) {
+        trimbleTreeState.models = fallbackNodes;
+        renderTrimbleTree();
+        setTrimbleStatus("Trimble hierarchy unavailable; using ModelIQ fallback.");
+        return;
+      }
+    } catch (fbErr) {
+      console.warn("ModelIQ fallback tree failed", fbErr);
+    }
+    trimbleSetPanelMessage(`Unable to read models: ${error.message || error}`);
   } finally {
     trimbleTreeState.loading = false;
   }
@@ -4660,30 +5104,31 @@ function renderTrimbleTree() {
           renderTrimbleTree();
         },
         onRowClick: async () => {
-          if (!hasKids && node.runtimeId != null) {
-            await selectTrimbleObject(node);
-          } else {
-            trimbleTreeState.selectedKey = node.key;
-            trimbleTreeState.selectedObject = node;
-            if (hasKids) {
-              if (trimbleTreeState.collapsedKeys.has(node.key)) {
-                trimbleTreeState.collapsedKeys.delete(node.key);
-              } else {
-                trimbleTreeState.collapsedKeys.add(node.key);
-              }
+          trimbleTreeState.selectedKey = node.key;
+          trimbleTreeState.selectedObject = node;
+
+          if (hasKids) {
+            if (trimbleTreeState.collapsedKeys.has(node.key)) {
+              trimbleTreeState.collapsedKeys.delete(node.key);
+            } else {
+              trimbleTreeState.collapsedKeys.add(node.key);
             }
-            if (node.ids?.length && typeof trimbleWorkspaceAPI?.viewer?.setSelection === "function") {
-              try {
-                await trimbleWorkspaceAPI.viewer.setSelection({
-                  modelObjectIds: [{ modelId: node.modelId, objectRuntimeIds: node.ids }]
-                }, "set");
-              } catch (_) {}
-            }
-            if (node.runtimeId != null) {
-              await showTrimbleProperties(node.modelId, node.runtimeId);
-            }
-            renderTrimbleTree();
           }
+
+          const targetIds = collectTrimbleTargetIds(node);
+          if (targetIds.length) {
+            try {
+              await applyTrimbleSelection(node.modelId, targetIds, "set");
+            } catch (_) {}
+          }
+
+          if (node.modelId && node.runtimeId != null) {
+            await showTrimbleProperties(node.modelId, node.runtimeId);
+          } else if (node.fragModel && node.fragIds?.length) {
+            await showModelIQFallbackProperties(node);
+          }
+
+          renderTrimbleTree();
         }
       });
 
@@ -4706,7 +5151,7 @@ function renderTrimbleTree() {
       level: 0,
       key: model.key,
       count: model.count,
-      badge: "MODEL",
+      badge: model.source === "modeliq-fallback" ? "MODELIQ" : "MODEL",
       hasChildren: hasKids,
       title: model.label,
       onCaretClick: () => {
@@ -4737,11 +5182,60 @@ function renderTrimbleTree() {
 
   if (!visibleRows) {
     trimbleSetPanelMessage(trimbleTreeState.models.length
-      ? "No matching Trimble objects."
-      : "No loaded Trimble models. Load a model in the viewer, or click an element in the 3D viewer to inspect its properties.");
+      ? "No matching objects."
+      : "No loaded models found. Connect Trimble Viewer or open an IFC/FRAG file to build the ModelIQ tree.");
     return;
   }
   treeEl.replaceChildren(root);
+}
+
+async function showModelIQFallbackProperties(node) {
+  try {
+    const localId = node.fragIds?.[0];
+    if (!node.fragModel || localId == null) return;
+    const [data] = await node.fragModel.getItemsData([localId], {
+      attributesDefault: true,
+      relations: {
+        IsDefinedBy: { attributes: true, relations: true },
+        IsTypedBy: { attributes: true, relations: { HasPropertySets: { attributes: true, relations: true } } }
+      }
+    });
+    if (!data) return;
+    const attrRows = attributeRows(data).map(([k, v]) => ({ name: k, value: v }));
+    const psetTabs = collectPsets(data).map((ps) => ({
+      name: ps.name,
+      kind: "table",
+      rows: ps.rows.map(([k, v]) => ({ name: k, value: v }))
+    }));
+    const tabs = [
+      { name: "Attributes", kind: "table", rows: attrRows },
+      ...psetTabs,
+      { name: "Raw Data", kind: "raw", data }
+    ];
+    propTitle.textContent = data.Name?.value || node.label || "Properties";
+    propTabs.replaceChildren();
+    const showTab = (index) => {
+      [...propTabs.children].forEach((b, i) => b.classList.toggle("active", i === index));
+      const tab = tabs[index];
+      if (!tab) return;
+      propContent.replaceChildren(
+        tab.kind === "raw" ? renderRawDataTab(tab.data) : renderTrimblePropertyRows(tab.rows)
+      );
+    };
+    tabs.forEach((tab, index) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tab";
+      b.textContent = tab.name;
+      b.addEventListener("click", () => showTab(index));
+      propTabs.appendChild(b);
+    });
+    showTab(0);
+    propsPanel.style.display = "flex";
+    propsWin.clamp();
+  } catch (err) {
+    console.warn("Fallback ModelIQ property lookup failed:", err);
+  }
 }
 
 function findTrimbleNodeByRuntimeId(nodes, runtimeId) {
@@ -4753,22 +5247,6 @@ function findTrimbleNodeByRuntimeId(nodes, runtimeId) {
     if (found) return found;
   }
   return null;
-}
-
-async function selectTrimbleObject(item) {
-  if (!trimbleWorkspaceAPI?.viewer || !item) return;
-  try {
-    await trimbleWorkspaceAPI.viewer.setSelection({
-      modelObjectIds: [{ modelId: item.modelId, objectRuntimeIds: [item.runtimeId] }]
-    }, "set");
-    trimbleTreeState.selectedKey = item.key;
-    trimbleTreeState.selectedObject = item;
-    renderTrimbleTree();
-    await showTrimbleProperties(item.modelId, item.runtimeId);
-  } catch (error) {
-    console.error("Trimble object selection failed", error);
-    setTrimbleStatus(`Could not select object: ${error.message || error}`, true);
-  }
 }
 
 function trimbleValueText(value) {
@@ -4920,6 +5398,7 @@ function showTrimblePropertyTabs(objectProperties, defaultToRawData = false) {
 }
 
 async function showTrimbleProperties(modelId, runtimeId) {
+  if (!trimbleWorkspaceAPI?.viewer?.getObjectProperties) return;
   try {
     const result = await trimbleWorkspaceAPI.viewer.getObjectProperties(modelId, [runtimeId]);
     console.log("API.viewer.getObjectProperties(modelId, [runtimeId]):", {
@@ -4984,7 +5463,7 @@ async function syncTrimbleSelection(selection) {
     const item = findTrimbleNodeByRuntimeId(model?.children, runtimeId);
     if (item) trimbleTreeState.selectedKey = item.key;
     else trimbleTreeState.selectedKey = `${first.modelId}:node:${runtimeId}`;
-    trimbleTreeState.selectedObject = item || { modelId: first.modelId, runtimeId, key: trimbleTreeState.selectedKey };
+    trimbleTreeState.selectedObject = item || { modelId: first.modelId, runtimeId, ids: [runtimeId], key: trimbleTreeState.selectedKey };
     renderTrimbleTree();
     await showTrimbleProperties(first.modelId, runtimeId);
   } catch (error) {
