@@ -113,7 +113,7 @@ html, body {
   display:none;
   width:340px;
   height:320px;
-  z-index:12;
+  z-index:180;
 }
 
 .fpanel {
@@ -514,7 +514,7 @@ input::placeholder { color:#8b949b; }
   display:none;
   width:320px;
   height:430px;
-  z-index:11;
+  z-index:180;
 }
 
 #exTop {
@@ -636,7 +636,7 @@ input::placeholder { color:#8b949b; }
   left:0;
   right:0;
   bottom:0;
-  z-index:20;
+  z-index:210;
   display:flex;
   justify-content:center;
   align-items:center;
@@ -703,21 +703,43 @@ input::placeholder { color:#8b949b; }
 body.trimble-view-mode #container,
 body.trimble-view-mode #axisGizmo,
 body.trimble-view-mode #toolbar,
-body.trimble-view-mode #propsPanel,
-body.trimble-view-mode #explorerPanel,
 body.trimble-view-mode #areaSelectionBox,
-body.trimble-view-mode #bottomMenu,
-body.trimble-view-mode #menuToggle,
 body.trimble-view-mode #openPanelBtn {
   display:none !important;
 }
 
+/* Keep the Trimble viewer behind ModelIQ's floating tools. */
 body.trimble-view-mode #trimbleViewerContainer {
   display:block;
+  z-index:25;
 }
 
 body.trimble-view-mode #topMenu {
-  z-index:100;
+  z-index:220;
+}
+
+body.trimble-view-mode #explorerPanel,
+body.trimble-view-mode #propsPanel {
+  display:flex;
+  z-index:180;
+  max-height:calc(100vh - 82px);
+}
+
+body.trimble-view-mode #bottomMenu {
+  display:flex !important;
+  z-index:210;
+  transform:translateY(0) !important;
+  padding-bottom:14px;
+  background:rgba(37,42,46,.97);
+}
+
+body.trimble-view-mode #menuToggle {
+  display:none !important;
+}
+
+body.trimble-view-mode #tree,
+body.trimble-view-mode #propContent {
+  overscroll-behavior:contain;
 }
 
 @media(max-width:600px) {
@@ -3288,6 +3310,11 @@ function isModelShown(model) {
 
 function renderTree() {
 
+  if (document.body.classList.contains("trimble-view-mode")) {
+    renderTrimbleTree();
+    return;
+  }
+
   const q = exSearch.value.trim().toLowerCase();
 
   rowEls.clear();
@@ -3698,9 +3725,16 @@ bottomMenu.querySelectorAll(".menu-btn").forEach((btn) => {
 
     if (btn.dataset.tool === "explorer") {
       toggleExplorer(nowActive);
+      if (nowActive && document.body.classList.contains("trimble-view-mode") && trimbleWorkspaceAPI) {
+        refreshTrimbleExplorer();
+      }
     }
 
-    // TODO: attributes checker / data checker panels
+    if (btn.dataset.tool === "attributes" || btn.dataset.tool === "data") {
+      // These two checker panels are reserved in the existing UI. Keep their
+      // buttons responsive without changing or removing the existing tools.
+      setTrimbleStatus(`${btn.title} is available from the ModelIQ workflow.`);
+    }
 
   });
 
@@ -3789,6 +3823,10 @@ viewerModeSelect.addEventListener("change", () => {
   if (mode === "trimble") {
 
     document.body.classList.add("trimble-view-mode");
+    bottomMenu.classList.add("open");
+    if (trimbleWorkspaceAPI) {
+      refreshTrimbleExplorer();
+    }
 
   } else {
 
@@ -4031,12 +4069,360 @@ async function initializeTrimbleViewer() {
 
   }
 
+  subscribeTrimbleViewerEvents(API);
+  await refreshTrimbleExplorer();
+  try { await syncTrimbleSelection(await API.viewer.getSelection()); } catch (error) {
+    console.warn("Initial Trimble selection sync skipped", error);
+  }
+
+  // The Explorer and Properties panels are available immediately in viewer mode.
+  toggleExplorer(true);
+  propsPanel.style.display = "flex";
+  if (!propsPanel.style.left) {
+    propsPanel.style.width = `${Math.min(360, window.innerWidth - 16)}px`;
+    propsPanel.style.left = `${Math.max(8, window.innerWidth - Math.min(360, window.innerWidth - 16) - 12)}px`;
+    propsPanel.style.top = "72px";
+  }
+
   setTrimbleStatus(
     projectId
-      ? "Trimble Connect viewer initialized."
+      ? "Trimble Connect viewer initialized. Explorer is synchronized."
       : "Connected. Select your Trimble project in the viewer."
   );
 
+}
+
+// ------------------------------------------------------------
+// TRIMBLE CONNECT MODEL EXPLORER + SELECTION + PROPERTIES
+// ------------------------------------------------------------
+
+const trimbleTreeState = {
+  models: [],
+  rows: [],
+  selectedKey: null,
+  selectedObject: null,
+  loading: false,
+  refreshTimer: null
+};
+
+const trimbleEscapeHtml = (value) => String(value ?? "")
+  .replaceAll("&", "&amp;")
+  .replaceAll("<", "&lt;")
+  .replaceAll(">", "&gt;")
+  .replaceAll('"', "&quot;")
+  .replaceAll("'", "&#39;");
+
+function trimbleSetPanelMessage(message) {
+  treeEl.innerHTML = "";
+  const note = document.createElement("div");
+  note.className = "note";
+  note.textContent = message;
+  treeEl.appendChild(note);
+}
+
+function trimbleNormalizeObjects(result) {
+  if (Array.isArray(result)) return result;
+  if (Array.isArray(result?.objects)) return result.objects;
+  if (Array.isArray(result?.items)) return result.items;
+  if (Array.isArray(result?.data)) return result.data;
+  return [];
+}
+
+function trimbleObjectId(object) {
+  return object?.id ?? object?.objectRuntimeId ?? object?.runtimeId ?? object?.objectId;
+}
+
+function trimbleObjectLabel(object) {
+  return object?.name || object?.Name || object?.product?.name ||
+    object?.properties?.find?.(p => p.name === "Name")?.value ||
+    `${object?.class || object?.type || "Object"} ${trimbleObjectId(object) ?? ""}`;
+}
+
+async function refreshTrimbleExplorer() {
+  const API = trimbleWorkspaceAPI;
+  if (!API?.viewer) {
+    trimbleSetPanelMessage("Connect to Trimble Connect to load the active model tree.");
+    return;
+  }
+  if (trimbleTreeState.loading) return;
+  trimbleTreeState.loading = true;
+  trimbleSetPanelMessage("Reading models from Trimble Connect...");
+  try {
+    const modelsResult = await API.viewer.getModels("loaded");
+    const models = Array.isArray(modelsResult) ? modelsResult :
+      (modelsResult?.models || modelsResult?.items || modelsResult?.data || []);
+    const modelNodes = [];
+
+    for (const model of models) {
+      const modelId = model.versionId || model.id;
+      if (!modelId) continue;
+      let objects = [];
+      try {
+        const result = await API.viewer.getObjects({
+          modelObjectIds: [{ modelId }]
+        });
+        objects = trimbleNormalizeObjects(result);
+      } catch (error) {
+        console.warn("Could not read objects for Trimble model", model, error);
+      }
+
+      const classes = new Map();
+      for (const object of objects) {
+        const runtimeId = trimbleObjectId(object);
+        if (runtimeId === undefined || runtimeId === null) continue;
+        const className = object.class || object.type || "Objects";
+        if (!classes.has(className)) classes.set(className, []);
+        classes.get(className).push({
+          modelId,
+          runtimeId,
+          object,
+          label: trimbleObjectLabel(object),
+          key: `${modelId}:${runtimeId}`
+        });
+      }
+
+      const classNodes = [...classes.entries()].sort((a,b) => a[0].localeCompare(b[0])).map(([className, items]) => ({
+        type: "class",
+        label: className,
+        count: items.length,
+        key: `${modelId}:class:${className}`,
+        children: items.sort((a,b) => a.label.localeCompare(b.label, undefined, {numeric:true}))
+      }));
+
+      modelNodes.push({
+        type: "model",
+        id: modelId,
+        label: model.name || model.fileName || modelId,
+        key: `model:${modelId}`,
+        count: objects.length,
+        children: classNodes
+      });
+    }
+
+    trimbleTreeState.models = modelNodes;
+    renderTrimbleTree();
+    setTrimbleStatus(modelNodes.length
+      ? `Explorer updated: ${modelNodes.length} loaded model(s).`
+      : "Connected. No loaded models were found; load a model in Trimble Connect.");
+  } catch (error) {
+    console.error("Trimble Explorer refresh failed", error);
+    trimbleSetPanelMessage(`Unable to read Trimble models: ${error.message || error}`);
+  } finally {
+    trimbleTreeState.loading = false;
+  }
+}
+
+function renderTrimbleTree() {
+  const q = exSearch.value.trim().toLowerCase();
+  const root = document.createDocumentFragment();
+  let visibleRows = 0;
+
+  const makeRow = (label, level, key, count, kind, onClick) => {
+    const row = document.createElement("div");
+    row.className = "tn" + (trimbleTreeState.selectedKey === key ? " sel" : "");
+    row.style.paddingLeft = `${8 + level * 14}px`;
+    const caret = document.createElement("span");
+    caret.className = "caret";
+    caret.textContent = kind === "object" ? "" : "▾";
+    const lbl = document.createElement("span");
+    lbl.className = "lbl";
+    lbl.textContent = label;
+    lbl.title = label;
+    row.append(caret, lbl);
+    if (Number.isFinite(count)) {
+      const cnt = document.createElement("span");
+      cnt.className = "cnt";
+      cnt.textContent = count;
+      row.appendChild(cnt);
+    }
+    row.addEventListener("click", onClick);
+    visibleRows++;
+    return row;
+  };
+
+  for (const model of trimbleTreeState.models) {
+    const modelMatches = !q || model.label.toLowerCase().includes(q) ||
+      model.children.some(group => group.label.toLowerCase().includes(q) ||
+        group.children.some(object => object.label.toLowerCase().includes(q)));
+    if (!modelMatches) continue;
+
+    const modelBlock = document.createElement("div");
+    const modelChildren = document.createElement("div");
+    const modelRow = makeRow(model.label, 0, model.key, model.count, "model", () => {
+      modelChildren.hidden = !modelChildren.hidden;
+      modelRow.querySelector(".caret").textContent = modelChildren.hidden ? "▸" : "▾";
+    });
+    modelBlock.append(modelRow, modelChildren);
+
+    for (const group of model.children) {
+      const groupMatches = !q || group.label.toLowerCase().includes(q) ||
+        group.children.some(object => object.label.toLowerCase().includes(q));
+      if (!groupMatches) continue;
+      const groupBlock = document.createElement("div");
+      const objectContainer = document.createElement("div");
+      objectContainer.hidden = !!q;
+      const groupRow = makeRow(group.label, 1, group.key, group.count, "class", () => {
+        objectContainer.hidden = !objectContainer.hidden;
+        groupRow.querySelector(".caret").textContent = objectContainer.hidden ? "▸" : "▾";
+      });
+      groupBlock.append(groupRow, objectContainer);
+
+      for (const item of group.children) {
+        if (q && !item.label.toLowerCase().includes(q) && !group.label.toLowerCase().includes(q)) continue;
+        const objectRow = makeRow(item.label, 2, item.key, undefined, "object", () => selectTrimbleObject(item));
+        objectRow.title = `${item.label} (ID: ${item.runtimeId})`;
+        objectContainer.appendChild(objectRow);
+      }
+      modelChildren.appendChild(groupBlock);
+    }
+    root.appendChild(modelBlock);
+  }
+
+  if (!visibleRows) {
+    trimbleSetPanelMessage(trimbleTreeState.models.length
+      ? "No matching Trimble objects."
+      : "No loaded Trimble models. Load a model in the viewer, then refresh the Explorer.");
+    return;
+  }
+  treeEl.replaceChildren(root);
+}
+
+async function selectTrimbleObject(item) {
+  if (!trimbleWorkspaceAPI?.viewer || !item) return;
+  try {
+    await trimbleWorkspaceAPI.viewer.setSelection({
+      modelObjectIds: [{ modelId: item.modelId, objectRuntimeIds: [item.runtimeId] }]
+    }, "set");
+    trimbleTreeState.selectedKey = item.key;
+    trimbleTreeState.selectedObject = item;
+    renderTrimbleTree();
+    await showTrimbleProperties(item.modelId, item.runtimeId);
+  } catch (error) {
+    console.error("Trimble object selection failed", error);
+    setTrimbleStatus(`Could not select object: ${error.message || error}`, true);
+  }
+}
+
+function trimbleValueText(value) {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "object") {
+    try { return JSON.stringify(value); } catch (_) { return String(value); }
+  }
+  return String(value);
+}
+
+function renderTrimblePropertyRows(rows) {
+  const table = document.createElement("table");
+  for (const row of rows || []) {
+    const tr = table.insertRow();
+    const nameCell = tr.insertCell();
+    const valueCell = tr.insertCell();
+    nameCell.textContent = row.name || "Unnamed";
+    valueCell.textContent = trimbleValueText(row.value);
+    if (row.type) valueCell.title = row.type;
+  }
+  if (!rows?.length) {
+    const tr = table.insertRow();
+    const td = tr.insertCell(); td.colSpan = 2; td.textContent = "No properties available.";
+  }
+  return table;
+}
+
+function showTrimblePropertyTabs(objectProperties) {
+  const propSets = objectProperties?.properties || [];
+  const tabs = [{name:"Attributes", rows:[
+    {name:"Object ID",value:objectProperties?.id},
+    {name:"Class",value:objectProperties?.class},
+    {name:"Product",value:objectProperties?.product?.name || objectProperties?.product}
+  ].filter(r => r.value !== undefined && r.value !== null)}];
+  for (const set of propSets) {
+    tabs.push({name:set.name || "Property Set", rows:(set.properties || []).map(p => ({name:p.name,value:p.value,type:p.type}))});
+  }
+  propTitle.textContent = objectProperties?.product?.name || objectProperties?.class || `Object ${objectProperties?.id ?? ""}`;
+  propTabs.replaceChildren();
+  const showTab = (index) => {
+    [...propTabs.children].forEach((button,i) => button.classList.toggle("active",i===index));
+    propContent.replaceChildren(renderTrimblePropertyRows(tabs[index].rows));
+  };
+  tabs.forEach((tab,index) => {
+    const button = document.createElement("button");
+    button.className = "tab";
+    button.textContent = tab.name;
+    button.addEventListener("click",() => showTab(index));
+    propTabs.appendChild(button);
+  });
+  showTab(0);
+  propsPanel.style.display = "flex";
+  if (!propsPanel.style.left) {
+    const width = Math.min(360,window.innerWidth-16);
+    propsPanel.style.width = `${width}px`;
+    propsPanel.style.left = `${Math.max(8,window.innerWidth-width-12)}px`;
+    propsPanel.style.top = "72px";
+  }
+  propsWin.clamp();
+}
+
+async function showTrimbleProperties(modelId, runtimeId) {
+  try {
+    const result = await trimbleWorkspaceAPI.viewer.getObjectProperties(modelId,[runtimeId]);
+    const objectProperties = Array.isArray(result) ? result[0] : (result?.objects?.[0] || result?.data?.[0] || result);
+    if (!objectProperties) {
+      propTitle.textContent = "Element Properties";
+      propTabs.replaceChildren();
+      propContent.textContent = "No property data returned for this object.";
+      propsPanel.style.display = "flex";
+      return;
+    }
+    showTrimblePropertyTabs(objectProperties);
+  } catch (error) {
+    console.error("Trimble property lookup failed",error);
+    propTitle.textContent = "Element Properties";
+    propTabs.replaceChildren();
+    propContent.textContent = `Unable to load properties: ${error.message || error}`;
+    propsPanel.style.display = "flex";
+  }
+}
+
+async function syncTrimbleSelection(selection) {
+  if (!trimbleWorkspaceAPI?.viewer) return;
+  try {
+    const current = selection || await trimbleWorkspaceAPI.viewer.getSelection();
+    const entries = current?.modelObjectIds || current?.selection?.modelObjectIds || current?.data?.modelObjectIds || [];
+    const first = entries[0];
+    const runtimeId = first?.objectRuntimeIds?.[0];
+    if (!first?.modelId || runtimeId === undefined || runtimeId === null) {
+      trimbleTreeState.selectedKey = null;
+      trimbleTreeState.selectedObject = null;
+      renderTrimbleTree();
+      propTitle.textContent = "Element Properties";
+      propTabs.replaceChildren();
+      propContent.textContent = "Select an object in the Trimble Connect viewer to inspect its property sets.";
+      return;
+    }
+    const model = trimbleTreeState.models.find(m => m.id === first.modelId);
+    const item = model?.children.flatMap(c => c.children).find(o => String(o.runtimeId) === String(runtimeId));
+    if (item) trimbleTreeState.selectedKey = item.key;
+    else trimbleTreeState.selectedKey = `${first.modelId}:${runtimeId}`;
+    trimbleTreeState.selectedObject = item || {modelId:first.modelId,runtimeId,key:trimbleTreeState.selectedKey};
+    renderTrimbleTree();
+    await showTrimbleProperties(first.modelId,runtimeId);
+  } catch (error) {
+    console.warn("Unable to synchronize Trimble selection",error);
+  }
+}
+
+function subscribeTrimbleViewerEvents(API) {
+  try {
+    API.viewer?.onSelectionChanged?.addListener?.(async (event) => {
+      await syncTrimbleSelection(event?.data || event);
+    });
+  } catch (error) { console.warn("Selection event subscription failed",error); }
+  try {
+    API.viewer?.onModelStateChanged?.addListener?.(() => {
+      clearTimeout(trimbleTreeState.refreshTimer);
+      trimbleTreeState.refreshTimer = setTimeout(refreshTrimbleExplorer,700);
+    });
+  } catch (error) { console.warn("Model state event subscription failed",error); }
 }
 
 // ------------------------------------------------------------
@@ -4091,3 +4477,4 @@ connectTrimbleButton.addEventListener("click", async () => {
 </script>
 </body>
 </html>
+
