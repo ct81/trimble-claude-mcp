@@ -1036,7 +1036,7 @@ body.trimble-view-mode #propContent {
     <div id="propTabs"></div>
 
     <div id="propContent">
-      <div id="propMsg">Select an object in the Trimble Connect viewer to inspect attributes, property sets, and data.</div>
+      <div id="propMsg">Click or select an object in the Trimble Connect viewer to inspect attributes, property sets, and data.</div>
     </div>
 
   </div>
@@ -4119,7 +4119,20 @@ async function connectToTrimbleWorkspace() {
           data
         );
 
-        if (event === "viewer.onSelectionChanged") {
+        if (event === "viewer.onPicked") {
+          const picked = data?.data || data;
+          const pModelId = picked?.modelId;
+          const pRuntimeId = picked?.objectRuntimeId ?? picked?.objectRuntimeIds?.[0];
+          if (pModelId && pRuntimeId !== undefined && pRuntimeId !== null) {
+            const key = `${pModelId}:${pRuntimeId}`;
+            trimbleTreeState.selectedKey = key;
+            trimbleTreeState.selectedObject = { modelId: pModelId, runtimeId: pRuntimeId, key };
+            renderTrimbleTree();
+            showTrimbleProperties(pModelId, pRuntimeId).catch(err =>
+              console.warn("Picked object property lookup failed:", err)
+            );
+          }
+        } else if (event === "viewer.onSelectionChanged") {
           syncTrimbleSelection(data?.data || data).catch(err =>
             console.warn("Selection sync from event failed:", err)
           );
@@ -4741,7 +4754,7 @@ function renderTrimbleTree() {
   if (!visibleRows) {
     trimbleSetPanelMessage(trimbleTreeState.models.length
       ? "No matching Trimble objects."
-      : "No loaded Trimble models. Load a model in the viewer, then refresh the Explorer.");
+      : "No loaded Trimble models. Load a model in the viewer, or click an element in the 3D viewer to inspect its properties.");
     return;
   }
   treeEl.replaceChildren(root);
@@ -4929,7 +4942,7 @@ async function showTrimbleProperties(modelId, runtimeId) {
       modelId,
       runtimeId,
       result,
-      prettyJson: formatPrettyData(result)
+      json: formatPrettyData(result)
     });
 
     const objectProperties = Array.isArray(result)
@@ -4979,7 +4992,7 @@ async function syncTrimbleSelection(selection) {
       renderTrimbleTree();
       propTitle.textContent = "Element Properties & Data";
       propTabs.replaceChildren();
-      propContent.innerHTML = '<div id="propMsg">Select an object in the Trimble Connect viewer to inspect attributes, property sets, and data.</div>';
+      propContent.innerHTML = '<div id="propMsg">Click or select an object in the Trimble Connect viewer to inspect attributes, property sets, and data.</div>';
       return;
     }
 
