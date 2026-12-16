@@ -105,7 +105,8 @@ button.rec{background:#ff4d6d;color:#fff}
   <h2>3 · Voice: greeting &amp; answers</h2>
   <p class="note">Record each in your own voice. Each becomes a button on the hologram.</p>
   <div id="qas" style="display:grid;gap:10px"></div>
-  <div class="bar"><button class="sec" id="addq">+ Add a question</button></div>
+  <div class="bar"><button class="sec" id="addq">+ Add a question</button><button class="sec" id="reload">↻ Reload saved voices</button></div>
+  <p class="note" id="dbst"></p>
 </div>
 
 <div class="wrap"><button id="go" style="width:100%;padding:14px;font-size:16px">✓ Apply &amp; show hologram</button><p class="note" id="msg" style="margin-top:8px"></p></div>
@@ -138,7 +139,7 @@ button.rec{background:#ff4d6d;color:#fff}
 var $=function(i){return document.getElementById(i)};
 var srcs=[],idx=0,on=false,raf=0,last=0,cycT=null,pos={x:0,y:0},scale=1,locked=false,arOn=false,camStream=null;
 var cv=$('cv'),cx=cv.getContext('2d'),sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
-var SW=150,STEP=3;
+var SW=140,HW=320;
 
 /* ---- media upload ---- */
 function addFiles(list){
@@ -188,42 +189,54 @@ function paintThumb(it){
 }
 $('tol').addEventListener('input',function(){srcs.forEach(paintThumb)});
 
-/* ---- realistic hologram renderer ---- */
-var oc=document.createElement('canvas'),ox=oc.getContext('2d'),gl=0;
+/* ---- realistic hologram renderer (hi-res face and body) ---- */
+var oc=document.createElement('canvas'),ox=oc.getContext('2d'),hc=document.createElement('canvas'),hx=hc.getContext('2d',{willReadFrequently:true}),gl=0,Lb=null,Mb=null;
 function draw(t){
   raf=requestAnimationFrame(draw);
-  if(t-last<40)return;last=t;
+  if(t-last<45)return;last=t;
   var s=srcs[idx];if(!s)return;var el=s.el;
   var vw=el.videoWidth||el.naturalWidth,vh=el.videoHeight||el.naturalHeight;if(!vw||!vh)return;
-  var SH=Math.round(SW*vh/vw);
-  if(sc.width!==SW||sc.height!==SH){sc.width=oc.width=SW;sc.height=oc.height=SH;cv.width=SW*STEP;cv.height=SH*STEP}
-  sx.drawImage(el,0,0,SW,SH);
-  var p=sx.getImageData(0,0,SW,SH).data,N=SW*SH,i,k,x,y,sg=segment(p,SW,SH,+$('tol').value),L=sg.L,B=sg.B;
-  var o=ox.createImageData(SW,SH),q=o.data,band=(t/18)%(SH+60)-30;
-  for(y=1;y<SH-1;y++){
-    var row=(y%2===0)?.72:1,bd=Math.abs(y-band)<5?1:0,fade=Math.min(1,(SH-y)/(SH*.05));
-    for(x=1;x<SW-1;x++){
-      i=y*SW+x;var a=B[i];if(a<.03)continue;
-      var gx=L[i-SW+1]+2*L[i+1]+L[i+SW+1]-L[i-SW-1]-2*L[i-1]-L[i+SW-1],
-          gy=L[i+SW-1]+2*L[i+SW]+L[i+SW+1]-L[i-SW-1]-2*L[i-SW]-L[i-SW+1],
-          e=Math.min(1,Math.sqrt(gx*gx+gy*gy)*1.6),rim=Math.max(0,1-a*1.25),
-          l=Math.pow(L[i],.85),w=Math.min(1,e+rim*1.2+bd*.5);
+  var LH=Math.round(SW*vh/vw),HH=Math.round(HW*vh/vw),N=HW*HH,i,k,x,y;
+  if(sc.width!==SW||sc.height!==LH){sc.width=SW;sc.height=LH}
+  if(hc.width!==HW||hc.height!==HH){hc.width=oc.width=cv.width=HW;hc.height=oc.height=cv.height=HH;hx.imageSmoothingQuality='high';Lb=new Float32Array(N);Mb=new Float32Array(N)}
+  sx.drawImage(el,0,0,SW,LH);hx.drawImage(el,0,0,HW,HH);
+  var B=segment(sx.getImageData(0,0,SW,LH).data,SW,LH,+$('tol').value).B,p=hx.getImageData(0,0,HW,HH).data,L=Lb,M=Mb;
+  for(i=0;i<N;i++){k=i*4;L[i]=(.3*p[k]+.59*p[k+1]+.11*p[k+2])/255}
+  var fx=(SW-1)/(HW-1),fy=(LH-1)/(HH-1);
+  for(y=0;y<HH;y++){
+    var sy=y*fy,y0=sy|0,y1=Math.min(LH-1,y0+1),wy=sy-y0;
+    for(x=0;x<HW;x++){
+      var sxx=x*fx,x0=sxx|0,x1=Math.min(SW-1,x0+1),wx=sxx-x0;
+      M[y*HW+x]=(B[y0*SW+x0]*(1-wx)+B[y0*SW+x1]*wx)*(1-wy)+(B[y1*SW+x0]*(1-wx)+B[y1*SW+x1]*wx)*wy;
+    }
+  }
+  var o=ox.createImageData(HW,HH),q=o.data,band=(t/14)%(HH+120)-60,bs=HH*.012;
+  for(y=1;y<HH-1;y++){
+    var row=(y%3===0)?.8:1,bd=Math.abs(y-band)<bs?1:0,fade=Math.min(1,(HH-y)/(HH*.05));
+    for(x=1;x<HW-1;x++){
+      i=y*HW+x;var a=Math.min(1,Math.max(0,(M[i]-.2)/.5));if(a<.02)continue;
+      var c=L[i],av=(c+L[i-1]+L[i+1]+L[i-HW]+L[i+HW])/5,
+          l=Math.min(1,Math.max(0,c+(c-av)*2.4+(c-.5)*.25)),
+          gx=L[i-HW+1]+2*L[i+1]+L[i+HW+1]-L[i-HW-1]-2*L[i-1]-L[i+HW-1],
+          gy=L[i+HW-1]+2*L[i+HW]+L[i+HW+1]-L[i-HW-1]-2*L[i-HW]-L[i-HW+1],
+          e=Math.min(1,Math.sqrt(gx*gx+gy*gy)*1.1),rim=Math.max(0,1-M[i]*1.25),
+          w=Math.min(1,e*.9+rim*1.2+bd*.45);
       k=i*4;
-      q[k]=25+l*60+w*140;q[k+1]=100+l*130+w*140;q[k+2]=150+l*100+w*105;
-      q[k+3]=Math.min(255,a*(70+l*120+w*150)*row*fade);
+      q[k]=20+l*70+w*130+p[k]*.1;q[k+1]=95+l*135+w*140+p[k+1]*.08;q[k+2]=140+l*100+w*110+p[k+2]*.1;
+      q[k+3]=a*(105+l*110+w*90)*row*fade;
     }
   }
   ox.putImageData(o,0,0);
-  cx.clearRect(0,0,cv.width,cv.height);cx.imageSmoothingEnabled=true;
+  cx.clearRect(0,0,HW,HH);
   if(!gl&&Math.random()<.04)gl=3;
   if(gl>0){
-    gl--;var y1=Math.floor(SH*Math.random()*.8),hh=Math.floor(SH*.08+3),dx=(Math.random()-.5)*14*STEP;
-    cx.drawImage(oc,0,0,SW,y1,0,0,cv.width,y1*STEP);
-    cx.drawImage(oc,0,y1,SW,hh,dx,y1*STEP,cv.width,hh*STEP);
-    cx.drawImage(oc,0,y1+hh,SW,SH-y1-hh,0,(y1+hh)*STEP,cv.width,(SH-y1-hh)*STEP);
-  }else cx.drawImage(oc,0,0,cv.width,cv.height);
+    gl--;var g1=Math.floor(HH*Math.random()*.8),hh=Math.floor(HH*.08+3),dx=(Math.random()-.5)*14;
+    if(g1>0)cx.drawImage(oc,0,0,HW,g1,0,0,HW,g1);
+    cx.drawImage(oc,0,g1,HW,hh,dx,g1,HW,hh);
+    cx.drawImage(oc,0,g1+hh,HW,HH-g1-hh,0,g1+hh,HW,HH-g1-hh);
+  }else cx.drawImage(oc,0,0);
   cx.globalCompositeOperation='lighter';
-  for(i=0;i<30;i++){var rx=Math.random()*SW|0,ry=Math.random()*SH|0;if(B[ry*SW+rx]>.6){cx.fillStyle='rgba(190,250,255,'+(.4+Math.random()*.5)+')';cx.fillRect(rx*STEP,ry*STEP,2,2)}}
+  for(i=0;i<60;i++){var rx=Math.random()*HW|0,ry=Math.random()*HH|0;if(M[ry*HW+rx]>.7){cx.fillStyle='rgba(190,250,255,'+(.4+Math.random()*.5)+')';cx.fillRect(rx,ry,2,2)}}
   cx.globalCompositeOperation='source-over';
 }
 function startMedia(){srcs.forEach(function(s,k){if(s.video){if(k===idx){s.el.currentTime=0;s.el.play().catch(function(){})}else s.el.pause()}})}
@@ -238,12 +251,13 @@ function cycle(ms){clearInterval(cycT);cycT=setInterval(next,ms)}
 /* ---- Q&A recorder ---- */
 var qas=[],DB=null;
 function persist(o,blob){
-  var m=$('msg');
-  if(!DB){m.textContent='Voice kept for this visit only: saving to the page needs an editor of this artifact.';return}
+  var m=o.sm;
+  if(!DB){m.textContent='⚠ Not saved to the page: shared storage is unavailable on this device (see the status below).';return}
+  m.textContent='Saving…';
   var r=new FileReader();
   r.onload=function(){
-    if(r.result.length>240000){m.textContent='Recording too long to save. Please record a shorter one (about 20 seconds).';return}
-    DB.doc('voices/q'+o.i).set({label:o.inp.value,audio:r.result}).then(function(){m.textContent='Voice saved to the page. Anyone who opens it will hear it.'},function(){m.textContent='Could not save: only editors of this artifact can save voices to the page.'});
+    if(r.result.length>240000){m.textContent='⚠ Too long to save. Record a shorter one (under about 20 seconds).';return}
+    DB.doc('voices/q'+o.i).set({label:o.inp.value,audio:r.result}).then(function(){m.textContent='✓ Saved to the page. Other devices will hear it.'},function(e){m.textContent='⚠ Not saved: '+(e&&e.message?e.message:'only editors of this artifact can save voices.')});
   };
   r.readAsDataURL(blob);
 }
@@ -252,7 +266,7 @@ function addQA(label,fixed){
   var inp=document.createElement('input');inp.type='text';inp.value=label;inp.placeholder='Question, e.g. What do you do?';if(fixed)inp.readOnly=true;
   var b=document.createElement('button');b.className='rec';b.textContent='● Record';
   var a=document.createElement('audio');a.controls=true;a.hidden=true;a.style.gridColumn='1/3';
-  row.appendChild(inp);row.appendChild(b);row.appendChild(a);$('qas').appendChild(row);
+  row.appendChild(inp);row.appendChild(b);row.appendChild(a);var sm=document.createElement('small');row.appendChild(sm);$('qas').appendChild(row);
   var mr=null,ch=[];
   b.onclick=async function(){
     if(mr&&mr.state==='recording'){mr.stop();return}
@@ -264,7 +278,7 @@ function addQA(label,fixed){
       mr.start();b.textContent='■ Stop';setTimeout(function(){if(mr&&mr.state==='recording')mr.stop()},25000);
     }catch(e){$('msg').textContent='Microphone blocked. Allow it, or open the page in its own tab.'}
   };
-  o.inp=inp;o.a=a;o.b=b;qas.push(o);
+  o.inp=inp;o.a=a;o.b=b;o.sm=sm;qas.push(o);
   inp.addEventListener('change',function(){if(DB&&o.url&&!fixed)DB.doc('voices/q'+o.i).update({label:inp.value}).catch(function(){})});
 }
 addQA('Tap to hear me',true);addQA('What do you do?');
@@ -373,18 +387,28 @@ Promise.all([pose('stand'),pose('wave'),pose('cross')]).then(function(fs){
   addFiles(fs);$('msg').textContent='Test data loaded. Change the form, add your own photos, videos and voice, then tap Project again.';$('go').onclick();
 });
 /* ---- load shared voices saved on the page ---- */
-(window.claude&&window.claude.use?window.claude.use('db'):Promise.resolve(null)).then(function(db){
-  if(!db)return;DB=db;
-  return db.collection('voices').get().then(function(snap){
-    snap.docs.forEach(function(d){
-      var v=d.data(),n=parseInt(String(d.id).slice(1),10);
-      if(!v||!v.audio||isNaN(n)||n>6)return;
-      while(qas.length<=n)addQA('');
-      var o=qas[n];o.url=v.audio;if(n>0)o.inp.value=v.label||'';o.a.src=v.audio;o.a.hidden=false;o.b.textContent='● Re-record';
+function loadVoices(){
+  var st=$('dbst');st.textContent='Shared voice storage: checking…';
+  return (window.claude&&window.claude.use?window.claude.use('db'):Promise.resolve(null)).then(function(db){
+    if(!db){st.textContent='⚠ Shared voice storage is not available on this device. Open the shared link while signed in to claude.ai, and make sure the artifact is shared with you.';return}
+    DB=db;
+    return db.collection('voices').get().then(function(snap){
+      var c=0;
+      snap.docs.forEach(function(d){
+        var v=d.data(),n=parseInt(String(d.id).slice(1),10);
+        if(!v||!v.audio||isNaN(n)||n>6)return;
+        while(qas.length<=n)addQA('');
+        var o=qas[n];o.url=v.audio;if(n>0)o.inp.value=v.label||'';o.a.src=v.audio;o.a.hidden=false;o.b.textContent='● Re-record';c++;
+      });
+      if(on)buildDock();
+      return window.claude.use('user').then(function(u){return u?u.canEdit():null},function(){return null}).then(function(ce){
+        st.textContent='✓ Shared voice storage connected. Saved voices loaded: '+c+'. '+(ce===false?'You can listen, but only editors can save.':'You can save voices.');
+      });
     });
-    if(on)buildDock();
-  });
-}).catch(function(){});
+  }).catch(function(e){st.textContent='⚠ Could not read saved voices: '+(e&&e.message?e.message:'unknown error')});
+}
+loadVoices();
+$('reload').onclick=loadVoices;
 })();
 </script>
 </body>
