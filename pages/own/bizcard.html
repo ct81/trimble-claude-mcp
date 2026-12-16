@@ -92,7 +92,7 @@ button.rec{background:#ff4d6d;color:#fff}
     <label class="f">LinkedIn<input type="text" id="iLi" placeholder="linkedin.com/in/you"></label>
     <label class="f">X / Twitter<input type="text" id="iX" placeholder="@handle"></label>
     <label class="f">Website<input type="text" id="iWeb" placeholder="yoursite.com"></label>
-    <label class="f">My spoken language (code, e.g. en)<input type="text" id="iLang" placeholder="en"></label>
+    <label class="f">Hologram reply language<select id="iLang" class="at" style="min-height:0"><option value="en-US">English</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="it-IT">Italiano</option><option value="pt-BR">Português</option><option value="ru-RU">Русский</option><option value="zh-CN">中文</option><option value="ja-JP">日本語</option><option value="ko-KR">한국어</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option><option value="id-ID">Bahasa Indonesia</option><option value="tr-TR">Türkçe</option><option value="vi-VN">Tiếng Việt</option><option value="th-TH">ไทย</option></select></label>
     <label class="f" style="grid-column:1/3">About me (visitors can ask the hologram questions; it answers by matching their words to your Q&amp;A and this text, so use plain keywords like price, location, hours)<textarea class="at" id="iAbout" placeholder="Who you are, what you do, prices, location, hours…"></textarea></label>
   </div>
 </div>
@@ -413,7 +413,7 @@ $('vcopy').onclick=function(){
 };
 
 /* ---- TEST DATA: replaced by anything you saved earlier ---- */
-var D={iName:'Alex Morgan',iTag:'Founder · AI Consultant',iTel:'+1 555 010 2030',iMail:'alex@example.com',iIg:'@alexmorgan',iLi:'linkedin.com/in/alexmorgan',iX:'@alexmorgan',iWeb:'alexmorgan.example.com',iLang:'en',iAbout:'Alex Morgan is a founder and AI consultant based in San Francisco. Alex helps teams use AI to save time and grow. Services: AI strategy workshops, team training and custom automations. Available Monday to Friday, 9am to 5pm Pacific. Best contact: alex@example.com.'};
+var D={iName:'Alex Morgan',iTag:'Founder · AI Consultant',iTel:'+1 555 010 2030',iMail:'alex@example.com',iIg:'@alexmorgan',iLi:'linkedin.com/in/alexmorgan',iX:'@alexmorgan',iWeb:'alexmorgan.example.com',iLang:'en-US',iAbout:'Alex Morgan is a founder and AI consultant based in San Francisco. Alex helps teams use AI to save time and grow. Services: AI strategy workshops, team training and custom automations. Available Monday to Friday, 9am to 5pm Pacific. Best contact: alex@example.com.'};
 Object.keys(D).forEach(function(k){$(k).value=D[k]});
 setT(qas[0],"Hi, I'm Alex Morgan. Welcome to my hologram business card.");
 qas[1].inp.value='What do you do?';setT(qas[1],'I help teams use AI to save time and grow their business.');addQA('Where are you based?');setT(qas[2],'I am based in San Francisco and work with clients around the world.');
@@ -499,6 +499,7 @@ function loadVoices(){
     if(!all){st.textContent='⚠ Browser storage is not available here, so nothing can be saved.';return}
     var c=0;
     if(all.fields)FIELDS.forEach(function(k){if(typeof all.fields[k]==='string')$(k).value=all.fields[k]});
+    if($('iLang').selectedIndex<0)$('iLang').value='en-US';
     Object.keys(all).forEach(function(key){
       var m=/^q(\d)$/.exec(key);if(!m)return;
       var n=+m[1],v=all[key];if(!v||n>6)return;
