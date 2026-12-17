@@ -536,6 +536,11 @@ pre {
   min-height: 8px;
 }
 
+/* Transparent inner slot background while dragging a block over the workflow */
+body.is-dragging .in {
+  background: transparent;
+}
+
 .ft {
   height: 12px;
 }
@@ -1276,6 +1281,7 @@ function begin(ev, b, p) {
     o = detach(b.id);
     render();
   }
+  document.body.classList.add('is-dragging');
   const g = blk(B, 0);
   g.classList.add('ghost');
   document.body.append(g);
@@ -1308,6 +1314,7 @@ function begin(ev, b, p) {
     removeEventListener('pointermove', mv);
     removeEventListener('pointerup', up);
     removeEventListener('pointercancel', up);
+    document.body.classList.remove('is-dragging');
     g.remove();
     const over = document.elementFromPoint(e.clientX, e.clientY);
     if (cur) getList(cur.dataset.l).splice(+cur.dataset.i, 0, B);
