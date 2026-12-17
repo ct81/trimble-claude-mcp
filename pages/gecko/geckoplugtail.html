@@ -22,9 +22,11 @@
   --ok: #1a8a4a;
   --er: #c23b3b;
   --out-h: 20vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
   color-scheme: light;
 }
 
@@ -135,24 +137,25 @@ body {
   overflow: hidden;
 }
 
-/* Left block palette: stays top-to-bottom within viewport height */
+/* Left block palette: fits top-to-bottom of screen with scrollbar when items exceed height */
 #pal {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 8px;
+  gap: 8px;
+  padding: 10px 8px 14px;
   overflow-y: auto;
-  overflow-x: auto;
+  overflow-x: hidden;
   align-self: stretch;
   height: 100%;
   min-height: 0;
   max-height: 100%;
-  width: 190px;
+  width: 200px;
   max-width: 46vw;
   background: var(--sf);
   border-right: 1px solid var(--bd);
-  align-items: flex-start;
+  align-items: stretch;
   flex: 0 0 auto;
+  scrollbar-gutter: stable;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -162,7 +165,7 @@ body {
 
 #pal .b {
   flex: 0 0 auto;
-  min-width: 150px;
+  max-width: 100%;
 }
 
 #pal .f {
@@ -171,7 +174,7 @@ body {
 
 /* Right workspace + bottom output stack */
 #right {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -204,10 +207,26 @@ button {
   background: var(--sf);
   padding: 6px 12px;
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
 
 button:hover {
   border-color: var(--ac);
+}
+
+button:disabled,
+select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-color: var(--bd);
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 1px;
 }
 
 select {
@@ -222,10 +241,20 @@ button.go {
   border-color: #1a9a52;
 }
 
+button.go:hover {
+  background: #158245;
+  border-color: #158245;
+}
+
 button.stop {
   background: #d9483b;
   color: #fff;
   border-color: #d9483b;
+}
+
+button.stop:hover {
+  background: #be3b2f;
+  border-color: #be3b2f;
 }
 
 #ctl {
@@ -234,17 +263,26 @@ button.stop {
   flex-wrap: wrap;
 }
 
-/* Workflow workspace wrapper (capped at 80vh max-height with scrollbar when large, shrinks as #out expands upward) */
+/* Workflow workspace wrapper (80% of split height with scrollbar when large) */
 #wsw {
-  flex: 1 1 0;
+/* Workflow workspace wrapper (80% of remaining column height with scrollbar when large) */
+  flex: 8 1 0;
   position: relative;
-  min-height: 48px;
-  max-height: min(80vh, 100%);
+  min-height: 0;
   min-width: 0;
   display: flex;
   overflow: auto;
   background: var(--ws);
   -webkit-overflow-scrolling: touch;
+}
+
+#ws {
+  flex: 1 1 auto;
+  min-width: max-content;
+  min-height: 100%;
+  padding: 12px;
+  position: relative;
+  z-index: 1;
 }
 
 #wm {
@@ -265,13 +303,11 @@ button.stop {
   filter: invert(1);
   opacity: 0.14;
 }
-/* Bottom output / code panel: fits flush to bottom, starts at ~20vh, and drags upward up to ~80vh */
+
+/* Bottom output / code panel: 20% of remaining column height, flush to bottom of screen */
 #out {
-  flex: 0 0 var(--out-h, 20vh);
-  height: var(--out-h, 20vh);
-  min-height: 110px;
-  max-height: 80vh;
-  margin-top: auto;
+  flex: 2 1 0;
+  min-height: 80px;
   background: var(--st);
   border-top: 1px solid var(--bd);
   display: flex;
@@ -285,25 +321,24 @@ button.stop {
   display: none;
 }
 
-/* Single top drag handle to resize #out upwards smoothly */
+/* Top drag handle to resize #out upward smoothly */
 #out-resizer {
-  height: 16px;
-  margin-top: 0;
+  height: 14px;
   cursor: ns-resize;
   touch-action: none;
   user-select: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--st);
-  border-bottom: 1px solid color-mix(in srgb, var(--bd) 65%, transparent);
-  z-index: 20;
+  background: var(--sf);
+  border-bottom: 1px solid color-mix(in srgb, var(--bd) 70%, transparent);
   flex: none;
+  z-index: 20;
 }
 
 #out-resizer::after {
   content: '';
-  width: 52px;
+  width: 48px;
   height: 4px;
   border-radius: 999px;
   background: var(--bd);
@@ -312,7 +347,7 @@ button.stop {
 
 #out-resizer:hover::after,
 #out-resizer.dragging::after {
-  width: 76px;
+  width: 72px;
   height: 5px;
   background: var(--ac);
 }
@@ -320,25 +355,32 @@ button.stop {
 .tb {
   display: flex;
   gap: 4px;
-  padding: 2px 6px 4px;
+  padding: 5px 8px;
   border-bottom: 1px solid var(--bd);
+  background: var(--sf);
   flex-wrap: wrap;
   align-items: center;
   flex: none;
 }
 
 .tb button {
-  padding: 3px 9px;
+  padding: 4px 10px;
   border: 0;
   background: none;
   font-size: 12px;
   border-radius: 6px;
+  color: var(--mu);
+}
+
+.tb button:hover {
+  color: var(--tx);
+  background: color-mix(in srgb, var(--bd) 40%, transparent);
 }
 
 .tb button.on {
   color: var(--ac);
   font-weight: 600;
-  background: color-mix(in srgb, var(--ac) 12%, transparent);
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
 }
 
 #log,
@@ -623,6 +665,18 @@ input.f[type=text] {
   outline-offset: -3px;
 }
 
+/* Lock workflow edits and palette block dragging while a demo or live run is active */
+body.is-running #pal .b > .bh,
+body.is-running #ws .b > .bh {
+  cursor: not-allowed;
+}
+
+body.is-running #ws .f,
+body.is-running #ws .dup {
+  pointer-events: none;
+  opacity: 0.75;
+}
+
 .raw {
   margin: 2px 0;
 }
@@ -739,9 +793,6 @@ input.f[type=text] {
   #pal {
     width: 300px;
   }
-  #out {
-    height: var(--out-h, 20vh);
-  }
 }
 
 @media (max-width: 640px) {
@@ -764,11 +815,8 @@ input.f[type=text] {
     font-size: 12px;
   }
   #pal {
-    width: 165px;
-    padding: 6px;
-  }
-  #pal .b {
-    min-width: 132px;
+    width: 170px;
+    padding: 8px 6px 12px;
   }
 }
 
@@ -798,6 +846,10 @@ input.f[type=text] {
 
 .acc {
   align-self: stretch;
+  border: 1px solid color-mix(in srgb, var(--bd) 75%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 55%, var(--sf));
+  padding: 4px;
 }
 
 .acch {
@@ -808,20 +860,22 @@ input.f[type=text] {
   font-weight: 600;
   padding: 7px 10px;
   border-radius: 8px;
+  border: 0;
+  background: transparent;
   text-align: left;
 }
 
 .acch.on {
-  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 12%, var(--sf));
   color: var(--ac);
 }
 
 .accb {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
-  padding: 10px 2px 6px;
+  padding: 10px 4px 8px;
 }
 
 [hidden] {
@@ -971,6 +1025,7 @@ input.f[type=text] {
 </div>
 
 <script>
+(async () => {
 const J = JSON.stringify;
 const ST = ['completed', 'working', 'failed', 'input-required', 'canceled'];
 
@@ -1214,6 +1269,7 @@ function getList(l, a = P) {
 }
 
 function begin(ev, b, p) {
+  if (document.body.classList.contains('is-running')) return;
   let o = null, B = b;
   if (p) B = mk(b.t, { ...DEF[b.t] });
   else {
@@ -1587,6 +1643,14 @@ async function run(live) {
   const t = tok;
   LIVE = live;
   HD = {};
+  const lockableControls = ['#go', '#live', '#cl', '#un', '#re', '#tp2', '#oc'].map(s => $(s)).filter(Boolean);
+  const stopBtn = $('#sp');
+  const setRunningState = running => {
+    document.body.classList.toggle('is-running', running);
+    lockableControls.forEach(el => { el.disabled = running; });
+    if (stopBtn) stopBtn.disabled = !running;
+  };
+  setRunningState(true);
   $('#log').innerHTML = '';
   task = null;
   V = { card: null, result: null, tools: null, vars: {} };
@@ -1603,6 +1667,8 @@ async function run(live) {
     if (t === tok) log('Done', 'mu');
   } catch (e) {
     log('Error: ' + e.message, 'er');
+  } finally {
+    if (t === tok) setRunningState(false);
   }
 }
 
@@ -1610,8 +1676,15 @@ $('#go').onclick = () => run(false);
 $('#live').onclick = () => run(true);
 $('#sp').onclick = () => {
   tok++;
+  document.body.classList.remove('is-running');
   document.querySelectorAll('.run').forEach(x => x.classList.remove('run'));
+  ['#go', '#live', '#cl', '#un', '#re', '#tp2', '#oc'].forEach(s => {
+    const el = $(s);
+    if (el) el.disabled = false;
+  });
+  if ($('#sp')) $('#sp').disabled = true;
 };
+if ($('#sp')) $('#sp').disabled = true;
 $('#cl').onclick = () => {
   tok++;
   P.length = 0;
@@ -1925,13 +1998,12 @@ $('#tp').onclick = () => pal.classList.toggle('hide');
 $('#tc').onclick = () => $('#out').classList.toggle('hide');
 $('#hd').onclick = () => $('#out').classList.add('hide');
 
-/* Draggable vertical resize handle for #out: dragging upward pulls #out top edge toward #wsw */
+/* Draggable vertical resize handle for #out: dragging upward expands #out toward #wsw */
 (() => {
   const resizer = $('#out-resizer');
   const outEl = $('#out');
   const wswEl = $('#wsw');
   const rightEl = $('#right');
-  const rootEl = document.documentElement;
   if (!resizer || !outEl || !rightEl) return;
 
   let dragging = false;
@@ -1940,28 +2012,23 @@ $('#hd').onclick = () => $('#out').classList.add('hide');
   let activePointerId = null;
 
   const getMaxHeight = () => {
-    const eightyVh = window.innerHeight * 0.8;
     const barHeight = $('#bar') ? $('#bar').getBoundingClientRect().height : 44;
     const minWorkflowHeight = 48;
     const availableInRight = rightEl.clientHeight > 0
-      ? Math.max(110, rightEl.clientHeight - barHeight - minWorkflowHeight)
-      : eightyVh;
-    return Math.max(110, Math.min(eightyVh, availableInRight));
+      ? Math.max(80, rightEl.clientHeight - barHeight - minWorkflowHeight)
+      : Math.round(window.innerHeight * 0.8);
+    return availableInRight;
   };
 
   const applyOutHeight = px => {
     const maxH = getMaxHeight();
-    const nextH = Math.max(110, Math.min(maxH, Math.round(px)));
-    rootEl.style.setProperty('--out-h', nextH + 'px');
+    const nextH = Math.max(80, Math.min(maxH, Math.round(px)));
     outEl.style.flex = `0 0 ${nextH}px`;
     outEl.style.height = `${nextH}px`;
     outEl.style.maxHeight = `${nextH}px`;
-    outEl.style.marginTop = 'auto';
     if (wswEl) {
       wswEl.style.flex = '1 1 0';
-      wswEl.style.height = '';
       wswEl.style.minHeight = '48px';
-      wswEl.style.maxHeight = 'min(80vh, 100%)';
     }
   };
 
@@ -1979,7 +2046,6 @@ $('#hd').onclick = () => $('#out').classList.add('hide');
 
   const updateDrag = clientY => {
     if (!dragging) return;
-    // Moving pointer UP toward the workflow panel decreases clientY -> (startY - clientY) > 0 expands #out upward
     const pullUpPx = startY - clientY;
     applyOutHeight(startHeight + pullUpPx);
   };
@@ -2023,7 +2089,6 @@ $('#hd').onclick = () => $('#out').classList.add('hide');
   window.addEventListener('pointerup', finishPointer);
   window.addEventListener('pointercancel', finishPointer);
 
-  // Touch drag fallback for mobile / tablet browsers
   resizer.addEventListener('touchstart', ev => {
     if (!ev.touches || !ev.touches.length) return;
     ev.preventDefault();
@@ -2041,22 +2106,11 @@ $('#hd').onclick = () => $('#out').classList.add('hide');
   window.addEventListener('touchcancel', endDrag);
 
   window.addEventListener('resize', () => {
-    if (outEl.classList.contains('hide')) {
-      if (wswEl) {
-        wswEl.style.flex = '1 1 0';
-        wswEl.style.height = '';
-        wswEl.style.maxHeight = 'min(80vh, 100%)';
-      }
-      return;
+    if (!outEl.classList.contains('hide') && outEl.style.height) {
+      const currentH = parseInt(outEl.style.height, 10);
+      if (!Number.isNaN(currentH)) applyOutHeight(currentH);
     }
-    const h = outEl.getBoundingClientRect().height;
-    if (h > 0) applyOutHeight(h);
   });
-
-  // Sync initial workflow height against default --out-h on load
-  if (!outEl.classList.contains('hide')) {
-    requestAnimationFrame(() => applyOutHeight(outEl.getBoundingClientRect().height || (window.innerHeight * 0.2)));
-  }
 })();
 
 /* Time-based day/night theme (7am to 7pm = light/day; 7pm to 7am = dark/night) + manual toggle override */
@@ -2312,6 +2366,7 @@ fetch('logo.json')
     }
   }))
   .catch(() => {});
+})().catch(err => console.error(err));
 </script>
 </body>
 </html>
