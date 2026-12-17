@@ -3,6 +3,10 @@
 <title>GeckoPlugtail</title>
 <meta name="claude:search" content="Also runs live A2A calls with streaming, secrets, retries, parallel blocks, and exports JavaScript and Python. A drag-and-drop block programming editor for Agent2Agent (A2A) workflows, in the style of Scratch or LEGO SPIKE. Snap blocks for agent card discovery, message send, task waiting, MCP tool calls, conditions and loops, run a simulated demo, and generate JavaScript.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<script src="https://components.connect.trimble.com/trimble-connect-workspace-api/index.js"></script>
+<script src="geckoplugtail-master.js" type="module" defer></script>
+
 <style>
 :root{--bg:#eceff4;--sf:#fff;--tx:#1d1d1b;--mu:#6b6a64;--bd:#d3d6dc;--ac:#2f6fed;--ws:#dfe3ea;--st:#f9fafc;--ok:#1a8a4a;--er:#c23b3b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--sf:#222226;--tx:#ececec;--mu:#9a9aa2;--bd:#3a3a40;--ac:#6b9bff;--ws:#2a2b31;--st:#1e1f24;--ok:#4cc380;--er:#ef7a7a;color-scheme:dark}}
@@ -58,6 +62,17 @@ input.f{width:60px;text-align:center}input.f[type=text]{text-align:left}
 .acc{align-self:stretch}.acch{width:100%;display:flex;justify-content:space-between;align-items:center;font-weight:600;padding:7px 10px;border-radius:8px;text-align:left}.acch.on{border-color:var(--ac);color:var(--ac)}.accb{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:10px 2px 6px}
 [hidden]{display:none!important}
 </style></head><body>
+    
+<asp:HiddenField ID="hdnProjectDetail" runat="server" />
+<asp:HiddenField ID="hdnProjectName" runat="server" />
+<asp:HiddenField ID="hdnUserId" runat="server" />
+<asp:HiddenField ID="hdnUserEmail" runat="server" />
+<asp:HiddenField ID="hdnUserFirstName" runat="server" />
+<asp:HiddenField ID="hdnUserLastName" runat="server" />
+<asp:HiddenField ID="hdnUserDetail" runat="server" />
+<asp:HiddenField ID="hdnAccessTokenDetail" runat="server" />
+<asp:HiddenField ID="hdnLicenseJson" runat="server" />
+
 <div id="top"><h1 style="display:flex"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="gt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#7ee02a"/></linearGradient>
 <symbol id="gk" viewBox="0 0 120 64">

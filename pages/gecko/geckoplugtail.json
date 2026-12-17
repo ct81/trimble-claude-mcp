@@ -1,0 +1,8 @@
+{
+"icon": "https://api.iconify.design/twemoji/lizard.svg?color=%23FFFFFF",
+"title": "GeckoPlugTail",
+ "url": "https://trimble-claude-mcp-g86i.onrender.com/pages/gecko/geckoplugtail.html",
+ "description": "GeckoPlugTail — Many Agents · One Intelligence",
+"configCommand": "do_config",
+"enabled": true
+}
