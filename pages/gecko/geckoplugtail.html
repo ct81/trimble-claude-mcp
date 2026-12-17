@@ -1,1805 +1,287 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>GeckoPlugTail</title>
-  <meta
-    name="claude:search"
-    content="Also runs live A2A calls with streaming, secrets, retries, parallel blocks, and exports JavaScript and Python. A drag-and-drop block programming editor for Agent2Agent (A2A) workflows, in the style of Scratch or LEGO SPIKE. Snap blocks for agent card discovery, message send, task waiting, MCP tool calls, conditions and loops, run a simulated demo, and generate JavaScript."
-  >
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-
-  <script src="https://components.connect.trimble.com/trimble-connect-workspace-api/index.js"></script>
-  <script src="geckoplugtail-master.js" type="module" defer></script>
-
-  <style>
-    :root {
-      --bg: #eceff4;
-      --sf: #fff;
-      --tx: #1d1d1b;
-      --mu: #6b6a64;
-      --bd: #d3d6dc;
-      --ac: #2f6fed;
-      --ws: #dfe3ea;
-      --st: #f9fafc;
-      --ok: #1a8a4a;
-      --er: #c23b3b;
-      box-sizing: border-box;
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      color-scheme: light;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
-        --bg: #17171a;
-        --sf: #222226;
-        --tx: #ececec;
-        --mu: #9a9aa2;
-        --bd: #3a3a40;
-        --ac: #6b9bff;
-        --ws: #2a2b31;
-        --st: #1e1f24;
-        --ok: #4cc380;
-        --er: #ef7a7a;
-        color-scheme: dark;
-      }
-    }
-
-    :root[data-theme="dark"] {
-      --bg: #17171a;
-      --sf: #222226;
-      --tx: #ececec;
-      --mu: #9a9aa2;
-      --bd: #3a3a40;
-      --ac: #6b9bff;
-      --ws: #2a2b31;
-      --st: #1e1f24;
-      --ok: #4cc380;
-      --er: #ef7a7a;
-      color-scheme: dark;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html {
-      scroll-padding-top: env(safe-area-inset-top, 0px);
-      height: 100%;
-    }
-
-    body {
-      margin: 0;
-      height: 100%;
-      background: var(--bg);
-      color: var(--tx);
-      font: 14px system-ui, -apple-system, "Segoe UI", sans-serif;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    #top {
-      display: flex;
-      gap: 8px;
-      padding: 8px 10px;
-      background: var(--sf);
-      border-bottom: 1px solid var(--bd);
-      align-items: center;
-      flex: none;
-    }
-
-    #top h1 {
-      font-size: 15px;
-      margin: 0;
-      flex: 1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .seg {
-      display: flex;
-      padding: 2px;
-      border-radius: 20px;
-    }
-
-    .seg span {
-      padding: 2px 9px;
-      border-radius: 16px;
-      opacity: 0.45;
-    }
-
-    .seg span.on {
-      background: var(--ac);
-      opacity: 1;
-    }
-
-    #right {
-      flex: 1;
-      min-width: 0;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    #bar {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
-      padding: 8px;
-      background: var(--sf);
-      border-bottom: 1px solid var(--bd);
-      font-size: 12px;
-      color: var(--mu);
-      flex: none;
-    }
-
-    button {
-      font: inherit;
-      border: 1px solid var(--bd);
-      background: var(--sf);
-      color: var(--tx);
-      padding: 6px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
-    button.go {
-      background: #1a9a52;
-      color: #fff;
-      border-color: #1a9a52;
-    }
-
-    button.stop {
-      background: #d9483b;
-      color: #fff;
-      border-color: #d9483b;
-    }
-
-    #ctl {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    #out {
-      position: relative;
-      flex: none;
-      height: 190px;
-      min-height: 72px;
-      max-height: 70vh;
-      background: var(--st);
-      border-top: 1px solid var(--bd);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    #out.hide {
-      display: none;
-    }
-
-    #out-resize {
-      position: relative;
-      height: 6px;
-      margin: -3px 0;
-      cursor: ns-resize;
-      flex: none;
-      z-index: 10;
-      touch-action: none;
-      background: transparent;
-    }
-
-    #out-resize::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: 2px;
-      transform: translateX(-50%);
-      width: 36px;
-      height: 2px;
-      border-radius: 2px;
-      background: var(--bd);
-      opacity: 0.85;
-    }
-
-    #out-resize:hover::after,
-    #out-resize.drag::after {
-      background: var(--ac);
-      height: 3px;
-      opacity: 1;
-    }
-
-    .tb {
-      display: flex;
-      gap: 4px;
-      padding: 4px;
-      border-bottom: 1px solid var(--bd);
-      flex: none;
-      flex-wrap: wrap;
-    }
-
-    .tb button {
-      padding: 2px 10px;
-      border: 0;
-      background: none;
-      font-size: 12px;
-    }
-
-    .tb button.on {
-      color: var(--ac);
-      font-weight: 600;
-    }
-
-    #log,
-    #codep {
-      flex: 1;
-      min-height: 0;
-      overflow: auto;
-      padding: 6px 8px;
-      font: 12px ui-monospace, Menlo, monospace;
-    }
-
-    #codep {
-      display: none;
-    }
-
-    #cardp {
-      display: none;
-      flex: 1;
-      min-height: 0;
-      overflow: auto;
-      padding: 8px;
-      font-size: 12px;
-    }
-
-    #cardp .g {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
-    #cardp label {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      color: var(--mu);
-    }
-
-    #cardp input,
-    #cardp select {
-      font: inherit;
-      padding: 4px 6px;
-      border: 1px solid var(--bd);
-      border-radius: 6px;
-      background: var(--sf);
-      color: var(--tx);
-    }
-
-    #cardp pre {
-      font: 12px ui-monospace, Menlo, monospace;
-    }
-
-    #log div.ok {
-      color: var(--ok);
-    }
-
-    #log div.er {
-      color: var(--er);
-    }
-
-    #log div.mu {
-      color: var(--mu);
-    }
-
-    pre {
-      margin: 0;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    #main {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-      overflow: hidden;
-    }
-
-    #pal {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 8px;
-      overflow: auto;
-      width: 190px;
-      height: 100%;
-      max-height: 100%;
-      min-height: 0;
-      background: var(--sf);
-      border-right: 1px solid var(--bd);
-      align-items: flex-start;
-      flex: none;
-    }
-
-    #pal.hide {
-      display: none;
-    }
-
-    #pal .b {
-      flex: none;
-      min-width: 150px;
-    }
-
-    #pal .f {
-      pointer-events: none;
-    }
-
-    #ws {
-      flex: 1;
-      min-height: 100%;
-      width: max-content;
-      min-width: 100%;
-      overflow: visible;
-      padding: 12px;
-      background: var(--ws);
-    }
-
-    @media (min-width: 820px) {
-      #pal {
-        width: 300px;
-      }
-
-      #out {
-        height: 220px;
-      }
-    }
-
-    .b {
-      --c: #999;
-      color: #fff;
-      font-weight: 600;
-      width: max-content;
-      max-width: none;
-      position: relative;
-      background: var(--c);
-      border-radius: 8px;
-      clip-path: polygon(
-        0 0, 20px 0, 22px 0.6px, 24px 2.2px, 26px 4.6px, 28px 6.6px, 30px 7.7px, 32px 8px,
-        36px 8px, 38px 7.7px, 40px 6.6px, 42px 4.6px, 44px 2.2px, 46px 0.6px, 48px 0,
-        100% 0, 100% 100%, 48px 100%, 46px calc(100% + 0.6px), 44px calc(100% + 2.2px),
-        42px calc(100% + 4.6px), 40px calc(100% + 6.6px), 38px calc(100% + 7.7px),
-        36px calc(100% + 8px), 32px calc(100% + 8px), 30px calc(100% + 7.7px),
-        28px calc(100% + 6.6px), 26px calc(100% + 4.6px), 24px calc(100% + 2.2px),
-        22px calc(100% + 0.6px), 20px 100%, 0 100%
-      );
-    }
-
-    .b::after {
-      content: "";
-      position: absolute;
-      left: 20px;
-      bottom: -8px;
-      width: 28px;
-      height: 8px;
-      background: var(--c);
-    }
-
-    .b.c > .bh::after,
-    .els::after {
-      content: "";
-      position: absolute;
-      left: 36px;
-      bottom: -8px;
-      width: 28px;
-      height: 8px;
-      background: var(--c);
-      clip-path: polygon(
-        0 0, 2px 0.6px, 4px 2.2px, 6px 4.6px, 8px 6.6px, 10px 7.7px, 12px 8px,
-        16px 8px, 18px 7.7px, 20px 6.6px, 22px 4.6px, 24px 2.2px, 26px 0.6px, 28px 0
-      );
-    }
-
-    .b > .bh {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-wrap: nowrap;
-      gap: 6px;
-      align-items: center;
-      padding: 11px 10px 10px;
-      cursor: grab;
-      touch-action: none;
-      user-select: none;
-      white-space: nowrap;
-    }
-
-    .b.c {
-      background: var(--c);
-      border-radius: 8px;
-      min-width: 200px;
-    }
-
-    .b.c > .bh {
-      border-radius: 8px 8px 0 0;
-    }
-
-    .in {
-      margin-left: 16px;
-      background: var(--ws);
-      min-height: 8px;
-    }
-
-    .ft {
-      height: 12px;
-    }
-
-    .hat {
-      --c: #f5b92a;
-    }
-
-    .hat > .bh {
-      padding-top: 12px;
-      color: #222;
-    }
-
-    .b.hat {
-      border-radius: 20px 20px 8px 8px;
-      clip-path: polygon(
-        0 0, 100% 0, 100% 100%, 48px 100%, 46px calc(100% + 0.6px), 44px calc(100% + 2.2px),
-        42px calc(100% + 4.6px), 40px calc(100% + 6.6px), 38px calc(100% + 7.7px),
-        36px calc(100% + 8px), 32px calc(100% + 8px), 30px calc(100% + 7.7px),
-        28px calc(100% + 6.6px), 26px calc(100% + 4.6px), 24px calc(100% + 2.2px),
-        22px calc(100% + 0.6px), 20px 100%, 0 100%
-      );
-    }
-
-    .card { --c: #7c5cf0; }
-    .send { --c: #2f6fed; }
-    .mcp { --c: #1a9a52; }
-    .wait, .repeat, .ifc { --c: #f5b92a; }
-    .wait > .bh, .repeat > .bh, .ifc > .bh { color: #222; }
-    .auth { --c: #5b6b7b; }
-    .fwd { --c: #e8742a; }
-    .setv { --c: #3aa6a0; }
-    .mcpl { --c: #1a9a52; }
-    .ask { --c: #d1495b; }
-    .tryb { --c: #8a8a8a; }
-    .par { --c: #c05fb0; }
-
-    #jsonp {
-      display: none;
-      flex: 1;
-      min-height: 0;
-      flex-direction: column;
-      padding: 8px;
-      gap: 6px;
-      overflow: auto;
-    }
-
-    #jsonp textarea {
-      flex: 1;
-      min-height: 70px;
-      font: 12px ui-monospace, Menlo, monospace;
-      background: var(--sf);
-      color: var(--tx);
-      border: 1px solid var(--bd);
-      border-radius: 6px;
-    }
-
-    .els {
-      position: relative;
-      z-index: 1;
-      padding: 4px 10px;
-      font-weight: 600;
-      color: #222;
-    }
-
-    .ifc .f {
-      background: #27b5d6;
-      color: #fff;
-    }
-
-    .f {
-      font: inherit;
-      font-weight: 600;
-      border: 0;
-      border-radius: 14px;
-      padding: 3px 8px;
-      background: #fff;
-      color: #222;
-      width: auto;
-    }
-
-    input.f {
-      width: 60px;
-      text-align: center;
-    }
-
-    input.f[type="text"] {
-      text-align: left;
-    }
-
-    .gap {
-      height: 0;
-      position: relative;
-    }
-
-    .gap:only-child {
-      height: 18px;
-    }
-
-    .gap.hot::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: -3px;
-      min-width: 60px;
-      height: 6px;
-      background: var(--ac);
-      border-radius: 3px;
-      z-index: 5;
-    }
-
-    .ghost {
-      position: fixed;
-      z-index: 50;
-      pointer-events: none;
-      opacity: 0.92;
-      transform: rotate(-1.5deg);
-    }
-
-    .run {
-      filter: brightness(1.25);
-    }
-
-    .run > .bh {
-      outline: 3px solid #fff;
-      outline-offset: -3px;
-    }
-
-    .raw {
-      margin: 2px 0;
-    }
-
-    .raw summary {
-      cursor: pointer;
-      color: var(--mu);
-    }
-
-    .raw pre {
-      background: var(--sf);
-      padding: 6px;
-      border-radius: 6px;
-      margin: 3px 0;
-      max-height: 220px;
-      overflow: auto;
-    }
-
-    .dup {
-      margin-left: auto;
-      padding: 0 6px;
-      background: rgba(0, 0, 0, 0.2);
-      color: inherit;
-      border: 0;
-      border-radius: 6px;
-      line-height: 1.5;
-    }
-
-    #pyp,
-    #secp {
-      display: none;
-      flex: 1;
-      min-height: 0;
-      overflow: auto;
-      padding: 8px;
-      font: 12px ui-monospace, Menlo, monospace;
-    }
-
-    #secp {
-      font-family: inherit;
-    }
-
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: inherit;
-      min-width: 0;
-    }
-
-    .logo .chip {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: none;
-      padding: 0;
-      flex: none;
-    }
-
-    .logo .gfull {
-      height: 44px;
-      width: auto;
-      border-radius: 8px;
-      display: block;
-    }
-
-    .logo .gico {
-      display: none;
-      height: 34px;
-      width: 34px;
-      border-radius: 9px;
-      object-fit: cover;
-    }
-
-    .logo b {
-      font: inherit;
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--tx);
-      letter-spacing: -0.2px;
-    }
-
-    .logo b i {
-      font-style: normal;
-      color: var(--ok);
-    }
-
-    .logo small {
-      font-size: 12px;
-      font-weight: 400;
-      color: var(--mu);
-      white-space: nowrap;
-    }
-
-    @media (max-width: 640px) {
-      .logo .gfull,
-      .logo small {
-        display: none;
-      }
-
-      .logo .gico {
-        display: block;
-      }
-
-      .logo b {
-        font-size: 15px;
-      }
-    }
-
-    .logo .nm {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.15;
-    }
-
-    .logo .nm em {
-      font-style: normal;
-      font-size: 7px;
-      font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--mu);
-      white-space: nowrap;
-    }
-
-    #wsw {
-      flex: 1;
-      position: relative;
-      min-height: 0;
-      height: 100%;
-      display: flex;
-      overflow: auto;
-      background: var(--ws);
-    }
-
-    #wsw #ws {
-      background: transparent;
-      position: relative;
-      z-index: 1;
-    }
-
-    #wm {
-      position: sticky;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 80%;
-      height: 70%;
-      object-fit: contain;
-      opacity: 0.16;
-      pointer-events: none;
-      user-select: none;
-      z-index: 0;
-      flex: none;
-    }
-
-    :root[data-theme="dark"] #wm {
-      filter: invert(1);
-      opacity: 0.14;
-    }
-
-    .ptabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      align-self: stretch;
-      position: sticky;
-      top: -8px;
-      background: var(--sf);
-      padding: 0 0 6px;
-      z-index: 3;
-    }
-
-    .ptabs button {
-      padding: 3px 9px;
-      font-size: 12px;
-      border-radius: 14px;
-    }
-
-    .ptabs button.on {
-      background: var(--ac);
-      color: #fff;
-      border-color: var(--ac);
-    }
-
-    .acc {
-      align-self: stretch;
-    }
-
-    .acch {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 600;
-      padding: 7px 10px;
-      border-radius: 8px;
-      text-align: left;
-    }
-
-    .acch.on {
-      border-color: var(--ac);
-      color: var(--ac);
-    }
-
-    .accb {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      align-items: flex-start;
-      padding: 10px 2px 6px;
-    }
-
-    [hidden] {
-      display: none !important;
-    }
-  </style>
-</head>
-<body>
-  <asp:HiddenField ID="hdnProjectDetail" runat="server" />
-  <asp:HiddenField ID="hdnProjectName" runat="server" />
-  <asp:HiddenField ID="hdnUserId" runat="server" />
-  <asp:HiddenField ID="hdnUserEmail" runat="server" />
-  <asp:HiddenField ID="hdnUserFirstName" runat="server" />
-  <asp:HiddenField ID="hdnUserLastName" runat="server" />
-  <asp:HiddenField ID="hdnUserDetail" runat="server" />
-  <asp:HiddenField ID="hdnAccessTokenDetail" runat="server" />
-  <asp:HiddenField ID="hdnLicenseJson" runat="server" />
-
-  <div id="top">
-    <h1 style="display:flex">
-      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-        <defs>
-          <linearGradient id="gt" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#22d3ee" />
-            <stop offset="1" stop-color="#7ee02a" />
-          </linearGradient>
-          <symbol id="gk" viewBox="0 0 120 64">
-            <g fill="none" stroke="url(#gt)" stroke-width="5" stroke-linecap="round" opacity=".9">
-              <path d="M42 28C30 28 20 22 6 12" />
-              <path d="M44 31C32 34 20 34 6 28" />
-              <path d="M44 34C34 40 22 46 8 46" />
-              <path d="M46 36C38 46 30 54 18 58" />
-            </g>
-            <g fill="#8ae82c">
-              <rect x="44" y="24" width="40" height="13" rx="3" />
-              <rect x="82" y="17" width="26" height="19" rx="6" fill="#a6f43a" />
-              <rect x="84" y="31" width="20" height="8" rx="3" fill="#14b8a6" />
-              <rect x="50" y="9" width="8" height="14" rx="2" />
-              <rect x="46" y="13" width="16" height="6" rx="2" />
-              <rect x="84" y="6" width="8" height="12" rx="2" />
-              <rect x="80" y="9" width="16" height="6" rx="2" />
-              <rect x="52" y="38" width="8" height="12" rx="2" />
-              <rect x="46" y="46" width="18" height="6" rx="2" />
-              <rect x="86" y="38" width="8" height="12" rx="2" />
-              <rect x="80" y="46" width="18" height="6" rx="2" />
-            </g>
-            <g fill="#14b8a6">
-              <rect x="58" y="25" width="7" height="11" rx="1.5" />
-              <rect x="72" y="25" width="7" height="11" rx="1.5" />
-            </g>
-            <circle cx="98" cy="25" r="4.2" fill="#0b0f0d" />
-            <circle cx="99.3" cy="23.7" r="1.3" fill="#fff" />
-          </symbol>
-        </defs>
-      </svg>
-      <a class="logo" href="#" aria-label="GeckoPlugTail" onclick="return false">
-        <span class="chip">
-          <img class="gfull" data-logo="logo" hidden alt="GeckoPlugTail gecko">
-          <img class="gico" data-logo="icon" hidden alt="GeckoPlugTail icon">
-          <span class="nm"><b>Gecko<i>PlugTail</i></b><em>Many Agents · One Intelligence</em></span>
-        </span>
-        <small>A2A Block Coding</small>
-      </a>
-    </h1>
-    <button id="tp">☰ Blocks</button>
-    <button id="tc">⌨ Code</button>
-    <button id="th" class="seg" title="Auto Singapore Time (Day 7am–7pm, Night 7pm–7am SGT); click to toggle">
-      <span data-m="light">☀️</span>
-      <span data-m="dark">🌙</span>
-    </button>
-  </div>
-
-  <div id="main">
-    <div id="pal"></div>
-    <div id="right">
-      <div id="bar">
-        <button class="go" id="go">▶ Run demo</button>
-        <button class="go" id="live" title="Real network calls">⚡ Run live</button>
-        <button class="stop" id="sp">■ Stop</button>
-        <button id="cl">Clear</button>
-        <button id="un" title="Undo">↶</button>
-        <button id="re" title="Redo">↷</button>
-        <select id="tp2" style="font:inherit">
-          <option value="">Templates…</option>
-          <option value="0">Call report</option>
-          <option value="1">Summarize then review</option>
-          <option value="2">Safe call with approval</option>
-          <option value="3">Test with mock agent</option>
-        </select>
-        <label>
-          Simulated result
-          <select id="oc" style="font:inherit">
-            <option>completed</option>
-            <option>failed</option>
-            <option>input-required</option>
-            <option>error</option>
-          </select>
-        </label>
-      </div>
-
-      <div id="wsw">
-        <img id="wm" alt="" data-logo="watermark" hidden>
-        <div id="ws"></div>
-      </div>
-
-      <div id="out">
-        <div id="out-resize" title="Drag to resize panel" role="separator" aria-orientation="horizontal"></div>
-        <div class="tb">
-          <button class="on" data-t="log">Console</button>
-          <button data-t="code">JavaScript</button>
-          <button data-t="py">Python</button>
-          <button data-t="sec">🔑 Secrets</button>
-          <button data-t="card">Agent Card</button>
-          <button data-t="json">Workflow JSON</button>
-          <button id="dlj" title="Download Node runner">⬇ .mjs</button>
-          <button id="dlp" title="Download Python script">⬇ .py</button>
-          <button id="cpy" title="Copy" aria-label="Copy">📋</button>
-          <button id="hd" style="margin-left:auto">✕ Hide</button>
-        </div>
-
-        <div id="log"></div>
-        <div id="codep"><pre id="code"></pre></div>
-        <div id="pyp"><pre id="py"></pre></div>
-        <div id="secp"></div>
-        <div id="jsonp">
-          <textarea id="jt" spellcheck="false"></textarea>
-          <button id="jl">Load into editor</button>
-        </div>
-        <div id="cardp">
-          <div class="g">
-            <label>Name<input id="cn" value="Call Report Agent"></label>
-            <label>Endpoint URL<input id="cu" value="https://myagent.com/a2a"></label>
-            <label>Description<input id="cd" value="Summarizes call transcripts into reports"></label>
-            <label>Version<input id="cv" value="1.0.0"></label>
-            <label>Skill name<input id="sn" value="Summarize calls"></label>
-            <label>Skill description<input id="ss" value="Turns a call transcript into a short report"></label>
-            <label>Tags (comma separated)<input id="sg" value="calls, summary"></label>
-            <label>Example prompt<input id="se" value="Summarize today's call reports"></label>
-            <label>
-              Auth
-              <select id="ca">
-                <option>bearer</option>
-                <option>apiKey</option>
-                <option>none</option>
-              </select>
-            </label>
-            <label>
-              Streaming
-              <select id="cs">
-                <option>false</option>
-                <option>true</option>
-              </select>
-            </label>
-          </div>
-          <pre id="cardout"></pre>
-          <div style="color:var(--mu);margin:6px 0 2px">Serve it at /.well-known/agent-card.json (Express):</div>
-          <pre>app.get('/.well-known/agent-card.json', (req, res) =&gt; res.json(card));</pre>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const J = JSON.stringify;
-    const ST = ["completed", "working", "failed", "input-required", "canceled"];
-
-    const SPEC = {
-      hat: ["when workflow starts"],
-      card: ["get Agent Card from", { k: "url", t: 1, w: 170 }, "retry", { k: "rt" }],
-      send: [
-        "send message",
-        { k: "text", t: 1, w: 150 },
-        "to",
-        { k: "url", t: 1, w: 150 },
-        { k: "mode", o: ["send", "stream"] },
-        "retry",
-        { k: "rt" }
-      ],
-      wait: ["wait for task, poll every", { k: "ms" }, "ms, max", { k: "mx" }, "tries"],
-      mcp: [
-        "call MCP tool",
-        { k: "tool", t: 1, w: 90 },
-        "args",
-        { k: "args", t: 1, w: 110 },
-        "at",
-        { k: "url", t: 1, w: 140 },
-        "retry",
-        { k: "rt" }
-      ],
-      ifc: ["if task state is", { k: "c", o: ST }, "then"],
-      repeat: ["repeat", { k: "n" }, "times"],
-      auth: ["set header", { k: "name", t: 1, w: 110 }, "=", { k: "val", t: 1, w: 150 }],
-      fwd: ["forward result to", { k: "url", t: 1, w: 150 }, "note", { k: "note", t: 1, w: 140 }],
-      setv: ["set variable", { k: "name", t: 1, w: 90 }, "to", { k: "val", t: 1, w: 170 }],
-      mcpl: ["list MCP tools at", { k: "url", t: 1, w: 160 }],
-      ask: ["ask me to approve", { k: "q", t: 1, w: 170 }],
-      tryb: ["try"],
-      par: ["do all at the same time"]
+<html lang="en"><head><meta charset="utf-8">
+<title>GeckoPlugTail</title>
+<meta name="claude:search" content="Also runs live A2A calls with streaming, secrets, retries, parallel blocks, and exports JavaScript and Python. A drag-and-drop block programming editor for Agent2Agent (A2A) workflows, in the style of Scratch or LEGO SPIKE. Snap blocks for agent card discovery, message send, task waiting, MCP tool calls, conditions and loops, run a simulated demo, and generate JavaScript.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<script src="https://components.connect.trimble.com/trimble-connect-workspace-api/index.js"></script>
+<script src="geckoplugtail-master.js" type="module" defer></script>
+
+<style>
+:root{--bg:#eceff4;--sf:#fff;--tx:#1d1d1b;--mu:#6b6a64;--bd:#d3d6dc;--ac:#2f6fed;--ws:#dfe3ea;--st:#f9fafc;--ok:#1a8a4a;--er:#c23b3b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--sf:#222226;--tx:#ececec;--mu:#9a9aa2;--bd:#3a3a40;--ac:#6b9bff;--ws:#2a2b31;--st:#1e1f24;--ok:#4cc380;--er:#ef7a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17171a;--sf:#222226;--tx:#ececec;--mu:#9a9aa2;--bd:#3a3a40;--ac:#6b9bff;--ws:#2a2b31;--st:#1e1f24;--ok:#4cc380;--er:#ef7a7a;color-scheme:dark}
+:root[data-theme="light"]{--bg:#eceff4;--sf:#fff;--tx:#1d1d1b;--mu:#6b6a64;--bd:#d3d6dc;--ac:#2f6fed;--ws:#dfe3ea;--st:#f9fafc;--ok:#1a8a4a;--er:#c23b3b;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%;height:100dvh}
+body{margin:0;height:100%;height:100dvh;max-height:100dvh;background:var(--bg);color:var(--tx);font:14px system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#top{display:flex;gap:8px;padding:8px 10px;background:var(--sf);border-bottom:1px solid var(--bd);align-items:center;flex:none;min-width:0}
+#top h1{font-size:15px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;padding:2px;border-radius:20px;border:1px solid var(--bd);background:var(--bg);flex:none}
+.seg span{padding:2px 8px;border-radius:16px;opacity:.55;line-height:1.2}
+.seg span.on{background:var(--ac);color:#fff;opacity:1}
+#right{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;background:var(--sf);border-bottom:1px solid var(--bd);font-size:12px;color:var(--mu);flex:none}
+#bar label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+button,select{font:inherit;border:1px solid var(--bd);background:var(--sf);color:var(--tx);padding:6px 10px;border-radius:8px;cursor:pointer;max-width:100%}
+button.go{background:#1a9a52;color:#fff;border-color:#1a9a52}
+button.stop{background:#d9483b;color:#fff;border-color:#d9483b}
+#ctl{display:flex;gap:6px;flex-wrap:wrap}
+
+/* Resizable bottom output / code panel */
+#out{position:relative;flex:none;height:200px;min-height:90px;max-height:70dvh;background:var(--st);border-top:1px solid var(--bd);display:flex;flex-direction:column;overflow:hidden}
+#out.hide{display:none}
+#resizer{position:relative;height:8px;margin-bottom:-4px;cursor:ns-resize;touch-action:none;user-select:none;flex:none;z-index:4;display:flex;align-items:center;justify-content:center}
+#resizer::after{content:'';width:36px;height:3px;border-radius:2px;background:var(--bd);transition:background .15s}
+#resizer:hover::after,#resizer.drag::after{background:var(--ac)}
+
+.tb{display:flex;gap:4px;padding:4px 6px;border-bottom:1px solid var(--bd);overflow-x:auto;flex:none;align-items:center;scrollbar-width:thin}
+.tb button{padding:3px 9px;border:0;background:none;font-size:12px;white-space:nowrap;flex:none}
+.tb button.on{color:var(--ac);font-weight:600}
+#log,#codep{flex:1;min-height:0;overflow:auto;padding:6px 8px;font:12px ui-monospace,Menlo,monospace}
+#codep{display:none}
+#cardp{display:none;flex:1;min-height:0;overflow:auto;padding:8px;font-size:12px}
+#cardp .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-bottom:8px}
+#cardp label{display:flex;flex-direction:column;gap:2px;color:var(--mu)}
+#cardp input,#cardp select{font:inherit;padding:4px 6px;border:1px solid var(--bd);border-radius:6px;background:var(--sf);color:var(--tx)}
+#cardp pre{font:12px ui-monospace,Menlo,monospace}
+#log div.ok{color:var(--ok)}#log div.er{color:var(--er)}#log div.mu{color:var(--mu)}
+pre{margin:0;white-space:pre-wrap;word-break:break-word}
+
+#main{flex:1;display:flex;min-height:0;min-width:0;overflow:hidden;position:relative}
+#pal{display:flex;flex-direction:column;gap:10px;padding:8px;overflow:auto;width:190px;background:var(--sf);border-right:1px solid var(--bd);align-items:flex-start;flex:none;min-height:0}
+#pal.hide{display:none}
+#pal .b{flex:none;min-width:150px}
+#pal .f{pointer-events:none}
+
+/* Workflow panel with scrollbars */
+#wsw{flex:1;position:relative;min-height:0;min-width:0;display:flex;overflow:auto;background:var(--ws);scrollbar-gutter:stable}
+#ws{flex:1;min-width:max-content;min-height:100%;overflow:auto;padding:16px 24px 64px 16px;background:transparent;position:relative;z-index:1}
+
+@media(min-width:820px){
+  #pal{width:300px}
+  #out{height:220px}
+}
+@media(max-width:640px){
+  #top{padding:6px 8px;gap:6px}
+  #top button{padding:5px 8px;font-size:12px}
+  #pal{position:fixed;top:0;bottom:0;left:0;z-index:30;width:min(82vw,290px);box-shadow:4px 0 20px rgba(0,0,0,.22)}
+  #pal.hide{display:none}
+  #bar{padding:6px;gap:4px}
+  #bar button,#bar select{padding:5px 8px;font-size:12px}
+  #out{height:175px;max-height:60dvh}
+}
+
+.b{--c:#999;color:#fff;font-weight:600;width:max-content;max-width:none;position:relative;background:var(--c);border-radius:8px;clip-path:polygon(0 0,20px 0,22px .6px,24px 2.2px,26px 4.6px,28px 6.6px,30px 7.7px,32px 8px,36px 8px,38px 7.7px,40px 6.6px,42px 4.6px,44px 2.2px,46px .6px,48px 0,100% 0,100% 100%,48px 100%,46px calc(100% + .6px),44px calc(100% + 2.2px),42px calc(100% + 4.6px),40px calc(100% + 6.6px),38px calc(100% + 7.7px),36px calc(100% + 8px),32px calc(100% + 8px),30px calc(100% + 7.7px),28px calc(100% + 6.6px),26px calc(100% + 4.6px),24px calc(100% + 2.2px),22px calc(100% + .6px),20px 100%,0 100%)}
+.b::after{content:'';position:absolute;left:20px;bottom:-8px;width:28px;height:8px;background:var(--c)}
+.b.c>.bh::after,.els::after{content:'';position:absolute;left:36px;bottom:-8px;width:28px;height:8px;background:var(--c);clip-path:polygon(0 0,2px .6px,4px 2.2px,6px 4.6px,8px 6.6px,10px 7.7px,12px 8px,16px 8px,18px 7.7px,20px 6.6px,22px 4.6px,24px 2.2px,26px .6px,28px 0)}
+.b>.bh{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:11px 10px 10px;cursor:grab;touch-action:none;user-select:none}
+.b.c{background:var(--c);border-radius:8px;min-width:200px}.b.c>.bh{border-radius:8px 8px 0 0}
+.in{margin-left:16px;background:var(--ws);min-height:8px}.ft{height:12px}
+.hat{--c:#f5b92a}.hat>.bh{padding-top:12px;color:#222}.b.hat{border-radius:20px 20px 8px 8px;clip-path:polygon(0 0,100% 0,100% 100%,48px 100%,46px calc(100% + .6px),44px calc(100% + 2.2px),42px calc(100% + 4.6px),40px calc(100% + 6.6px),38px calc(100% + 7.7px),36px calc(100% + 8px),32px calc(100% + 8px),30px calc(100% + 7.7px),28px calc(100% + 6.6px),26px calc(100% + 4.6px),24px calc(100% + 2.2px),22px calc(100% + .6px),20px 100%,0 100%)}
+.card{--c:#7c5cf0}.send{--c:#2f6fed}.mcp{--c:#1a9a52}.wait,.repeat,.ifc{--c:#f5b92a}
+.wait>.bh,.repeat>.bh,.ifc>.bh{color:#222}
+.auth{--c:#5b6b7b}.fwd{--c:#e8742a}.setv{--c:#3aa6a0}.mcpl{--c:#1a9a52}.ask{--c:#d1495b}.tryb{--c:#8a8a8a}
+#jsonp{display:none;flex:1;min-height:0;flex-direction:column;padding:8px;gap:6px}#jsonp textarea{flex:1;min-height:60px;font:12px ui-monospace,Menlo,monospace;background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:6px}
+.els{position:relative;z-index:1;padding:4px 10px;font-weight:600;color:#222}
+.ifc .f{background:#27b5d6;color:#fff}.f{font:inherit;font-weight:600;border:0;border-radius:14px;padding:3px 8px;background:#fff;color:#222;width:auto}
+input.f{width:60px;text-align:center}input.f[type=text]{text-align:left}
+.gap{height:0;position:relative}.gap:only-child{height:18px}.gap.hot::after{content:'';position:absolute;left:0;right:0;top:-3px;min-width:60px;height:6px;background:var(--ac);border-radius:3px;z-index:5}
+.ghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;transform:rotate(-1.5deg)}
+.run{filter:brightness(1.25)}.run>.bh{outline:3px solid #fff;outline-offset:-3px}
+.raw{margin:2px 0}.raw summary{cursor:pointer;color:var(--mu)}.raw pre{background:var(--sf);padding:6px;border-radius:6px;margin:3px 0;max-height:220px;overflow:auto}
+.dup{margin-left:auto;padding:0 6px;background:rgba(0,0,0,.2);color:inherit;border:0;border-radius:6px;line-height:1.5}.par{--c:#c05fb0}
+#pyp,#secp{display:none;flex:1;min-height:0;overflow:auto;padding:8px;font:12px ui-monospace,Menlo,monospace}#secp{font-family:inherit}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;min-width:0}
+.logo .chip{display:flex;align-items:center;gap:8px;background:none;padding:0;flex:none}
+.logo .gfull{height:40px;width:auto;border-radius:8px;display:block}.logo .gico{display:none;height:32px;width:32px;border-radius:9px;object-fit:cover}
+.logo b{font:inherit;font-size:17px;font-weight:700;color:var(--tx);letter-spacing:-.2px}.logo b i{font-style:normal;color:var(--ok)}
+.logo small{font-size:12px;font-weight:400;color:var(--mu);white-space:nowrap}
+@media(max-width:640px){.logo .gfull,.logo small{display:none}.logo .gico{display:block}.logo b{font-size:15px}}
+.logo .nm{display:flex;flex-direction:column;line-height:1.15}.logo .nm em{font-style:normal;font-size:7px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);white-space:nowrap}
+#wm{position:sticky;left:50%;top:50%;transform:translate(-50%,-50%);width:min(70%,520px);height:min(60%,360px);object-fit:contain;opacity:.16;pointer-events:none;user-select:none;z-index:0;margin:auto}
+:root[data-theme="dark"] #wm{filter:invert(1);opacity:.14}
+.ptabs{display:flex;flex-wrap:wrap;gap:4px;align-self:stretch;position:sticky;top:-8px;background:var(--sf);padding:0 0 6px;z-index:3}.ptabs button{padding:3px 9px;font-size:12px;border-radius:14px}.ptabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.acc{align-self:stretch}.acch{width:100%;display:flex;justify-content:space-between;align-items:center;font-weight:600;padding:7px 10px;border-radius:8px;text-align:left}.acch.on{border-color:var(--ac);color:var(--ac)}.accb{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:10px 2px 6px}
+[hidden]{display:none!important}
+</style></head><body>
+    
+<asp:HiddenField ID="hdnProjectDetail" runat="server" />
+<asp:HiddenField ID="hdnProjectName" runat="server" />
+<asp:HiddenField ID="hdnUserId" runat="server" />
+<asp:HiddenField ID="hdnUserEmail" runat="server" />
+<asp:HiddenField ID="hdnUserFirstName" runat="server" />
+<asp:HiddenField ID="hdnUserLastName" runat="server" />
+<asp:HiddenField ID="hdnUserDetail" runat="server" />
+<asp:HiddenField ID="hdnAccessTokenDetail" runat="server" />
+<asp:HiddenField ID="hdnLicenseJson" runat="server" />
+
+<div id="top"><h1 style="display:flex"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#7ee02a"/></linearGradient>
+<symbol id="gk" viewBox="0 0 120 64">
+<g fill="none" stroke="url(#gt)" stroke-width="5" stroke-linecap="round" opacity=".9"><path d="M42 28C30 28 20 22 6 12"/><path d="M44 31C32 34 20 34 6 28"/><path d="M44 34C34 40 22 46 8 46"/><path d="M46 36C38 46 30 54 18 58"/></g>
+<g fill="#8ae82c"><rect x="44" y="24" width="40" height="13" rx="3"/><rect x="82" y="17" width="26" height="19" rx="6" fill="#a6f43a"/><rect x="84" y="31" width="20" height="8" rx="3" fill="#14b8a6"/>
+<rect x="50" y="9" width="8" height="14" rx="2"/><rect x="46" y="13" width="16" height="6" rx="2"/><rect x="84" y="6" width="8" height="12" rx="2"/><rect x="80" y="9" width="16" height="6" rx="2"/>
+<rect x="52" y="38" width="8" height="12" rx="2"/><rect x="46" y="46" width="18" height="6" rx="2"/><rect x="86" y="38" width="8" height="12" rx="2"/><rect x="80" y="46" width="18" height="6" rx="2"/></g>
+<g fill="#14b8a6"><rect x="58" y="25" width="7" height="11" rx="1.5"/><rect x="72" y="25" width="7" height="11" rx="1.5"/></g>
+<circle cx="98" cy="25" r="4.2" fill="#0b0f0d"/><circle cx="99.3" cy="23.7" r="1.3" fill="#fff"/></symbol></defs></svg>
+<a class="logo" href="#" aria-label="GeckoPlugTail" onclick="return false"><span class="chip"><img class="gfull" data-logo="logo" hidden alt="GeckoPlugTail gecko"><img class="gico" data-logo="icon" hidden alt="GeckoPlugTail icon"><span class="nm"><b>Gecko<i>PlugTail</i></b><em>Many Agents · One Intelligence</em></span></span><small>A2A Block Coding</small></a></h1><button id="tp">☰ Blocks</button><button id="tc">⌨ Code</button><button id="th" class="seg" title="Day (7am–7pm) / Night (7pm–7am)"><span data-m="light">☀️</span><span data-m="dark">🌙</span></button></div>
+<div id="main"><div id="pal"></div><div id="right"><div id="bar"><button class="go" id="go">▶ Run demo</button><button class="go" id="live" title="Real network calls">⚡ Run live</button><button class="stop" id="sp">■ Stop</button><button id="cl">Clear</button><button id="un" title="Undo">↶</button><button id="re" title="Redo">↷</button><select id="tp2" style="font:inherit"><option value="">Templates…</option><option value="0">Call report</option><option value="1">Summarize then review</option><option value="2">Safe call with approval</option><option value="3">Test with mock agent</option></select>
+<label>Simulated result <select id="oc" style="font:inherit"><option>completed</option><option>failed</option><option>input-required</option><option>error</option></select></label></div>
+<div id="wsw"><img id="wm" alt="" data-logo="watermark" hidden><div id="ws"></div></div>
+<div id="out"><div id="resizer" title="Drag up or down to resize panel" role="separator" aria-orientation="horizontal"></div><div class="tb"><button class="on" data-t="log">Console</button><button data-t="code">JavaScript</button><button data-t="py">Python</button><button data-t="sec">🔑 Secrets</button><button data-t="card">Agent Card</button><button data-t="json">Workflow JSON</button><button id="dlj" title="Download Node runner">⬇ .mjs</button><button id="dlp" title="Download Python script">⬇ .py</button><button id="cpy" title="Copy" aria-label="Copy">📋</button><button id="hd" style="margin-left:auto">✕ Hide</button></div><div id="log"></div><div id="codep"><pre id="code"></pre></div><div id="pyp"><pre id="py"></pre></div><div id="secp"></div><div id="jsonp"><textarea id="jt" spellcheck="false"></textarea><button id="jl">Load into editor</button></div><div id="cardp"><div class="g"><label>Name<input id="cn" value="Call Report Agent"></label><label>Endpoint URL<input id="cu" value="https://myagent.com/a2a"></label><label>Description<input id="cd" value="Summarizes call transcripts into reports"></label><label>Version<input id="cv" value="1.0.0"></label><label>Skill name<input id="sn" value="Summarize calls"></label><label>Skill description<input id="ss" value="Turns a call transcript into a short report"></label><label>Tags (comma separated)<input id="sg" value="calls, summary"></label><label>Example prompt<input id="se" value="Summarize today's call reports"></label><label>Auth<select id="ca"><option>bearer</option><option>apiKey</option><option>none</option></select></label><label>Streaming<select id="cs"><option>false</option><option>true</option></select></label></div><pre id="cardout"></pre><div style="color:var(--mu);margin:6px 0 2px">Serve it at /.well-known/agent-card.json (Express):</div><pre>app.get('/.well-known/agent-card.json', (req, res) =&gt; res.json(card));</pre></div></div></div></div>
+
+<script>
+const J=JSON.stringify,ST=['completed','working','failed','input-required','canceled'];
+const SPEC={hat:['when workflow starts'],
+card:['get Agent Card from',{k:'url',t:1,w:170},'retry',{k:'rt'}],
+send:['send message',{k:'text',t:1,w:150},'to',{k:'url',t:1,w:150},{k:'mode',o:['send','stream']},'retry',{k:'rt'}],
+wait:['wait for task, poll every',{k:'ms'},'ms, max',{k:'mx'},'tries'],
+mcp:['call MCP tool',{k:'tool',t:1,w:90},'args',{k:'args',t:1,w:110},'at',{k:'url',t:1,w:140},'retry',{k:'rt'}],
+ifc:['if task state is',{k:'c',o:ST},'then'],repeat:['repeat',{k:'n'},'times'],
+auth:['set header',{k:'name',t:1,w:110},'=',{k:'val',t:1,w:150}],
+fwd:['forward result to',{k:'url',t:1,w:150},'note',{k:'note',t:1,w:140}],
+setv:['set variable',{k:'name',t:1,w:90},'to',{k:'val',t:1,w:170}],
+mcpl:['list MCP tools at',{k:'url',t:1,w:160}],
+ask:['ask me to approve',{k:'q',t:1,w:170}],
+tryb:['try']};
+const DEF={card:{url:'https://agent.example.com'},send:{text:'Summarize today\u2019s call reports',url:'{{card.url}}'},wait:{ms:1000,mx:10},
+mcp:{tool:'save_report',args:'{"format":"pdf"}',url:'https://mcp.example.com/mcp'},ifc:{c:'completed'},repeat:{n:3},
+auth:{name:'Authorization',val:'Bearer YOUR_TOKEN'},fwd:{url:'https://reviewer.example.com/a2a',note:'Please review this report'},
+setv:{name:'summary',val:'{{task.artifacts[0].parts[0].text}}'},mcpl:{url:'https://mcp.example.com/mcp'},ask:{q:'Forward this report?'},tryb:{}};
+SPEC.par=['do all at the same time'];Object.assign(DEF.card,{rt:0});Object.assign(DEF.send,{mode:'send',rt:0});Object.assign(DEF.mcp,{rt:0});DEF.par={};
+const KIDS={ifc:1,repeat:1,tryb:1,par:1};
+let id=1,P=[],tok=0,SEC={};try{SEC=JSON.parse(sessionStorage.getItem('a2as')||'{}')}catch(e){}
+const ss=()=>{try{sessionStorage.setItem('a2as',J(SEC))}catch(e){}};
+const cl=b=>({...b,id:id++,v:{...b.v},k:b.k&&b.k.map(cl),e:b.e&&b.e.map(cl)});
+function find(i,a=P){for(let n=0;n<a.length;n++){if(a[n].id===i)return[a,n];for(const q of[a[n].k,a[n].e])if(q){const r=find(i,q);if(r)return r}}}
+const mk=(t,v)=>({id:id++,t,v:v||{...DEF[t]},k:KIDS[t]?[]:null,e:(t=='ifc'||t=='tryb')?[]:null});
+const $=s=>document.querySelector(s),ws=$('#ws'),pal=$('#pal');
+function sv(){try{localStorage.setItem('a2a2',J(P))}catch(e){}code();snap()}
+function field(b,f,p){let e;if(f.o){e=document.createElement('select');f.o.forEach(o=>e.add(new Option(o,o)))}else{e=document.createElement('input');e.type=f.t?'text':'number';if(f.w)e.style.width=f.w+'px'}
+e.value=b.v[f.k]??(f.o?f.o[0]:0);e.className='f';if(p)e.disabled=true;else e.oninput=e.onchange=()=>{b.v[f.k]=(f.o||f.t)?e.value:Math.max(0,+e.value||0);sv()};return e}
+function blk(b,p){const e=document.createElement('div');e.className='b '+b.t+(b.k?' c':'');e.dataset.id=b.id;const h=document.createElement('div');h.className='bh';
+SPEC[b.t].forEach(s=>{if(typeof s=='string'){const x=document.createElement('span');x.textContent=s;h.append(x)}else h.append(field(b,s,p))});if(!p&&b.t!='hat'){const d=document.createElement('button');d.className='dup';d.textContent='⧉';d.title='Duplicate block';d.onpointerdown=ev=>ev.stopPropagation();d.onclick=()=>{const[a,i]=find(b.id);a.splice(i+1,0,cl(b));render();sv()};h.append(d)}e.append(h);
+if((b.t=='ifc'||b.t=='tryb')&&!b.e)b.e=[];if(b.k){const i=document.createElement('div');i.className='in';if(!p)i.append(list(b.k,b.id));e.append(i);if(b.e){const x=document.createElement('div');x.className='els';x.textContent=b.t=='tryb'?'on error':'else';e.append(x);const i2=document.createElement('div');i2.className='in';if(!p)i2.append(list(b.e,-b.id));e.append(i2)}const f=document.createElement('div');f.className='ft';e.append(f)}
+if(b.t!='hat')h.onpointerdown=ev=>{if(/INPUT|SELECT/.test(ev.target.tagName))return;ev.stopPropagation();ev.preventDefault();begin(ev,b,p)};return e}
+const HAT={id:0,t:'hat',v:{},k:null};
+const gap=(l,i)=>{const g=document.createElement('div');g.className='gap';g.dataset.l=l;g.dataset.i=i;return g};
+function list(a,l){const d=document.createElement('div');a.forEach((c,i)=>{d.append(gap(l,i),blk(c))});d.append(gap(l,a.length));return d}
+function render(){ws.innerHTML='';ws.append(blk(HAT),list(P,0))}
+function detach(i,a=P,l=0){for(let n=0;n<a.length;n++){if(a[n].id===i){a.splice(n,1);return{l,i:n}}if(a[n].k){const r=detach(i,a[n].k,a[n].id)||(a[n].e&&detach(i,a[n].e,-a[n].id));if(r)return r}}}
+function getList(l,a=P){if(!+l)return P;for(const b of a){if(b.id===+l)return b.k;if(b.e&&-b.id===+l)return b.e;if(b.k){const r=getList(l,b.k)||(b.e&&getList(l,b.e));if(r)return r}}}
+function begin(ev,b,p){let o=null,B=b;if(p)B=mk(b.t,{...DEF[b.t]});else{o=detach(b.id);render()}
+const g=blk(B,0);g.classList.add('ghost');document.body.append(g);let cur=null;
+const pos=e=>{g.style.left=e.clientX-24+'px';g.style.top=e.clientY-14+'px'};pos(ev);
+const hot=e=>{document.querySelectorAll('.gap.hot').forEach(x=>x.classList.remove('hot'));let best=null,bd=56;
+ws.querySelectorAll('.gap').forEach(x=>{const r=x.getBoundingClientRect(),dx=e.clientX<r.left?r.left-e.clientX:e.clientX>r.right?e.clientX-r.right:0,d=Math.hypot(dx,e.clientY-(r.top+r.height/2));if(d<bd){bd=d;best=x}});cur=best;best&&best.classList.add('hot')};
+const mv=e=>{pos(e);hot(e)},up=e=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);g.remove();
+const over=document.elementFromPoint(e.clientX,e.clientY);
+if(cur)getList(cur.dataset.l).splice(+cur.dataset.i,0,B);
+else if(over&&over.closest('#pal')){}
+else if(o)(getList(o.l)||P).splice(o.i,0,B);
+render();sv()};
+addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+
+/* Resizable bottom panel */
+(function(){
+  const out=$('#out'),rz=$('#resizer');
+  if(!out||!rz)return;
+  try{const h=+localStorage.getItem('a2a_outh');if(h>=90)out.style.height=h+'px'}catch(e){}
+  rz.onpointerdown=ev=>{
+    ev.preventDefault();
+    rz.setPointerCapture?.(ev.pointerId);
+    rz.classList.add('drag');
+    const startY=ev.clientY,startH=out.getBoundingClientRect().height;
+    const maxH=Math.max(120,window.innerHeight*0.7);
+    const onMove=e=>{
+      const nh=Math.max(90,Math.min(maxH,startH+(startY-e.clientY)));
+      out.style.height=Math.round(nh)+'px';
     };
-
-    const DEF = {
-      card: { url: "https://agent.example.com", rt: 0 },
-      send: { text: "Summarize today\u2019s call reports", url: "{{card.url}}", mode: "send", rt: 0 },
-      wait: { ms: 1000, mx: 10 },
-      mcp: { tool: "save_report", args: '{"format":"pdf"}', url: "https://mcp.example.com/mcp", rt: 0 },
-      ifc: { c: "completed" },
-      repeat: { n: 3 },
-      auth: { name: "Authorization", val: "Bearer YOUR_TOKEN" },
-      fwd: { url: "https://reviewer.example.com/a2a", note: "Please review this report" },
-      setv: { name: "summary", val: "{{task.artifacts[0].parts[0].text}}" },
-      mcpl: { url: "https://mcp.example.com/mcp" },
-      ask: { q: "Forward this report?" },
-      tryb: {},
-      par: {}
+    const onUp=()=>{
+      rz.classList.remove('drag');
+      removeEventListener('pointermove',onMove);
+      removeEventListener('pointerup',onUp);
+      removeEventListener('pointercancel',onUp);
+      try{localStorage.setItem('a2a_outh',String(Math.round(out.getBoundingClientRect().height)))}catch(e){}
     };
-
-    const KIDS = { ifc: 1, repeat: 1, tryb: 1, par: 1 };
-    let id = 1;
-    let P = [];
-    let tok = 0;
-    let SEC = {};
-
-    try {
-      SEC = JSON.parse(sessionStorage.getItem("a2as") || "{}");
-    } catch (e) {}
-
-    const ss = () => {
-      try {
-        sessionStorage.setItem("a2as", J(SEC));
-      } catch (e) {}
-    };
-
-    const cl = (b) => ({
-      ...b,
-      id: id++,
-      v: { ...b.v },
-      k: b.k && b.k.map(cl),
-      e: b.e && b.e.map(cl)
-    });
-
-    function find(i, a = P) {
-      for (let n = 0; n < a.length; n++) {
-        if (a[n].id === i) return [a, n];
-        for (const q of [a[n].k, a[n].e]) {
-          if (q) {
-            const r = find(i, q);
-            if (r) return r;
-          }
-        }
-      }
-    }
-
-    const mk = (t, v) => ({
-      id: id++,
-      t,
-      v: v || { ...DEF[t] },
-      k: KIDS[t] ? [] : null,
-      e: t === "ifc" || t === "tryb" ? [] : null
-    });
-
-    const $ = (s) => document.querySelector(s);
-    const ws = $("#ws");
-    const pal = $("#pal");
-
-    function sv() {
-      try {
-        localStorage.setItem("a2a2", J(P));
-      } catch (e) {}
-      code();
-      snap();
-    }
-
-    function field(b, f, p) {
-      let e;
-      if (f.o) {
-        e = document.createElement("select");
-        f.o.forEach((o) => e.add(new Option(o, o)));
-      } else {
-        e = document.createElement("input");
-        e.type = f.t ? "text" : "number";
-        if (f.w) e.style.width = f.w + "px";
-      }
-
-      e.value = b.v[f.k] ?? (f.o ? f.o[0] : 0);
-      e.className = "f";
-      if (p) {
-        e.disabled = true;
-      } else {
-        e.oninput = e.onchange = () => {
-          b.v[f.k] = f.o || f.t ? e.value : Math.max(0, +e.value || 0);
-          sv();
-        };
-      }
-      return e;
-    }
-
-    function blk(b, p) {
-      const e = document.createElement("div");
-      e.className = "b " + b.t + (b.k ? " c" : "");
-      e.dataset.id = b.id;
-
-      const h = document.createElement("div");
-      h.className = "bh";
-
-      SPEC[b.t].forEach((s) => {
-        if (typeof s === "string") {
-          const x = document.createElement("span");
-          x.textContent = s;
-          h.append(x);
-        } else {
-          h.append(field(b, s, p));
-        }
-      });
-
-      if (!p && b.t !== "hat") {
-        const d = document.createElement("button");
-        d.className = "dup";
-        d.textContent = "⧉";
-        d.title = "Duplicate block";
-        d.onpointerdown = (ev) => ev.stopPropagation();
-        d.onclick = () => {
-          const [a, i] = find(b.id);
-          a.splice(i + 1, 0, cl(b));
-          render();
-          sv();
-        };
-        h.append(d);
-      }
-
-      e.append(h);
-
-      if ((b.t === "ifc" || b.t === "tryb") && !b.e) b.e = [];
-
-      if (b.k) {
-        const i = document.createElement("div");
-        i.className = "in";
-        if (!p) i.append(list(b.k, b.id));
-        e.append(i);
-
-        if (b.e) {
-          const x = document.createElement("div");
-          x.className = "els";
-          x.textContent = b.t === "tryb" ? "on error" : "else";
-          e.append(x);
-
-          const i2 = document.createElement("div");
-          i2.className = "in";
-          if (!p) i2.append(list(b.e, -b.id));
-          e.append(i2);
-        }
-
-        const f = document.createElement("div");
-        f.className = "ft";
-        e.append(f);
-      }
-
-      if (b.t !== "hat") {
-        h.onpointerdown = (ev) => {
-          if (/INPUT|SELECT/.test(ev.target.tagName)) return;
-          ev.stopPropagation();
-          ev.preventDefault();
-          begin(ev, b, p);
-        };
-      }
-
-      return e;
-    }
-
-    const HAT = { id: 0, t: "hat", v: {}, k: null };
-    const gap = (l, i) => {
-      const g = document.createElement("div");
-      g.className = "gap";
-      g.dataset.l = l;
-      g.dataset.i = i;
-      return g;
-    };
-
-    function list(a, l) {
-      const d = document.createElement("div");
-      a.forEach((c, i) => d.append(gap(l, i), blk(c)));
-      d.append(gap(l, a.length));
-      return d;
-    }
-
-    function render() {
-      ws.innerHTML = "";
-      ws.append(blk(HAT), list(P, 0));
-    }
-
-    function detach(i, a = P, l = 0) {
-      for (let n = 0; n < a.length; n++) {
-        if (a[n].id === i) {
-          a.splice(n, 1);
-          return { l, i: n };
-        }
-        if (a[n].k) {
-          const r = detach(i, a[n].k, a[n].id) || (a[n].e && detach(i, a[n].e, -a[n].id));
-          if (r) return r;
-        }
-      }
-    }
-
-    function getList(l, a = P) {
-      if (!+l) return P;
-      for (const b of a) {
-        if (b.id === +l) return b.k;
-        if (b.e && -b.id === +l) return b.e;
-        if (b.k) {
-          const r = getList(l, b.k) || (b.e && getList(l, b.e));
-          if (r) return r;
-        }
-      }
-    }
-
-    function begin(ev, b, p) {
-      let o = null;
-      let B = b;
-
-      if (p) {
-        B = mk(b.t, { ...DEF[b.t] });
-      } else {
-        o = detach(b.id);
-        render();
-      }
-
-      const g = blk(B, 0);
-      g.classList.add("ghost");
-      document.body.append(g);
-
-      let cur = null;
-      const pos = (e) => {
-        g.style.left = e.clientX - 24 + "px";
-        g.style.top = e.clientY - 14 + "px";
-      };
-
-      const hot = (e) => {
-        document.querySelectorAll(".gap.hot").forEach((x) => x.classList.remove("hot"));
-        let best = null;
-        let bd = 56;
-
-        ws.querySelectorAll(".gap").forEach((x) => {
-          const r = x.getBoundingClientRect();
-          const dx = e.clientX < r.left ? r.left - e.clientX : e.clientX > r.right ? e.clientX - r.right : 0;
-          const d = Math.hypot(dx, e.clientY - (r.top + r.height / 2));
-          if (d < bd) {
-            bd = d;
-            best = x;
-          }
-        });
-
-        cur = best;
-        best && best.classList.add("hot");
-      };
-
-      const mv = (e) => {
-        pos(e);
-        hot(e);
-      };
-
-      const up = (e) => {
-        removeEventListener("pointermove", mv);
-        removeEventListener("pointerup", up);
-        removeEventListener("pointercancel", up);
-        g.remove();
-
-        const over = document.elementFromPoint(e.clientX, e.clientY);
-        if (cur) {
-          getList(cur.dataset.l).splice(+cur.dataset.i, 0, B);
-        } else if (over && over.closest("#pal")) {
-          // Drop in palette deletes detached block
-        } else if (o) {
-          (getList(o.l) || P).splice(o.i, 0, B);
-        }
-
-        render();
-        sv();
-      };
-
-      pos(ev);
-      addEventListener("pointermove", mv);
-      addEventListener("pointerup", up);
-      addEventListener("pointercancel", up);
-    }
-
-    /* simulated run */
-    const sl = (ms) => new Promise((r) => setTimeout(r, ms));
-    const log = (m, c = "") => {
-      const d = document.createElement("div");
-      d.className = c;
-      d.textContent = mask(String(m));
-      $("#log").append(d);
-      $("#log").scrollTop = 1e9;
-    };
-
-    let task = null;
-    let agent = "";
-    let polls = 0;
-    let V = { card: null, result: null, tools: null, vars: {} };
-
-    const tp = (s) =>
-      String(s).replace(/{{([^}]+)}}/g, (_, path) => {
-        const o = { card: V.card, task, result: V.result, tools: V.tools, secret: SEC, ...V.vars };
-        return String(
-          path
-            .trim()
-            .replace(/]/g, "")
-            .split(/[.[]/)
-            .filter(Boolean)
-            .reduce((a, k) => a?.[k], o) ?? ""
-        );
-      });
-
-    const approve = (q) =>
-      new Promise((r) => {
-        const d = document.createElement("div");
-        d.textContent = q + " ";
-        [["Approve", 1], ["Reject", 0]].forEach(([n, x]) => {
-          const b = document.createElement("button");
-          b.textContent = n;
-          b.onclick = () => {
-            d.querySelectorAll("button").forEach((z) => z.remove());
-            r(!!x);
-          };
-          d.append(b);
-        });
-        $("#log").append(d);
-        $("#log").scrollTop = 1e9;
-      });
-
-    function check() {
-      const w = [];
-      let sent = 0;
-      let card = 0;
-
-      (function f(a) {
-        a.forEach((b) => {
-          const v = b.v;
-          if (["card", "send", "mcp", "mcpl", "fwd"].includes(b.t) && !String(v.url || "").trim()) {
-            w.push(b.t + ": URL is empty");
-          }
-          if (b.t === "send") sent = 1;
-          if (b.t === "card") card = 1;
-          if ((b.t === "wait" || b.t === "fwd") && !sent) {
-            w.push(b.t + ": needs a Send message block before it");
-          }
-          if (JSON.stringify(v).includes("{{card") && !card) {
-            w.push("uses {{card…}} before Get Agent Card");
-          }
-          if (b.t === "mcp" && v.args && !v.args.includes("{{")) {
-            try {
-              JSON.parse(v.args);
-            } catch (e) {
-              w.push("MCP args are not valid JSON");
-            }
-          }
-          if (b.k) f(b.k);
-          if (b.e) f(b.e);
-        });
-      })(P);
-
-      if (!P.length) w.push("Add some blocks first");
-      w.forEach((m) => log("⚠ " + m, "er"));
-      return w.length;
-    }
-
-    async function exec(a, t) {
-      for (const b of a) {
-        if (t !== tok) return;
-        await step(b, t);
-      }
-    }
-
-    let LIVE = false;
-    let HD = {};
-
-    const mask = (s) => {
-      for (const v of Object.values(SEC)) {
-        if (v && v.length > 2) s = s.split(v).join("•••");
-      }
-      return s;
-    };
-
-    const pj = (o) => mask(typeof o === "string" ? o : J(o, null, 1));
-
-    function raw(title, req, res, ms, st) {
-      const d = document.createElement("details");
-      d.className = "raw";
-      const s = document.createElement("summary");
-      s.textContent = `${title} · ${ms} ms${st ? " · " + st : ""}`;
-      const p = document.createElement("pre");
-      p.textContent = "→ request\n" + pj(req) + "\n\n← response\n" + pj(res);
-      d.append(s, p);
-      $("#log").append(d);
-      $("#log").scrollTop = 1e9;
-    }
-
-    const ntask = (r) =>
-      r.kind === "message"
-        ? { id: r.taskId || r.messageId, state: "completed", artifacts: [{ parts: r.parts }] }
-        : { ...r, state: r.status?.state };
-
-    function sev(ev) {
-      if (!ev) return;
-      const tx = (a) => (a || []).map((p) => p.text || "").join("");
-
-      if (ev.kind === "task") {
-        task = ntask(ev);
-      } else if (ev.kind === "status-update") {
-        task = task || { id: ev.taskId };
-        task.state = ev.status?.state;
-        log("stream status → " + task.state);
-      } else if (ev.kind === "artifact-update") {
-        task = task || { id: ev.taskId };
-        (task.artifacts = task.artifacts || []).push(ev.artifact);
-        log("stream chunk: " + tx(ev.artifact?.parts), "ok");
-      } else if (ev.kind === "message") {
-        log("stream message: " + tx(ev.parts), "ok");
-      }
-    }
-
-    async function call(url, method, params, sim, rt = 0, sse = 0) {
-      const get = method === "GET";
-
-      for (let n = 0; ; n++) {
-        const t0 = performance.now();
-        const req = {
-          url,
-          method,
-          headers: HD,
-          body: get ? undefined : { jsonrpc: "2.0", id: "1", method, params }
-        };
-
-        let res;
-        let st;
-
-        try {
-          if (!LIVE) {
-            await sl(300);
-            res = sim();
-            st = "simulated";
-            if (sse) {
-              for (const e of res) {
-                await sl(250);
-                sev(e);
-              }
-            }
-          } else {
-            const h = {
-              "Content-Type": "application/json",
-              Accept: sse ? "text/event-stream" : "application/json, text/event-stream",
-              ...HD
-            };
-            const r = await fetch(
-              url,
-              get ? { headers: HD } : { method: "POST", headers: h, body: J(req.body) }
-            );
-            st = "HTTP " + r.status;
-            if (!r.ok) throw new Error(st);
-
-            if (sse) {
-              const rd = r.body.getReader();
-              const dc = new TextDecoder();
-              let buf = "";
-              res = [];
-              for (;;) {
-                const q = await rd.read();
-                if (q.done) break;
-                buf += dc.decode(q.value, { stream: true });
-                let i;
-                while ((i = buf.indexOf("\n\n")) >= 0) {
-                  const m = buf
-                    .slice(0, i)
-                    .split("\n")
-                    .filter((l) => l.startsWith("data:"))
-                    .map((l) => l.slice(5).trim())
-                    .join("");
-                  buf = buf.slice(i + 2);
-                  if (m) {
-                    const ev = JSON.parse(m).result;
-                    res.push(ev);
-                    sev(ev);
-                  }
-                }
-              }
-            } else {
-              const tx = await r.text();
-              const m = tx.match(/^data:(.*)$/m);
-              try {
-                res = JSON.parse(m ? m[1] : tx);
-              } catch (e) {
-                res = tx;
-              }
-              if (!get) {
-                if (res && res.error) throw new Error(res.error.message || "RPC error");
-                res = res && res.result;
-              }
-            }
-          }
-
-          raw(method, req, res, Math.round(performance.now() - t0), st);
-          return res;
-        } catch (e) {
-          raw(method + " (failed)", req, { error: e.message }, Math.round(performance.now() - t0), st);
-          if (n >= rt) {
-            throw new Error(
-              e.name === "TypeError"
-                ? e.message + " (blocked by network/CORS? run from a downloaded file or the Node runner)"
-                : e.message
-            );
-          }
-          log(`retry ${n + 1}/${rt}`, "mu");
-          await sl(500 * 2 ** n);
-        }
-      }
-    }
-
-    const MSG = (t) => ({
-      message: {
-        role: "user",
-        kind: "message",
-        messageId: crypto.randomUUID(),
-        parts: [{ kind: "text", text: t }]
-      }
-    });
-
-    async function step(b, t) {
-      const el = ws.querySelector(`[data-id="${b.id}"]`);
-      el && el.classList.add("run");
-      const v = b.v;
-      const rt = +v.rt || 0;
-      await sl(300);
-
-      try {
-        switch (b.t) {
-          case "card": {
-            const u = tp(v.url).replace(/\/$/, "");
-            const c = await call(
-              u + "/.well-known/agent-card.json",
-              "GET",
-              null,
-              () => ({ name: "Demo Agent", url: u + "/a2a", skills: [{ name: "report" }, { name: "summarize" }] }),
-              rt
-            );
-            V.card = c;
-            log(`card: "${c.name}" (skills: ${(c.skills || []).map((x) => x.name).join(", ")})`, "ok");
-            break;
-          }
-          case "send": {
-            agent = tp(v.url);
-            polls = 0;
-            const m = MSG(tp(v.text));
-            const oc = () => $("#oc").value;
-
-            if (v.mode === "stream") {
-              task = null;
-              await call(
-                agent,
-                "message/stream",
-                m,
-                () => [
-                  { kind: "task", id: "task-" + ((Math.random() * 9e3 + 1e3) | 0), status: { state: "working" } },
-                  { kind: "artifact-update", artifact: { parts: [{ text: "Report: 12 calls " }] } },
-                  { kind: "artifact-update", artifact: { parts: [{ text: "summarized, 3 follow-ups" }] } },
-                  { kind: "status-update", status: { state: oc() } }
-                ],
-                rt,
-                1
-              );
-              log("stream finished → " + (task && task.state), "ok");
-            } else {
-              const r = await call(
-                agent,
-                "message/send",
-                m,
-                () => {
-                  if (oc() === "error") throw new Error("agent unreachable (simulated)");
-                  return {
-                    kind: "task",
-                    id: "task-" + ((Math.random() * 9e3 + 1e3) | 0),
-                    status: { state: "working" }
-                  };
-                },
-                rt
-              );
-              task = ntask(r);
-              log(`message/send → ${task.id} (${task.state})`, "ok");
-            }
-            break;
-          }
-          case "wait": {
-            if (!task) {
-              log("No task yet: add a Send Message block first", "er");
-              break;
-            }
-            while (t === tok && ["working", "submitted"].includes(task.state)) {
-              if (polls >= (+v.mx || 10)) throw new Error("Timed out waiting for task");
-              await sl(LIVE ? v.ms : Math.min(v.ms, 700));
-              polls++;
-              const r = await call(
-                agent,
-                "tasks/get",
-                { id: task.id },
-                () => {
-                  const s = polls >= 2 ? $("#oc").value : "working";
-                  return {
-                    kind: "task",
-                    id: task.id,
-                    status: { state: s },
-                    artifacts:
-                      s === "completed" ? [{ parts: [{ text: "Report: 12 calls summarized, 3 follow-ups" }] }] : undefined
-                  };
-                },
-                rt
-              );
-              task = ntask(r);
-              log(`tasks/get ${task.id} → ${task.state}`);
-            }
-            break;
-          }
-          case "mcp": {
-            V.result = await call(
-              tp(v.url),
-              "tools/call",
-              { name: v.tool, arguments: JSON.parse(tp(v.args) || "{}") },
-              () => ({ content: [{ type: "text", text: "ok" }] }),
-              rt
-            );
-            log(`tool ${v.tool} → done`, "ok");
-            break;
-          }
-          case "mcpl": {
-            const u = tp(v.url);
-            await call(
-              u,
-              "initialize",
-              { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "a2a-blocks", version: "1.0" } },
-              () => ({ serverInfo: { name: "demo" } })
-            );
-            const r = await call(u, "tools/list", {}, () => ({ tools: [{ name: "save_report" }, { name: "search" }] }));
-            V.tools = r.tools;
-            log("tools: " + (r.tools || []).map((x) => x.name).join(", "), "ok");
-            break;
-          }
-          case "setv": {
-            V.vars[v.name] = tp(v.val);
-            log(`${v.name} = "${V.vars[v.name]}"`, "ok");
-            break;
-          }
-          case "ask": {
-            if (!(await approve(tp(v.q)))) throw new Error("Rejected by user");
-            break;
-          }
-          case "tryb": {
-            try {
-              await exec(b.k, t);
-            } catch (e) {
-              log("caught: " + e.message, "er");
-              await exec(b.e || [], t);
-            }
-            break;
-          }
-          case "auth": {
-            HD[v.name] = tp(v.val);
-            log(`header set: ${v.name}: ${mask(HD[v.name]).slice(0, 7)}… (sent with every request)`, "ok");
-            break;
-          }
-          case "fwd": {
-            if (!task) {
-              log("No result yet to forward", "er");
-              break;
-            }
-            const m = MSG(tp(v.note));
-            m.message.parts.push({ kind: "data", data: { taskId: task.id, artifacts: task.artifacts } });
-            await call(tp(v.url), "message/send", m, () => ({ kind: "message", parts: [] }), rt);
-            log("forwarded result of " + task.id, "ok");
-            break;
-          }
-          case "ifc": {
-            const r = !!task && task.state === v.c;
-            log(`if state is ${v.c}? ${r}`, "mu");
-            await exec(r ? b.k : b.e || [], t);
-            break;
-          }
-          case "repeat": {
-            for (let i = 0; i < v.n && t === tok; i++) await exec(b.k, t);
-            break;
-          }
-          case "par": {
-            log(`running ${b.k.length} blocks in parallel`, "mu");
-            await Promise.all(b.k.map((c) => step(c, t)));
-            break;
-          }
-        }
-      } finally {
-        el && el.classList.remove("run");
-      }
-    }
-
-    async function run(live) {
-      tok++;
-      const t = tok;
-      LIVE = live;
-      HD = {};
-      $("#log").innerHTML = "";
-      task = null;
-      V = { card: null, result: null, tools: null, vars: {} };
-      tab("log");
-
-      log(live ? "Live run: real network calls from this browser" : "Demo run (simulated responses, no network calls)", "mu");
-
-      if (live) {
-        [...new Set([...J(P).matchAll(/{{\s*secret\.(\w+)/g)].map((m) => m[1]))]
-          .filter((n) => !SEC[n])
-          .forEach((n) => log("⚠ secret " + n + " is not set (🔑 Secrets tab)", "er"));
-      }
-
-      check();
-      try {
-        await exec(P, t);
-        if (t === tok) log("Done", "mu");
-      } catch (e) {
-        log("Error: " + e.message, "er");
-      }
-    }
-
-    $("#go").onclick = () => run(false);
-    $("#live").onclick = () => run(true);
-    $("#sp").onclick = () => {
-      tok++;
-      document.querySelectorAll(".run").forEach((x) => x.classList.remove("run"));
-    };
-    $("#cl").onclick = () => {
-      tok++;
-      P.length = 0;
-      render();
-      sv();
-    };
-
-    /* code generation */
-    const T = (s) => (s.includes("{{") ? `tpl(${J(s)})` : J(s));
-    const R = (v, e) => (+v.rt ? `await retry(${+v.rt}, async () => ${e})` : e);
-
-    function gen(a, d) {
-      const p = "  ".repeat(d);
-      return a
-        .map((b) => {
-          const v = b.v;
-          switch (b.t) {
-            case "card":
-              return (
-                p +
-                `card = ${R(
-                  v,
-                  `await (await fetch(${T(v.url.replace(/\/$/, "") + "/.well-known/agent-card.json")}, { headers })).json()`
-                )};`
-              );
-            case "send": {
-              const m = `{ message: { role: 'user', kind: 'message', messageId: crypto.randomUUID(), parts: [{ kind: 'text', text: ${T(v.text)} }] } }`;
-              return (
-                p +
-                `agent = ${T(v.url)};\n` +
-                p +
-                (v.mode === "stream" ? `task = await stream(agent, ${m});` : `task = norm(${R(v, `await rpc(agent, 'message/send', ${m})`)});`)
-              );
-            }
-            case "wait":
-              return (
-                p +
-                `for (let n = 0; ['submitted', 'working'].includes(task.status.state); n++) { if (n >= ${+v.mx || 10}) throw new Error('Timed out waiting for task'); await sleep(${+v.ms || 1000}); task = await rpc(agent, 'tasks/get', { id: task.id }); }`
-              );
-            case "mcp":
-              return (
-                p +
-                `result = ${R(
-                  v,
-                  `await rpc(${T(v.url)}, 'tools/call', { name: ${J(v.tool)}, arguments: ${
-                    v.args && v.args.includes("{{") ? `JSON.parse(${T(v.args)})` : v.args || "{}"
-                  } })`
-                )};`
-              );
-            case "auth":
-              return p + `headers[${J(v.name)}] = ${T(v.val)};`;
-            case "fwd":
-              return (
-                p +
-                `await rpc(${T(v.url)}, 'message/send', { message: { role: 'user', kind: 'message', messageId: crypto.randomUUID(), parts: [{ kind: 'text', text: ${T(v.note)} }, { kind: 'data', data: { taskId: task?.id, artifacts: task?.artifacts, result } }] } });`
-              );
-            case "ifc":
-              return (
-                p +
-                `if (task.status.state === ${J(v.c)}) {\n${gen(b.k, d + 1)}\n${p}}` +
-                (b.e && b.e.length ? ` else {\n${gen(b.e, d + 1)}\n${p}}` : "")
-              );
-            case "setv":
-              return p + `vars[${J(v.name)}] = ${T(v.val)};`;
-            case "mcpl":
-              return (
-                p +
-                `await rpc(${T(v.url)}, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'a2a-blocks', version: '1.0' } });\n` +
-                p +
-                `tools = (await rpc(${T(v.url)}, 'tools/list', {})).tools;`
-              );
-            case "ask":
-              return p + `if (!(await ask(${T(v.q)}))) throw new Error('Rejected by user');`;
-            case "tryb":
-              return p + `try {\n${gen(b.k, d + 1)}\n${p}} catch (err) {\n${gen(b.e || [], d + 1)}\n${p}}`;
-            case "repeat":
-              return p + `for (let i = 0; i < ${+v.n || 0}; i++) {\n${gen(b.k, d + 1)}\n${p}}`;
-            case "par":
-              return (
-                p +
-                `await Promise.all([\n${b.k
-                  .map((c) => p + "  (async () => {\n" + gen([c], d + 2) + "\n" + p + "  })()")
-                  .join(",\n")}\n${p}]);`
-              );
-          }
-        })
-        .join("\n");
-    }
-
-    const SN = () => [...new Set([...J(P).matchAll(/{{\s*secret\.(\w+)/g)].map((m) => m[1]))];
-
-    function code() {
-      $("#code").textContent = `// Generated by A2A Block Coding. Run with Node 18+: node workflow.mjs
-// Secrets (set as environment variables): ${SN().join(", ") || "none"}
+    addEventListener('pointermove',onMove);
+    addEventListener('pointerup',onUp);
+    addEventListener('pointercancel',onUp);
+  };
+})();
+
+/* simulated run */
+const sl=ms=>new Promise(r=>setTimeout(r,ms));
+const log=(m,c='')=>{const d=document.createElement('div');d.className=c;d.textContent=mask(String(m));$('#log').append(d);$('#log').scrollTop=1e9};
+let task=null,agent='',polls=0,V={card:null,result:null,tools:null,vars:{}};
+const tp=s=>String(s).replace(/{{([^}]+)}}/g,(_,p)=>{const o={card:V.card,task,result:V.result,tools:V.tools,secret:SEC,...V.vars};return String(p.trim().replace(/]/g,'').split(/[.[]/).filter(Boolean).reduce((a,k)=>a?.[k],o)??'')});
+const approve=q=>new Promise(r=>{const d=document.createElement('div');d.textContent=q+' ';[['Approve',1],['Reject',0]].forEach(([n,x])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{d.querySelectorAll('button').forEach(z=>z.remove());r(!!x)};d.append(b)});$('#log').append(d);$('#log').scrollTop=1e9});
+function check(){const w=[];let sent=0,card=0;(function f(a){a.forEach(b=>{const v=b.v;if(['card','send','mcp','mcpl','fwd'].includes(b.t)&&!String(v.url||'').trim())w.push(b.t+': URL is empty');if(b.t=='send')sent=1;if(b.t=='card')card=1;if((b.t=='wait'||b.t=='fwd')&&!sent)w.push(b.t+': needs a Send message block before it');if(JSON.stringify(v).includes('{{card')&&!card)w.push('uses {{card…}} before Get Agent Card');if(b.t=='mcp'&&v.args&&!v.args.includes('{{')){try{JSON.parse(v.args)}catch(e){w.push('MCP args are not valid JSON')}}if(b.k)f(b.k);if(b.e)f(b.e)})})(P);if(!P.length)w.push('Add some blocks first');w.forEach(m=>log('⚠ '+m,'er'));return w.length}
+async function exec(a,t){for(const b of a){if(t!==tok)return;await step(b,t)}}
+let LIVE=false,HD={};
+const mask=s=>{for(const v of Object.values(SEC))if(v&&v.length>2)s=s.split(v).join('•••');return s};
+const pj=o=>mask(typeof o=='string'?o:J(o,null,1));
+function raw(title,req,res,ms,st){const d=document.createElement('details');d.className='raw';const s=document.createElement('summary');s.textContent=`${title} · ${ms} ms${st?' · '+st:''}`;const p=document.createElement('pre');p.textContent='→ request\n'+pj(req)+'\n\n← response\n'+pj(res);d.append(s,p);$('#log').append(d);$('#log').scrollTop=1e9}
+const ntask=r=>r.kind=='message'?{id:r.taskId||r.messageId,state:'completed',artifacts:[{parts:r.parts}]}:{...r,state:r.status?.state};
+function sev(ev){if(!ev)return;const tx=a=>(a||[]).map(p=>p.text||'').join('');if(ev.kind=='task')task=ntask(ev);else if(ev.kind=='status-update'){task=task||{id:ev.taskId};task.state=ev.status?.state;log('stream status → '+task.state)}else if(ev.kind=='artifact-update'){task=task||{id:ev.taskId};(task.artifacts=task.artifacts||[]).push(ev.artifact);log('stream chunk: '+tx(ev.artifact?.parts),'ok')}else if(ev.kind=='message')log('stream message: '+tx(ev.parts),'ok')}
+async function call(url,method,params,sim,rt=0,sse=0){const get=method=='GET';
+for(let n=0;;n++){const t0=performance.now(),req={url,method,headers:HD,body:get?undefined:{jsonrpc:'2.0',id:'1',method,params}};let res,st;
+try{if(!LIVE){await sl(300);res=sim();st='simulated';if(sse)for(const e of res){await sl(250);sev(e)}}
+else{const h={'Content-Type':'application/json',Accept:sse?'text/event-stream':'application/json, text/event-stream',...HD};
+const r=await fetch(url,get?{headers:HD}:{method:'POST',headers:h,body:J(req.body)});st='HTTP '+r.status;if(!r.ok)throw new Error(st);
+if(sse){const rd=r.body.getReader(),dc=new TextDecoder();let buf='';res=[];for(;;){const q=await rd.read();if(q.done)break;buf+=dc.decode(q.value,{stream:true});let i;while((i=buf.indexOf('\n\n'))>=0){const m=buf.slice(0,i).split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim()).join('');buf=buf.slice(i+2);if(m){const ev=JSON.parse(m).result;res.push(ev);sev(ev)}}}}
+else{const tx=await r.text(),m=tx.match(/^data:(.*)$/m);try{res=JSON.parse(m?m[1]:tx)}catch(e){res=tx}if(!get){if(res&&res.error)throw new Error(res.error.message||'RPC error');res=res&&res.result}}}
+raw(method,req,res,Math.round(performance.now()-t0),st);return res}
+catch(e){raw(method+' (failed)',req,{error:e.message},Math.round(performance.now()-t0),st);
+if(n>=rt)throw new Error(e.name=='TypeError'?e.message+' (blocked by network/CORS? run from a downloaded file or the Node runner)':e.message);log(`retry ${n+1}/${rt}`,'mu');await sl(500*2**n)}}}
+const MSG=t=>({message:{role:'user',kind:'message',messageId:crypto.randomUUID(),parts:[{kind:'text',text:t}]}});
+async function step(b,t){const el=ws.querySelector(`[data-id="${b.id}"]`);el&&el.classList.add('run');const v=b.v,rt=+v.rt||0;await sl(300);
+try{switch(b.t){
+case'card':{const u=tp(v.url).replace(/\/$/,'');const c=await call(u+'/.well-known/agent-card.json','GET',null,()=>({name:'Demo Agent',url:u+'/a2a',skills:[{name:'report'},{name:'summarize'}]}),rt);V.card=c;log(`card: "${c.name}" (skills: ${(c.skills||[]).map(x=>x.name).join(', ')})`,'ok');break}
+case'send':{agent=tp(v.url);polls=0;const m=MSG(tp(v.text)),oc=()=>$('#oc').value;
+if(v.mode=='stream'){task=null;await call(agent,'message/stream',m,()=>[{kind:'task',id:'task-'+(Math.random()*9e3+1e3|0),status:{state:'working'}},{kind:'artifact-update',artifact:{parts:[{text:'Report: 12 calls '}]}},{kind:'artifact-update',artifact:{parts:[{text:'summarized, 3 follow-ups'}]}},{kind:'status-update',status:{state:oc()}}],rt,1);log('stream finished → '+(task&&task.state),'ok')}
+else{const r=await call(agent,'message/send',m,()=>{if(oc()==='error')throw new Error('agent unreachable (simulated)');return{kind:'task',id:'task-'+(Math.random()*9e3+1e3|0),status:{state:'working'}}},rt);task=ntask(r);log(`message/send → ${task.id} (${task.state})`,'ok')}break}
+case'wait':{if(!task){log('No task yet: add a Send Message block first','er');break}
+while(t===tok&&['working','submitted'].includes(task.state)){if(polls>=(+v.mx||10))throw new Error('Timed out waiting for task');await sl(LIVE?v.ms:Math.min(v.ms,700));polls++;const r=await call(agent,'tasks/get',{id:task.id},()=>{const s=polls>=2?$('#oc').value:'working';return{kind:'task',id:task.id,status:{state:s},artifacts:s=='completed'?[{parts:[{text:'Report: 12 calls summarized, 3 follow-ups'}]}]:undefined}},rt);task=ntask(r);log(`tasks/get ${task.id} → ${task.state}`)}break}
+case'mcp':V.result=await call(tp(v.url),'tools/call',{name:v.tool,arguments:JSON.parse(tp(v.args)||'{}')},()=>({content:[{type:'text',text:'ok'}]}),rt);log(`tool ${v.tool} → done`,'ok');break;
+case'mcpl':{const u=tp(v.url);await call(u,'initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'a2a-blocks',version:'1.0'}},()=>({serverInfo:{name:'demo'}}));const r=await call(u,'tools/list',{},()=>({tools:[{name:'save_report'},{name:'search'}]}));V.tools=r.tools;log('tools: '+(r.tools||[]).map(x=>x.name).join(', '),'ok');break}
+case'setv':V.vars[v.name]=tp(v.val);log(`${v.name} = "${V.vars[v.name]}"`,'ok');break;
+case'ask':if(!await approve(tp(v.q)))throw new Error('Rejected by user');break;
+case'tryb':try{await exec(b.k,t)}catch(e){log('caught: '+e.message,'er');await exec(b.e||[],t)}break;
+case'auth':HD[v.name]=tp(v.val);log(`header set: ${v.name}: ${mask(HD[v.name]).slice(0,7)}… (sent with every request)`,'ok');break;
+case'fwd':{if(!task){log('No result yet to forward','er');break}const m=MSG(tp(v.note));m.message.parts.push({kind:'data',data:{taskId:task.id,artifacts:task.artifacts}});await call(tp(v.url),'message/send',m,()=>({kind:'message',parts:[]}),rt);log('forwarded result of '+task.id,'ok');break}
+case'ifc':{const r=!!task&&task.state===v.c;log(`if state is ${v.c}? ${r}`,'mu');await exec(r?b.k:(b.e||[]),t);break}
+case'repeat':for(let i=0;i<v.n&&t===tok;i++)await exec(b.k,t);break;
+case'par':log(`running ${b.k.length} blocks in parallel`,'mu');await Promise.all(b.k.map(c=>step(c,t)))}}
+finally{el&&el.classList.remove('run')}}
+async function run(live){tok++;const t=tok;LIVE=live;HD={};$('#log').innerHTML='';task=null;V={card:null,result:null,tools:null,vars:{}};tab('log');
+log(live?'Live run: real network calls from this browser':'Demo run (simulated responses, no network calls)','mu');
+if(live)[...new Set([...J(P).matchAll(/{{\s*secret\.(\w+)/g)].map(m=>m[1]))].filter(n=>!SEC[n]).forEach(n=>log('⚠ secret '+n+' is not set (🔑 Secrets tab)','er'));
+check();try{await exec(P,t);if(t===tok)log('Done','mu')}catch(e){log('Error: '+e.message,'er')}}
+$('#go').onclick=()=>run(false);$('#live').onclick=()=>run(true);
+$('#sp').onclick=()=>{tok++;document.querySelectorAll('.run').forEach(x=>x.classList.remove('run'))};
+$('#cl').onclick=()=>{tok++;P.length=0;render();sv()};
+/* code generation */
+const T=s=>s.includes('{{')?`tpl(${J(s)})`:J(s);
+const R=(v,e)=>+v.rt?`await retry(${+v.rt}, async () => ${e})`:e;
+function gen(a,d){const p='  '.repeat(d);return a.map(b=>{const v=b.v;switch(b.t){
+case'card':return p+`card = ${R(v,`await (await fetch(${T(v.url.replace(/\/$/,'')+'/.well-known/agent-card.json')}, { headers })).json()`)};`;
+case'send':{const m=`{ message: { role: 'user', kind: 'message', messageId: crypto.randomUUID(), parts: [{ kind: 'text', text: ${T(v.text)} }] } }`;return p+`agent = ${T(v.url)};\n`+p+(v.mode=='stream'?`task = await stream(agent, ${m});`:`task = norm(${R(v,`await rpc(agent, 'message/send', ${m})`)});`)}
+case'wait':return p+`for (let n = 0; ['submitted', 'working'].includes(task.status.state); n++) { if (n >= ${+v.mx||10}) throw new Error('Timed out waiting for task'); await sleep(${+v.ms||1000}); task = await rpc(agent, 'tasks/get', { id: task.id }); }`;
+case'mcp':return p+`result = ${R(v,`await rpc(${T(v.url)}, 'tools/call', { name: ${J(v.tool)}, arguments: ${v.args&&v.args.includes('{{')?`JSON.parse(${T(v.args)})`:v.args||'{}'} })`)};`;
+case'auth':return p+`headers[${J(v.name)}] = ${T(v.val)};`;
+case'fwd':return p+`await rpc(${T(v.url)}, 'message/send', { message: { role: 'user', kind: 'message', messageId: crypto.randomUUID(), parts: [{ kind: 'text', text: ${T(v.note)} }, { kind: 'data', data: { taskId: task?.id, artifacts: task?.artifacts, result } }] } });`;
+case'ifc':return p+`if (task.status.state === ${J(v.c)}) {\n${gen(b.k,d+1)}\n${p}}`+(b.e&&b.e.length?` else {\n${gen(b.e,d+1)}\n${p}}`:'');
+case'setv':return p+`vars[${J(v.name)}] = ${T(v.val)};`;
+case'mcpl':return p+`await rpc(${T(v.url)}, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'a2a-blocks', version: '1.0' } });\n`+p+`tools = (await rpc(${T(v.url)}, 'tools/list', {})).tools;`;
+case'ask':return p+`if (!(await ask(${T(v.q)}))) throw new Error('Rejected by user');`;
+case'tryb':return p+`try {\n${gen(b.k,d+1)}\n${p}} catch (err) {\n${gen(b.e||[],d+1)}\n${p}}`;
+case'repeat':return p+`for (let i = 0; i < ${+v.n||0}; i++) {\n${gen(b.k,d+1)}\n${p}}`;
+case'par':return p+`await Promise.all([\n${b.k.map(c=>p+'  (async () => {\n'+gen([c],d+2)+'\n'+p+'  })()').join(',\n')}\n${p}]);`}}).join('\n')}
+const SN=()=>[...new Set([...J(P).matchAll(/{{\s*secret\.(\w+)/g)].map(m=>m[1]))];
+function code(){$('#code').textContent=`// Generated by A2A Block Coding. Run with Node 18+: node workflow.mjs
+// Secrets (set as environment variables): ${SN().join(', ')||'none'}
 const secrets = globalThis.process?.env ?? {};
 const headers = {};
 const rpc = async (url, method, params) => {
@@ -1832,94 +314,27 @@ const tpl = s => s.replace(/{{([^}]+)}}/g, (_, p) => get(p.trim()) ?? '');
 const norm = r => r.kind === 'message' ? { id: r.taskId ?? r.messageId, status: { state: 'completed' }, artifacts: [{ parts: r.parts }] } : r;
 let card, agent, task, result, tools; const vars = {};
 (async () => {
-${gen(P, 1)}
+${gen(P,1)}
   console.log({ card, task, result });
 })();
-`;
-      py();
-    }
-
-    const PT = (s) => (s.includes("{{") ? `tpl(${J(s)})` : J(s));
-    let PC = 0;
-
-    function genpy(a, d) {
-      const p = "    ".repeat(d);
-      const B = (x, e) => genpy(x || [], e) || "    ".repeat(e) + "pass";
-
-      return a
-        .map((b) => {
-          const v = b.v;
-          const rt = +v.rt || 0;
-
-          switch (b.t) {
-            case "card":
-              return (
-                p +
-                `card = retry(${rt}, lambda: requests.get(${PT(v.url.replace(/\/$/, "") + "/.well-known/agent-card.json")}, headers=headers).json())`
-              );
-            case "send": {
-              const m = `{"message": {"role": "user", "kind": "message", "messageId": str(uuid.uuid4()), "parts": [{"kind": "text", "text": ${PT(v.text)}}]}}`;
-              return (
-                p +
-                `agent = ${PT(v.url)}\n` +
-                p +
-                (v.mode === "stream" ? `task = stream(agent, ${m})` : `task = norm(rpc(agent, "message/send", ${m}, ${rt}))`)
-              );
-            }
-            case "wait":
-              return (
-                p +
-                `n = 0\n${p}while task["status"]["state"] in ("submitted", "working"):\n${p}    if n >= ${+v.mx || 10}: raise Exception("Timed out waiting for task")\n${p}    time.sleep(${(+v.ms || 1000) / 1000}); n += 1\n${p}    task = rpc(agent, "tasks/get", {"id": task["id"]})`
-              );
-            case "mcp":
-              return p + `result = rpc(${PT(v.url)}, "tools/call", {"name": ${J(v.tool)}, "arguments": json.loads(${PT(v.args || "{}")})}, ${rt})`;
-            case "auth":
-              return p + `headers[${J(v.name)}] = ${PT(v.val)}`;
-            case "fwd":
-              return (
-                p +
-                `rpc(${PT(v.url)}, "message/send", {"message": {"role": "user", "kind": "message", "messageId": str(uuid.uuid4()), "parts": [{"kind": "text", "text": ${PT(v.note)}}, {"kind": "data", "data": {"taskId": task and task.get("id"), "artifacts": task and task.get("artifacts")}}]}})`
-              );
-            case "ifc":
-              return (
-                p +
-                `if task["status"]["state"] == ${J(v.c)}:\n${B(b.k, d + 1)}` +
-                (b.e && b.e.length ? `\n${p}else:\n${B(b.e, d + 1)}` : "")
-              );
-            case "setv":
-              return p + `vars_[${J(v.name)}] = ${PT(v.val)}`;
-            case "mcpl":
-              return (
-                p +
-                `rpc(${PT(v.url)}, "initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "a2a-blocks", "version": "1.0"}})\n` +
-                p +
-                `tools = rpc(${PT(v.url)}, "tools/list", {})["tools"]`
-              );
-            case "ask":
-              return p + `if input(${PT(v.q)} + " [y/N] ").lower() != "y": raise Exception("Rejected by user")`;
-            case "tryb":
-              return p + `try:\n${B(b.k, d + 1)}\n${p}except Exception as err:\n${B(b.e, d + 1)}`;
-            case "repeat":
-              return p + `for _ in range(${+v.n || 0}):\n${B(b.k, d + 1)}`;
-            case "par": {
-              const ns = b.k.map((c) => {
-                const n = "_p" + ++PC;
-                return [n, p + `def ${n}():\n${p}    global card, agent, task, result, tools\n${genpy([c], d + 1)}`];
-              });
-              return (
-                ns.map((x) => x[1]).join("\n") +
-                `\n${p}with ThreadPoolExecutor() as ex:\n${p}    list(ex.map(lambda f: f(), [${ns.map((x) => x[0]).join(", ")}]))`
-              );
-            }
-          }
-        })
-        .join("\n");
-    }
-
-    function py() {
-      PC = 0;
-      $("#py").textContent = `# Generated by A2A Block Coding. pip install requests
-# Secrets (set as environment variables): ${SN().join(", ") || "none"}
+`;py()}
+const PT=s=>s.includes('{{')?`tpl(${J(s)})`:J(s);let PC=0;
+function genpy(a,d){const p='    '.repeat(d),B=(x,e)=>genpy(x||[],e)||'    '.repeat(e)+'pass';return a.map(b=>{const v=b.v,rt=+v.rt||0;switch(b.t){
+case'card':return p+`card = retry(${rt}, lambda: requests.get(${PT(v.url.replace(/\/$/,'')+'/.well-known/agent-card.json')}, headers=headers).json())`;
+case'send':{const m=`{"message": {"role": "user", "kind": "message", "messageId": str(uuid.uuid4()), "parts": [{"kind": "text", "text": ${PT(v.text)}}]}}`;return p+`agent = ${PT(v.url)}\n`+p+(v.mode=='stream'?`task = stream(agent, ${m})`:`task = norm(rpc(agent, "message/send", ${m}, ${rt}))`)}
+case'wait':return p+`n = 0\n${p}while task["status"]["state"] in ("submitted", "working"):\n${p}    if n >= ${+v.mx||10}: raise Exception("Timed out waiting for task")\n${p}    time.sleep(${(+v.ms||1000)/1000}); n += 1\n${p}    task = rpc(agent, "tasks/get", {"id": task["id"]})`;
+case'mcp':return p+`result = rpc(${PT(v.url)}, "tools/call", {"name": ${J(v.tool)}, "arguments": json.loads(${PT(v.args||'{}')})}, ${rt})`;
+case'auth':return p+`headers[${J(v.name)}] = ${PT(v.val)}`;
+case'fwd':return p+`rpc(${PT(v.url)}, "message/send", {"message": {"role": "user", "kind": "message", "messageId": str(uuid.uuid4()), "parts": [{"kind": "text", "text": ${PT(v.note)}}, {"kind": "data", "data": {"taskId": task and task.get("id"), "artifacts": task and task.get("artifacts")}}]}})`;
+case'ifc':return p+`if task["status"]["state"] == ${J(v.c)}:\n${B(b.k,d+1)}`+(b.e&&b.e.length?`\n${p}else:\n${B(b.e,d+1)}`:'');
+case'setv':return p+`vars_[${J(v.name)}] = ${PT(v.val)}`;
+case'mcpl':return p+`rpc(${PT(v.url)}, "initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "a2a-blocks", "version": "1.0"}})\n`+p+`tools = rpc(${PT(v.url)}, "tools/list", {})["tools"]`;
+case'ask':return p+`if input(${PT(v.q)} + " [y/N] ").lower() != "y": raise Exception("Rejected by user")`;
+case'tryb':return p+`try:\n${B(b.k,d+1)}\n${p}except Exception as err:\n${B(b.e,d+1)}`;
+case'repeat':return p+`for _ in range(${+v.n||0}):\n${B(b.k,d+1)}`;
+case'par':{const ns=b.k.map(c=>{const n='_p'+(++PC);return[n,p+`def ${n}():\n${p}    global card, agent, task, result, tools\n${genpy([c],d+1)}`]});return ns.map(x=>x[1]).join('\n')+`\n${p}with ThreadPoolExecutor() as ex:\n${p}    list(ex.map(lambda f: f(), [${ns.map(x=>x[0]).join(', ')}]))`}}}).join('\n')}
+function py(){PC=0;$('#py').textContent=`# Generated by A2A Block Coding. pip install requests
+# Secrets (set as environment variables): ${SN().join(', ')||'none'}
 import json, os, re, time, uuid, requests
 from concurrent.futures import ThreadPoolExecutor
 headers = {}
@@ -1967,430 +382,78 @@ def get(p):
     return o
 def tpl(s): return re.sub(r"{{([^}]+)}}", lambda m: str(get(m.group(1).strip())), s)
 
-${genpy(P, 0)}
+${genpy(P,0)}
 print({"card": card, "task": task, "result": result})
-`;
-    }
+`}
+let CT='log';
+function tab(t){CT=t;$('#out').classList.remove('hide');document.querySelectorAll('.tb [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));const D={log:['#log','block'],code:['#codep','block'],py:['#pyp','block'],sec:['#secp','block'],card:['#cardp','block'],json:['#jsonp','flex']};
+for(const k in D)$(D[k][0]).style.display=k==t?D[k][1]:'none';if(t=='code'||t=='py')code();if(t=='card')cardGen();if(t=='json')$('#jt').value=J(P,null,1);if(t=='sec')secUI()}
+function secUI(){const p=$('#secp');p.innerHTML='<div style="color:var(--mu);margin-bottom:6px">Use {{secret.NAME}} in any field. Values stay in this tab only, are masked in the console, and exports read them from process.env.NAME / os.environ.</div>';
+Object.keys(SEC).forEach(n=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:4px;margin-bottom:4px';const k=document.createElement('code');k.textContent=n;k.style.width='120px';const i=document.createElement('input');i.type='password';i.value=SEC[n];i.style.flex=1;i.oninput=()=>{SEC[n]=i.value;ss()};const x=document.createElement('button');x.textContent='✕';x.onclick=()=>{delete SEC[n];ss();secUI()};r.append(k,i,x);p.append(r)});
+const r=document.createElement('div');r.style.cssText='display:flex;gap:4px';const i=document.createElement('input');i.placeholder='NEW_SECRET_NAME';i.style.flex=1;const a=document.createElement('button');a.textContent='+ Add';a.onclick=()=>{const n=i.value.replace(/[^A-Za-z0-9_]/g,'');if(n&&!(n in SEC)){SEC[n]='';ss();secUI()}};r.append(i,a);p.append(r)}
+document.querySelectorAll('.tb [data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+const dl=(n,x)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'text/plain'}));a.download=n;a.click()};
+$('#dlj').onclick=()=>{code();dl('workflow.mjs',$('#code').textContent)};$('#dlp').onclick=()=>{code();dl('workflow.py',$('#py').textContent)};
+$('#cpy').onclick=()=>{code();const tx=CT=='json'?$('#jt').value:CT=='card'?$('#cardout').textContent:CT=='py'?$('#py').textContent:$('#code').textContent;navigator.clipboard&&navigator.clipboard.writeText(tx).then(()=>{$('#cpy').textContent='✓'},()=>{});setTimeout(()=>$('#cpy').textContent='📋',1500)};
+$('#tp').onclick=()=>pal.classList.toggle('hide');$('#tc').onclick=()=>$('#out').classList.toggle('hide');$('#hd').onclick=()=>$('#out').classList.add('hide');
 
-    let CT = "log";
+/* Auto day (07:00-18:59) / night (19:00-06:59) with manual override */
+const root=document.documentElement;
+function timeTheme(){const h=new Date().getHours();return(h>=7&&h<19)?'light':'dark'}
+function applyTheme(m,manual=false){
+  root.dataset.theme=m;
+  document.querySelectorAll('#th span').forEach(s=>s.classList.toggle('on',s.dataset.m===m));
+  try{
+    if(manual)localStorage.setItem('a2at',JSON.stringify({mode:m,day:timeTheme()}));
+  }catch(e){}
+}
+$('#th').onclick=()=>{
+  const next=root.dataset.theme==='dark'?'light':'dark';
+  applyTheme(next,true);
+};
+function syncAutoTheme(){
+  const curDay=timeTheme();
+  let saved=null;
+  try{saved=JSON.parse(localStorage.getItem('a2at')||'null')}catch(e){}
+  if(saved&&saved.mode&&saved.day===curDay){
+    applyTheme(saved.mode,false);
+  }else{
+    try{localStorage.removeItem('a2at')}catch(e){}
+    applyTheme(curDay,false);
+  }
+}
+syncAutoTheme();
+setInterval(syncAutoTheme,60000);
 
-    function tab(t) {
-      CT = t;
-      $("#out").classList.remove("hide");
-      document.querySelectorAll(".tb [data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-
-      const D = {
-        log: ["#log", "block"],
-        code: ["#codep", "block"],
-        py: ["#pyp", "block"],
-        sec: ["#secp", "block"],
-        card: ["#cardp", "block"],
-        json: ["#jsonp", "flex"]
-      };
-
-      for (const k in D) $(D[k][0]).style.display = k === t ? D[k][1] : "none";
-      if (t === "code" || t === "py") code();
-      if (t === "card") cardGen();
-      if (t === "json") $("#jt").value = J(P, null, 1);
-      if (t === "sec") secUI();
-    }
-
-    function secUI() {
-      const p = $("#secp");
-      p.innerHTML =
-        '<div style="color:var(--mu);margin-bottom:6px">Use {{secret.NAME}} in any field. Values stay in this tab only, are masked in the console, and exports read them from process.env.NAME / os.environ.</div>';
-
-      Object.keys(SEC).forEach((n) => {
-        const r = document.createElement("div");
-        r.style.cssText = "display:flex;gap:4px;margin-bottom:4px";
-
-        const k = document.createElement("code");
-        k.textContent = n;
-        k.style.width = "120px";
-
-        const i = document.createElement("input");
-        i.type = "password";
-        i.value = SEC[n];
-        i.style.flex = 1;
-        i.oninput = () => {
-          SEC[n] = i.value;
-          ss();
-        };
-
-        const x = document.createElement("button");
-        x.textContent = "✕";
-        x.onclick = () => {
-          delete SEC[n];
-          ss();
-          secUI();
-        };
-
-        r.append(k, i, x);
-        p.append(r);
-      });
-
-      const r = document.createElement("div");
-      r.style.cssText = "display:flex;gap:4px";
-
-      const i = document.createElement("input");
-      i.placeholder = "NEW_SECRET_NAME";
-      i.style.flex = 1;
-
-      const a = document.createElement("button");
-      a.textContent = "+ Add";
-      a.onclick = () => {
-        const n = i.value.replace(/[^A-Za-z0-9_]/g, "");
-        if (n && !(n in SEC)) {
-          SEC[n] = "";
-          ss();
-          secUI();
-        }
-      };
-
-      r.append(i, a);
-      p.append(r);
-    }
-
-    document.querySelectorAll(".tb [data-t]").forEach((b) => (b.onclick = () => tab(b.dataset.t)));
-
-    const dl = (n, x) => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([x], { type: "text/plain" }));
-      a.download = n;
-      a.click();
-    };
-
-    $("#dlj").onclick = () => {
-      code();
-      dl("workflow.mjs", $("#code").textContent);
-    };
-    $("#dlp").onclick = () => {
-      code();
-      dl("workflow.py", $("#py").textContent);
-    };
-    $("#cpy").onclick = () => {
-      code();
-      const tx =
-        CT === "json" ? $("#jt").value : CT === "card" ? $("#cardout").textContent : CT === "py" ? $("#py").textContent : $("#code").textContent;
-      navigator.clipboard &&
-        navigator.clipboard.writeText(tx).then(
-          () => {
-            $("#cpy").textContent = "✓";
-          },
-          () => {}
-        );
-      setTimeout(() => {
-        $("#cpy").textContent = "📋";
-      }, 1500);
-    };
-
-    $("#tp").onclick = () => pal.classList.toggle("hide");
-    $("#tc").onclick = () => $("#out").classList.toggle("hide");
-    $("#hd").onclick = () => $("#out").classList.add("hide");
-
-    /* resizable bottom panel */
-    (() => {
-      const out = $("#out");
-      const rz = $("#out-resize");
-      const right = $("#right");
-
-      rz.onpointerdown = (ev) => {
-        ev.preventDefault();
-        rz.classList.add("drag");
-        const sy = ev.clientY;
-        const sh = out.getBoundingClientRect().height;
-        const maxH = () => Math.max(96, right.getBoundingClientRect().height - $("#bar").getBoundingClientRect().height - 48);
-
-        const mv = (e) => {
-          const h = Math.min(maxH(), Math.max(72, sh + (sy - e.clientY)));
-          out.style.height = h + "px";
-        };
-
-        const up = () => {
-          rz.classList.remove("drag");
-          removeEventListener("pointermove", mv);
-          removeEventListener("pointerup", up);
-          removeEventListener("pointercancel", up);
-        };
-
-        addEventListener("pointermove", mv);
-        addEventListener("pointerup", up);
-        addEventListener("pointercancel", up);
-      };
-    })();
-
-    /* Singapore time (Asia/Singapore) auto day/night theme */
-    const root = document.documentElement;
-    let manualTheme = null;
-
-    function sgHour() {
-      const parts = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Singapore",
-        hour: "2-digit",
-        hour12: false
-      }).formatToParts(new Date());
-      const hr = parts.find((p) => p.type === "hour");
-      return hr ? Number(hr.value) : new Date().getHours();
-    }
-
-    function autoSgTheme() {
-      const h = sgHour();
-      // Day: 07:00 to before 19:00 SGT; Night: 19:00 to before 07:00 SGT
-      return h >= 7 && h < 19 ? "light" : "dark";
-    }
-
-    function applyTheme(m) {
-      root.dataset.theme = m;
-      document.querySelectorAll("#th span").forEach((s) => s.classList.toggle("on", s.dataset.m === m));
-    }
-
-    function syncTheme() {
-      const active = manualTheme || autoSgTheme();
-      applyTheme(active);
-    }
-
-    try {
-      const saved = localStorage.getItem("a2at");
-      if (saved === "light" || saved === "dark") manualTheme = saved;
-    } catch (e) {}
-
-    $("#th").onclick = () => {
-      const current = root.dataset.theme || autoSgTheme();
-      const next = current === "dark" ? "light" : "dark";
-      manualTheme = next;
-      try {
-        localStorage.setItem("a2at", next);
-      } catch (e) {}
-      applyTheme(next);
-    };
-
-    syncTheme();
-    setInterval(syncTheme, 60 * 1000);
-
-    function cardGen() {
-      const g = (i) => $("#" + i).value;
-      const au = g("ca");
-      const sid = g("sn").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "skill";
-
-      const c = {
-        protocolVersion: "0.3.0",
-        name: g("cn"),
-        description: g("cd"),
-        url: g("cu"),
-        version: g("cv"),
-        capabilities: { streaming: g("cs") === "true" },
-        defaultInputModes: ["text/plain"],
-        defaultOutputModes: ["text/plain", "application/json"],
-        skills: [
-          {
-            id: sid,
-            name: g("sn"),
-            description: g("ss"),
-            tags: g("sg").split(",").map((s) => s.trim()).filter(Boolean),
-            examples: [g("se")]
-          }
-        ]
-      };
-
-      if (au === "bearer") {
-        c.securitySchemes = { bearer: { type: "http", scheme: "bearer" } };
-        c.security = [{ bearer: [] }];
-      }
-      if (au === "apiKey") {
-        c.securitySchemes = { apiKey: { type: "apiKey", in: "header", name: "X-API-Key" } };
-        c.security = [{ apiKey: [] }];
-      }
-
-      $("#cardout").textContent = J(c, null, 2);
-    }
-
-    document.querySelectorAll("#cardp input,#cardp select").forEach((x) => (x.oninput = x.onchange = cardGen));
-    cardGen();
-
-    const m2 = (a) => a.reduce((x, b) => Math.max(x, b.id, b.k ? m2(b.k) : 0, b.e ? m2(b.e) : 0), 0);
-
-    const TP = [
-      () => {
-        const i = mk("ifc");
-        i.k.push(mk("mcp"), mk("fwd"));
-        i.e.push(mk("send", { text: "Retry: summarize only Q4 calls", url: "{{card.url}}" }), mk("wait"));
-        return [mk("auth"), mk("card"), mk("send"), mk("wait"), i];
-      },
-      () => [
-        mk("card"),
-        mk("send"),
-        mk("wait"),
-        mk("setv"),
-        mk("fwd", { url: "https://reviewer.example.com/a2a", note: "Please review: {{summary}}" })
-      ],
-      () => {
-        const t = mk("tryb");
-        t.k.push(mk("send"), mk("wait"), mk("ask"), mk("mcp"));
-        t.e.push(mk("setv", { name: "error", val: "run failed" }));
-        return [mk("card"), t];
-      },
-      () => {
-        const i = mk("ifc", { c: "completed" });
-        i.k.push(
-          mk("mcp", { tool: "save_report", args: '{"format":"pdf"}', url: "http://localhost:3000/mcp" }),
-          mk("setv", { name: "summary", val: "{{task.artifacts[0].parts[0].text}}" })
-        );
-        i.e.push(mk("setv", { name: "error", val: "task did not complete" }));
-        return [
-          mk("card", { url: "http://localhost:3000", rt: 1 }),
-          mk("send", { text: "Summarize today\u2019s call reports", url: "{{card.url}}", mode: "send", rt: 1 }),
-          mk("wait"),
-          i
-        ];
-      }
-    ];
-
-    $("#tp2").onchange = (e) => {
-      if (e.target.value === "") return;
-      P = TP[+e.target.value]();
-      render();
-      sv();
-    };
-
-    let hist = [];
-    let hi = -1;
-
-    function snap() {
-      const s = J(P);
-      if (hist[hi] === s) return;
-      hist = hist.slice(0, hi + 1);
-      hist.push(s);
-      hi = hist.length - 1;
-      if (hist.length > 80) {
-        hist.shift();
-        hi--;
-      }
-    }
-
-    function restore() {
-      P = JSON.parse(hist[hi]);
-      render();
-      code();
-      try {
-        localStorage.setItem("a2a2", J(P));
-      } catch (e) {}
-    }
-
-    $("#un").onclick = () => {
-      if (hi > 0) {
-        hi--;
-        restore();
-      }
-    };
-    $("#re").onclick = () => {
-      if (hi < hist.length - 1) {
-        hi++;
-        restore();
-      }
-    };
-
-    addEventListener("keydown", (e) => {
-      if (!(e.ctrlKey || e.metaKey) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-      if (e.key === "z") {
-        e.preventDefault();
-        e.shiftKey ? $("#re").click() : $("#un").click();
-      }
-      if (e.key === "y") {
-        e.preventDefault();
-        $("#re").click();
-      }
-    });
-
-    $("#jl").onclick = () => {
-      try {
-        const s = JSON.parse($("#jt").value);
-        if (!Array.isArray(s)) throw 0;
-        P = s;
-        id = Math.max(id, m2(P) + 1);
-        render();
-        sv();
-      } catch (e) {
-        tab("log");
-        log("Invalid workflow JSON", "er");
-      }
-    };
-
-    const CAT = {
-      "🤖 Agent": ["card", "send", "wait", "fwd"],
-      "🔧 MCP": ["mcp", "mcpl"],
-      "🔀 Control": ["ifc", "repeat", "par", "tryb", "ask"],
-      "📦 Data": ["auth", "setv"]
-    };
-
-    let cat = Object.keys(CAT)[0];
-    try {
-      const c = localStorage.getItem("a2ac");
-      if (c !== null && (CAT[c] || c === "")) cat = c;
-    } catch (e) {}
-
-    function palette() {
-      pal.innerHTML = "";
-      Object.keys(CAT).forEach((k) => {
-        const o = k === cat;
-        const a = document.createElement("div");
-        a.className = "acc";
-
-        const h = document.createElement("button");
-        h.className = "acch" + (o ? " on" : "");
-        h.setAttribute("aria-expanded", o);
-        h.innerHTML = "<span>" + k + '</span><span class="chev">' + (o ? "▾" : "▸") + "</span>";
-        h.onclick = () => {
-          cat = o ? "" : k;
-          try {
-            localStorage.setItem("a2ac", cat);
-          } catch (e) {}
-          palette();
-        };
-
-        a.append(h);
-
-        if (o) {
-          const b = document.createElement("div");
-          b.className = "accb";
-          CAT[k].forEach((t) => b.append(blk(mk(t), 1)));
-          a.append(b);
-        }
-
-        pal.append(a);
-      });
-    }
-
-    palette();
-
-    let ok = false;
-    try {
-      const s = JSON.parse(localStorage.getItem("a2a2") || "null");
-      if (Array.isArray(s) && s.length) {
-        P = s;
-        const m = (a) => a.reduce((x, b) => Math.max(x, b.id, b.k ? m(b.k) : 0, b.e ? m(b.e) : 0), 0);
-        id = m(P) + 1;
-        ok = true;
-      }
-    } catch (e) {}
-
-    if (!ok) P = TP[0]();
-    snap();
-    render();
-    code();
-
-    /* logos load from logo.json (needs http(s); browsers block fetch on file://) */
-    fetch("logo.json")
-      .then((r) => r.json())
-      .then((j) =>
-        document.querySelectorAll("img[data-logo]").forEach((i) => {
-          const u = j[i.dataset.logo];
-          if (u) {
-            i.onload = () => (i.hidden = false);
-            i.src = u;
-          }
-        })
-      )
-      .catch(() => {});
-  </script>
-</body>
-</html>
+function cardGen(){const g=i=>$('#'+i).value,au=g('ca'),sid=g('sn').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'skill';
+const c={protocolVersion:'0.3.0',name:g('cn'),description:g('cd'),url:g('cu'),version:g('cv'),capabilities:{streaming:g('cs')==='true'},defaultInputModes:['text/plain'],defaultOutputModes:['text/plain','application/json'],skills:[{id:sid,name:g('sn'),description:g('ss'),tags:g('sg').split(',').map(s=>s.trim()).filter(Boolean),examples:[g('se')]}]};
+if(au=='bearer'){c.securitySchemes={bearer:{type:'http',scheme:'bearer'}};c.security=[{bearer:[]}]}
+if(au=='apiKey'){c.securitySchemes={apiKey:{type:'apiKey',in:'header',name:'X-API-Key'}};c.security=[{apiKey:[]}]}
+$('#cardout').textContent=J(c,null,2)}
+document.querySelectorAll('#cardp input,#cardp select').forEach(x=>x.oninput=x.onchange=cardGen);cardGen();
+const m2=a=>a.reduce((x,b)=>Math.max(x,b.id,b.k?m2(b.k):0,b.e?m2(b.e):0),0);
+const TP=[()=>{const i=mk('ifc');i.k.push(mk('mcp'),mk('fwd'));i.e.push(mk('send',{text:'Retry: summarize only Q4 calls',url:'{{card.url}}'}),mk('wait'));return[mk('auth'),mk('card'),mk('send'),mk('wait'),i]},
+()=>[mk('card'),mk('send'),mk('wait'),mk('setv'),mk('fwd',{url:'https://reviewer.example.com/a2a',note:'Please review: {{summary}}'})],
+()=>{const t=mk('tryb');t.k.push(mk('send'),mk('wait'),mk('ask'),mk('mcp'));t.e.push(mk('setv',{name:'error',val:'run failed'}));return[mk('card'),t]},
+()=>{const i=mk('ifc',{c:'completed'});i.k.push(mk('mcp',{tool:'save_report',args:'{"format":"pdf"}',url:'http://localhost:3000/mcp'}),mk('setv',{name:'summary',val:'{{task.artifacts[0].parts[0].text}}'}));i.e.push(mk('setv',{name:'error',val:'task did not complete'}));return[mk('card',{url:'http://localhost:3000',rt:1}),mk('send',{text:'Summarize today\u2019s call reports',url:'{{card.url}}',mode:'send',rt:1}),mk('wait'),i]}];
+$('#tp2').onchange=e=>{if(e.target.value==='')return;P=TP[+e.target.value]();e.target.value='';render();sv()};
+let hist=[],hi=-1;
+function snap(){const s=J(P);if(hist[hi]===s)return;hist=hist.slice(0,hi+1);hist.push(s);hi=hist.length-1;if(hist.length>80){hist.shift();hi--}}
+function restore(){P=JSON.parse(hist[hi]);render();code();try{localStorage.setItem('a2a2',J(P))}catch(e){}}
+$('#un').onclick=()=>{if(hi>0){hi--;restore()}};$('#re').onclick=()=>{if(hi<hist.length-1){hi++;restore()}};
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key=='z'){e.preventDefault();e.shiftKey?$('#re').click():$('#un').click()}if(e.key=='y'){e.preventDefault();$('#re').click()}});
+$('#jl').onclick=()=>{try{const s=JSON.parse($('#jt').value);if(!Array.isArray(s))throw 0;P=s;id=Math.max(id,m2(P)+1);render();sv()}catch(e){tab('log');log('Invalid workflow JSON','er')}};
+const CAT={'🤖 Agent':['card','send','wait','fwd'],'🔧 MCP':['mcp','mcpl'],'🔀 Control':['ifc','repeat','par','tryb','ask'],'📦 Data':['auth','setv']};
+let cat=Object.keys(CAT)[0];try{const c=localStorage.getItem('a2ac');if(c!==null&&(CAT[c]||c===''))cat=c}catch(e){}
+function palette(){pal.innerHTML='';
+Object.keys(CAT).forEach(k=>{const o=k===cat,a=document.createElement('div');a.className='acc';
+const h=document.createElement('button');h.className='acch'+(o?' on':'');h.setAttribute('aria-expanded',o);h.innerHTML='<span>'+k+'</span><span class="chev">'+(o?'▾':'▸')+'</span>';
+h.onclick=()=>{cat=o?'':k;try{localStorage.setItem('a2ac',cat)}catch(e){}palette()};a.append(h);
+if(o){const b=document.createElement('div');b.className='accb';CAT[k].forEach(t=>b.append(blk(mk(t),1)));a.append(b)}pal.append(a)})}
+palette();
+let ok=false;try{const s=JSON.parse(localStorage.getItem('a2a2')||'null');if(Array.isArray(s)&&s.length){P=s;const m=a=>a.reduce((x,b)=>Math.max(x,b.id,b.k?m(b.k):0,b.e?m(b.e):0),0);id=m(P)+1;ok=true}}catch(e){}
+if(!ok)P=TP[0]();snap();
+render();code();
+/* logos load from logo.json (needs http(s); browsers block fetch on file://) */
+fetch('logo.json').then(r=>r.json()).then(j=>document.querySelectorAll('img[data-logo]').forEach(i=>{const u=j[i.dataset.logo];if(u){i.onload=()=>i.hidden=false;i.src=u}})).catch(()=>{});
+</script></body></html>
