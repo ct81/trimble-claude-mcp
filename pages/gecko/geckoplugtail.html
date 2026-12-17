@@ -309,6 +309,7 @@ button.stop:hover {
   flex: 0 0 var(--out-h, 48vh);
   height: var(--out-h, 48vh);
   min-height: 80px;
+  max-height: calc(100dvh - 104px);
   background: var(--st);
   border-top: 1px solid var(--bd);
   display: flex;
@@ -388,12 +389,21 @@ button.stop:hover {
 #codep,
 #pyp,
 #secp {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
+  max-height: 100%;
   overflow: auto;
+  scrollbar-gutter: stable;
   padding: 6px 8px;
   font: 12px ui-monospace, Menlo, monospace;
   -webkit-overflow-scrolling: touch;
+}
+
+#code,
+#py,
+#cardout {
+  display: block;
+  min-width: max-content;
 }
 
 #codep,
@@ -589,8 +599,10 @@ body.is-dragging .in {
 }
 
 #jsonp textarea {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 60px;
+  overflow: auto;
+  resize: none;
   font: 12px ui-monospace, Menlo, monospace;
   background: var(--sf);
   color: var(--tx);
@@ -2140,6 +2152,7 @@ $('#hd').onclick = () => $('#out').classList.add('hide');
 /* Time-based day/night theme (7am to 7pm = light/day; 7pm to 7am = dark/night) + manual toggle override */
 const root = document.documentElement;
 let manualThemeOverride = false;
+let lastAutoMode = null;
 
 function getTimeBasedTheme() {
   const hour = new Date().getHours(); // 0..23
@@ -2158,12 +2171,28 @@ function applyTheme(mode, isManual = false) {
   }
 }
 
+function syncAutomaticTheme() {
+  const autoMode = getTimeBasedTheme();
+  if (lastAutoMode !== null && autoMode !== lastAutoMode) {
+    // When crossing the 7am / 7pm boundary, automatically follow the new day/night period
+    manualThemeOverride = false;
+    try {
+      sessionStorage.removeItem('a2at_manual');
+    } catch (e) {}
+    applyTheme(autoMode, false);
+  } else if (!manualThemeOverride) {
+    applyTheme(autoMode, false);
+  }
+  lastAutoMode = autoMode;
+}
+
 $('#th').onclick = () => {
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
   applyTheme(next, true);
 };
 
 // Initialize from session manual override if user toggled in this session, otherwise use current time (7am–7pm day, 7pm–7am night)
+lastAutoMode = getTimeBasedTheme();
 let sessionManual = null;
 try {
   sessionManual = sessionStorage.getItem('a2at_manual');
@@ -2173,15 +2202,11 @@ if (sessionManual === 'light' || sessionManual === 'dark') {
   manualThemeOverride = true;
   applyTheme(sessionManual, false);
 } else {
-  applyTheme(getTimeBasedTheme(), false);
+  applyTheme(lastAutoMode, false);
 }
 
-// Periodically check time of day every 60s when not manually overridden
-setInterval(() => {
-  if (!manualThemeOverride) {
-    applyTheme(getTimeBasedTheme(), false);
-  }
-}, 60000);
+// Check every 15 seconds so crossing 7:00 AM or 7:00 PM switches automatically
+setInterval(syncAutomaticTheme, 15000);
 
 function cardGen() {
   const g = i => $('#' + i).value;
