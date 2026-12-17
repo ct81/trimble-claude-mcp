@@ -21,7 +21,7 @@
   --st: #f9fafc;
   --ok: #1a8a4a;
   --er: #c23b3b;
-  --out-h: 20vh;
+  --out-h: 48vh;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -137,7 +137,7 @@ body {
   overflow: hidden;
 }
 
-/* Left block palette: fits top-to-bottom of screen with scrollbar when items exceed height */
+/* Left block palette: fixed to 100vh with scrollbar when items exceed height */
 #pal {
   display: flex;
   flex-direction: column;
@@ -146,9 +146,9 @@ body {
   overflow-y: auto;
   overflow-x: hidden;
   align-self: stretch;
-  height: 100%;
-  min-height: 0;
-  max-height: 100%;
+  height: 100vh;
+  min-height: 100vh;
+  max-height: 100vh;
   width: 200px;
   max-width: 46vw;
   background: var(--sf);
@@ -263,12 +263,12 @@ button.stop:hover {
   flex-wrap: wrap;
 }
 
-/* Workflow workspace wrapper (80% of split height with scrollbar when large) */
+/* Workflow workspace wrapper (80% of #right stack with scrollbar when large) */
+/* Workflow workspace wrapper (remaining height above #out with scrollbar when large) */
 #wsw {
-/* Workflow workspace wrapper (80% of remaining column height with scrollbar when large) */
-  flex: 8 1 0;
+  flex: 1 1 0;
+  min-height: 48px;
   position: relative;
-  min-height: 0;
   min-width: 0;
   display: flex;
   overflow: auto;
@@ -304,9 +304,10 @@ button.stop:hover {
   opacity: 0.14;
 }
 
-/* Bottom output / code panel: 20% of remaining column height, flush to bottom of screen */
+/* Bottom output / code panel: taller initial height on load, flush to bottom, draggable upward */
 #out {
-  flex: 2 1 0;
+  flex: 0 0 var(--out-h, 48vh);
+  height: var(--out-h, 48vh);
   min-height: 80px;
   background: var(--st);
   border-top: 1px solid var(--bd);
@@ -2018,13 +2019,15 @@ $('#hd').onclick = () => $('#out').classList.add('hide');
   let startHeight = 0;
   let activePointerId = null;
 
-  const getMaxHeight = () => {
+  const getStackHeight = () => {
     const barHeight = $('#bar') ? $('#bar').getBoundingClientRect().height : 44;
+    const baseRightH = rightEl.clientHeight > 0 ? rightEl.clientHeight : window.innerHeight;
+    return Math.max(128, baseRightH - barHeight);
+  };
+
+  const getMaxHeight = () => {
     const minWorkflowHeight = 48;
-    const availableInRight = rightEl.clientHeight > 0
-      ? Math.max(80, rightEl.clientHeight - barHeight - minWorkflowHeight)
-      : Math.round(window.innerHeight * 0.8);
-    return availableInRight;
+    return Math.max(80, getStackHeight() - minWorkflowHeight);
   };
 
   const applyOutHeight = px => {
@@ -2035,6 +2038,18 @@ $('#hd').onclick = () => $('#out').classList.add('hide');
     outEl.style.maxHeight = `${nextH}px`;
     if (wswEl) {
       wswEl.style.flex = '1 1 0';
+      wswEl.style.height = 'auto';
+      wswEl.style.minHeight = '48px';
+    }
+  };
+
+  const resetDefaultSplit = () => {
+    outEl.style.flex = '';
+    outEl.style.height = '';
+    outEl.style.maxHeight = '';
+    if (wswEl) {
+      wswEl.style.flex = '1 1 0';
+      wswEl.style.height = '';
       wswEl.style.minHeight = '48px';
     }
   };
@@ -2116,6 +2131,8 @@ $('#hd').onclick = () => $('#out').classList.add('hide');
     if (!outEl.classList.contains('hide') && outEl.style.height) {
       const currentH = parseInt(outEl.style.height, 10);
       if (!Number.isNaN(currentH)) applyOutHeight(currentH);
+    } else if (outEl.classList.contains('hide')) {
+      resetDefaultSplit();
     }
   });
 })();
