@@ -730,7 +730,8 @@ input::placeholder { color:#8b949b; }
   background:#252a2e;
 }
 
-#trimbleLoadingOverlay {
+#trimbleLoadingOverlay,
+#modeliqLoadingOverlay {
   display:none;
   position:absolute;
   inset:0;
@@ -746,7 +747,18 @@ input::placeholder { color:#8b949b; }
   color:#fff;
 }
 
-#trimbleLoadingOverlay.open {
+#modeliqLoadingOverlay {
+  position:fixed;
+  top:56px;
+  left:0;
+  right:0;
+  bottom:0;
+  inset:auto;
+  z-index:220;
+}
+
+#trimbleLoadingOverlay.open,
+#modeliqLoadingOverlay.open {
   display:flex;
 }
 
@@ -763,19 +775,22 @@ input::placeholder { color:#8b949b; }
   to { transform:rotate(360deg); }
 }
 
-#trimbleLoadingTitle {
+#trimbleLoadingTitle,
+#modeliqLoadingTitle {
   font-size:15px;
   font-weight:bold;
   color:var(--tb-yellow);
 }
 
-#trimbleLoadingDetail {
+#trimbleLoadingDetail,
+#modeliqLoadingDetail {
   font-size:13px;
   color:#e2e8f0;
   max-width:360px;
 }
 
-#trimbleLoadingDismiss {
+#trimbleLoadingDismiss,
+#modeliqLoadingDismiss {
   display:none;
   width:auto;
   margin-top:4px;
@@ -1161,6 +1176,13 @@ body.trimble-view-mode #trimbleHierarchyType {
 
 <!-- ModelIQ Three.js viewer -->
 <div id="container"></div>
+
+<div id="modeliqLoadingOverlay" role="status" aria-live="polite">
+  <div class="trimble-spinner" id="modeliqLoadingSpinner"></div>
+  <div id="modeliqLoadingTitle">Loading ModelIQ Viewer</div>
+  <div id="modeliqLoadingDetail">Restoring 3D scene and explorer...</div>
+  <button id="modeliqLoadingDismiss" type="button" class="secondary">Hide Loading</button>
+</div>
 
 <!-- Embedded Trimble Connect Workspace API viewer -->
 <div id="trimbleViewerContainer">
@@ -2253,7 +2275,7 @@ const MAX_ROWS = 2000;
 const treeData = [];
 const expanded = new Set();
 const rowEls = new Map();
-const modelHierarchyCache = new Map(); // fragModelId -> tops[]
+const modelHierarchyCache = new Map();
 
 let nodeSeq = 0;
 let selectedNodeId = null;
@@ -2312,9 +2334,7 @@ function buildNode(n, model, names) {
 }
 
 async function buildModelIQHierarchyNodes(model, cacheKey = null) {
-  if (cacheKey && modelHierarchyCache.has(cacheKey)) {
-    return modelHierarchyCache.get(cacheKey);
-  }
+  if (cacheKey && modelHierarchyCache.has(cacheKey)) return modelHierarchyCache.get(cacheKey);
   const root = await model.getSpatialStructure();
   const allIds = [];
   (function collect(n) {
@@ -2796,6 +2816,13 @@ const trimbleLoadingSpinner = document.getElementById("trimbleLoadingSpinner");
 const trimbleLoadingTitle = document.getElementById("trimbleLoadingTitle");
 const trimbleLoadingDetail = document.getElementById("trimbleLoadingDetail");
 const trimbleLoadingDismiss = document.getElementById("trimbleLoadingDismiss");
+
+const modeliqLoadingOverlay = document.getElementById("modeliqLoadingOverlay");
+const modeliqLoadingSpinner = document.getElementById("modeliqLoadingSpinner");
+const modeliqLoadingTitle = document.getElementById("modeliqLoadingTitle");
+const modeliqLoadingDetail = document.getElementById("modeliqLoadingDetail");
+const modeliqLoadingDismiss = document.getElementById("modeliqLoadingDismiss");
+
 const connectTrimbleButton = document.getElementById("connectTrimbleViewer");
 const trimbleEmbedStatus = document.getElementById("trimbleEmbedStatus");
 const embedProjectInput = document.getElementById("embedProjectId");
@@ -2837,8 +2864,60 @@ function setTrimbleLoading(visible, detail = "", isError = false) {
   trimbleLoadingDismiss.style.display = isError ? "inline-block" : "none";
 }
 
+function setModelIQLoading(visible, detail = "", isError = false) {
+  modeliqLoadingOverlay.classList.toggle("open", !!visible);
+  modeliqLoadingSpinner.style.display = isError ? "none" : "block";
+  modeliqLoadingTitle.textContent = isError ? "ModelIQ Viewer Error" : "Loading ModelIQ Viewer";
+  modeliqLoadingTitle.style.color = isError ? "#fca5a5" : "var(--tb-yellow)";
+  if (detail) modeliqLoadingDetail.textContent = detail;
+  modeliqLoadingDismiss.style.display = isError ? "inline-block" : "none";
+}
+
 trimbleLoadingDismiss.addEventListener("click", () => setTrimbleLoading(false));
+modeliqLoadingDismiss.addEventListener("click", () => setModelIQLoading(false));
 function setTrimbleStatus(message, isError = false) { trimbleEmbedStatus.textContent = message; trimbleEmbedStatus.style.color = isError ? "#fca5a5" : "#fbad26"; }
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+async function switchToModelIQViewer() {
+  setModelIQLoading(true, "Switching from Trimble Connect Viewer...");
+  setTrimbleLoading(false);
+  document.body.classList.remove("trimble-view-mode", "trimble-menu-open");
+  setBottomMenuOpen(false);
+
+  try {
+    setModelIQLoading(true, "Updating 3D viewport and camera...");
+    await nextFrame();
+
+    const width = container.clientWidth, height = container.clientHeight;
+    if (width > 0 && height > 0) {
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+      axisRenderer.setSize(axisGizmoEl.clientWidth, axisGizmoEl.clientHeight);
+      controls.update();
+    }
+
+    if (opacity < 100 && fragments.models.list.size) {
+      setModelIQLoading(true, "Applying model opacity...");
+      await queueOpacity([...fragments.models.list.values()], opacity);
+    } else if (fragments.models.list.size) {
+      fragments.update(true);
+    }
+
+    setModelIQLoading(true, "Rebuilding Model Explorer tree...");
+    updateNav();
+    renderTree();
+    await nextFrame();
+    renderer.render(scene, camera);
+    updateAxisGizmo();
+  } catch (err) {
+    setModelIQLoading(true, err?.message || String(err), true);
+    return;
+  }
+
+  setModelIQLoading(false);
+}
 
 async function runConnectWithLoading() {
   if (trimbleInitPromise) return trimbleInitPromise;
@@ -2865,6 +2944,7 @@ async function runConnectWithLoading() {
 viewerModeSelect.addEventListener("change", () => {
   const mode = viewerModeSelect.value;
   if (mode === "trimble") {
+    setModelIQLoading(false);
     document.body.classList.add("trimble-view-mode");
     setBottomMenuOpen(true);
     updateTrimbleNav();
@@ -2875,19 +2955,7 @@ viewerModeSelect.addEventListener("change", () => {
       runConnectWithLoading();
     }
   } else {
-    setTrimbleLoading(false);
-    document.body.classList.remove("trimble-view-mode", "trimble-menu-open");
-    setBottomMenuOpen(false);
-    updateNav();
-    renderTree();
-    requestAnimationFrame(() => {
-      const width = container.clientWidth, height = container.clientHeight;
-      if (width > 0 && height > 0) {
-        camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setSize(width, height);
-        axisRenderer.setSize(axisGizmoEl.clientWidth, axisGizmoEl.clientHeight);
-        controls.update(); fragments.update(true);
-      }
-    });
+    switchToModelIQViewer();
   }
 });
 
@@ -3733,6 +3801,7 @@ window.addEventListener("resize", () => {
 
 connectTrimbleButton.addEventListener("click", async () => {
   viewerModeSelect.value = "trimble";
+  setModelIQLoading(false);
   document.body.classList.add("trimble-view-mode");
   setBottomMenuOpen(true);
   await runConnectWithLoading();
