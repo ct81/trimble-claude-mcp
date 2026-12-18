@@ -1,0 +1,8 @@
+{
+ "icon": "https://api.iconify.design/twemoji/fly.svg?color=%23FFFFFF",
+"title": "Imago",
+ "url": "https://trimble-claude-mcp-g86i.onrender.com/pages/imago/imago.html",
+ "description": "Imago · Housefly Holographic",
+"configCommand": "do_config",
+"enabled": true
+}
