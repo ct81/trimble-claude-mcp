@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Pragma" content="no-cache" />
@@ -1012,6 +1014,15 @@ body.trimble-view-mode #trimbleHierarchyType {
         aria-pressed="true">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 3l14 9-7 1-3 7z"/>
+        </svg>
+      </button>
+
+      <button type="button" data-mode="multi"
+        title="Multi selection (or Ctrl/Cmd+Click)" aria-label="Multi selection"
+        aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 4l10 6-4 1-2 5z"/>
+          <path d="M15 14h6M18 11v6"/>
         </svg>
       </button>
 
@@ -2636,6 +2647,20 @@ async function clearSelection() {
 
 }
 
+function mergeGroupMaps(groups) {
+  const byModel = new Map();
+  for (const g of groups || []) {
+    if (!g?.model || !Array.isArray(g.ids) || !g.ids.length) continue;
+    if (!byModel.has(g.model)) byModel.set(g.model, new Set());
+    const set = byModel.get(g.model);
+    for (const id of g.ids) set.add(id);
+  }
+  return [...byModel.entries()].map(([model, set]) => ({
+    model,
+    ids: [...set]
+  }));
+}
+
 async function selectObjects(model, ids, index = 0) {
   await selectGroups([{ model, ids }], index);
 }
@@ -2644,28 +2669,87 @@ async function selectGroups(groups, index = 0) {
 
   await clearSelection();
 
-  const entries = groups.flatMap(({ model, ids }) =>
+  const merged = mergeGroupMaps(groups);
+  const entries = merged.flatMap(({ model, ids }) =>
     ids.map((id) => ({ model, id }))
   );
 
   if (!entries.length) return;
 
+  const clampedIndex = Math.max(0, Math.min(index, entries.length - 1));
+
   selected = {
-    groups,
+    groups: merged,
     entries,
-    index
+    index: clampedIndex
   };
 
   if (USE_FILL_HIGHLIGHT) {
-
-    for (const group of groups) {
+    for (const group of merged) {
       await highlightIds(group.model, group.ids);
     }
-
   }
 
   await showCurrent();
 
+}
+
+async function toggleSelectObjects(model, ids) {
+  if (!model || !Array.isArray(ids) || !ids.length) return;
+
+  if (!selected) {
+    await selectObjects(model, ids, 0);
+    return;
+  }
+
+  const map = new Map(
+    selected.groups.map((g) => [g.model, new Set(g.ids)])
+  );
+  if (!map.has(model)) map.set(model, new Set());
+  const targetSet = map.get(model);
+
+  const allAlreadySelected = ids.every((id) => targetSet.has(id));
+  if (allAlreadySelected) {
+    for (const id of ids) targetSet.delete(id);
+    try {
+      await model.resetColor(ids);
+    } catch (_) {}
+  } else {
+    for (const id of ids) targetSet.add(id);
+  }
+
+  const nextGroups = [...map.entries()]
+    .filter(([, set]) => set.size > 0)
+    .map(([m, set]) => ({ model: m, ids: [...set] }));
+
+  if (!nextGroups.length) {
+    await clearSelection();
+    showMessage("Click an object in the 3D model.");
+    return;
+  }
+
+  const lastId = ids[ids.length - 1];
+  const entries = nextGroups.flatMap(({ model: m, ids: mIds }) =>
+    mIds.map((id) => ({ model: m, id }))
+  );
+  const nextIndex = Math.max(
+    0,
+    entries.findIndex((e) => e.model === model && e.id === lastId)
+  );
+
+  selected = {
+    groups: nextGroups,
+    entries,
+    index: nextIndex
+  };
+
+  if (USE_FILL_HIGHLIGHT) {
+    for (const group of nextGroups) {
+      await highlightIds(group.model, group.ids);
+    }
+  }
+
+  await showCurrent();
 }
 
 async function showCurrent() {
@@ -2684,6 +2768,11 @@ async function showCurrent() {
 
 async function stepSelection(delta) {
 
+  if (document.body.classList.contains("trimble-view-mode")) {
+    await stepTrimbleSelection(delta);
+    return;
+  }
+
   if (!selected) return;
 
   const n = selected.entries.length;
@@ -2695,6 +2784,11 @@ async function stepSelection(delta) {
 }
 
 function updateNav() {
+
+  if (document.body.classList.contains("trimble-view-mode")) {
+    updateTrimbleNav();
+    return;
+  }
 
   const nav = document.getElementById("propNav");
 
@@ -2969,7 +3063,17 @@ renderer.domElement.addEventListener("pointerup", async (e) => {
 
       }
 
-      await selectGroups(groups);
+      if ((e.ctrlKey || e.metaKey) && selected) {
+        const map = new Map(selected.groups.map((g) => [g.model, new Set(g.ids)]));
+        for (const g of groups) {
+          if (!map.has(g.model)) map.set(g.model, new Set());
+          const s = map.get(g.model);
+          for (const id of g.ids) s.add(id);
+        }
+        await selectGroups([...map.entries()].map(([model, s]) => ({ model, ids: [...s] })));
+      } else {
+        await selectGroups(groups);
+      }
 
       if (!groups.length) {
         showMessage("No objects found in the selected area.");
@@ -2985,9 +3089,10 @@ renderer.domElement.addEventListener("pointerup", async (e) => {
 
     if (!best) {
 
-      await clearSelection();
-
-      showMessage("Click an object in the 3D model.");
+      if (selectionMode !== "multi") {
+        await clearSelection();
+        showMessage("Click an object in the 3D model.");
+      }
 
       return;
 
@@ -2998,7 +3103,11 @@ renderer.domElement.addEventListener("pointerup", async (e) => {
         ? await assemblyIds(best.model, best.hit.localId)
         : [best.hit.localId];
 
-    await selectObjects(best.model, ids, 0);
+    if (selectionMode === "multi" || e.ctrlKey || e.metaKey) {
+      await toggleSelectObjects(best.model, ids);
+    } else {
+      await selectObjects(best.model, ids, 0);
+    }
 
   } catch (err) {
 
@@ -3633,7 +3742,7 @@ function renderTree() {
 
     });
 
-    row.addEventListener("click", () => onNodeClick(n));
+    row.addEventListener("click", (e) => onNodeClick(n, e));
 
     frag.appendChild(row);
 
@@ -3692,7 +3801,7 @@ function markNode(id) {
 
 }
 
-async function onNodeClick(node) {
+async function onNodeClick(node, event = null) {
 
   try {
 
@@ -3708,7 +3817,11 @@ async function onNodeClick(node) {
       rawNode: node
     });
 
-    await selectObjects(node.model, node.ids, 0);
+    if (selectionMode === "multi" || event?.ctrlKey || event?.metaKey) {
+      await toggleSelectObjects(node.model, node.ids);
+    } else {
+      await selectObjects(node.model, node.ids, 0);
+    }
 
     markNode(node.id);
 
@@ -4224,6 +4337,8 @@ async function resetTrimbleViewerAndModel() {
 
   trimbleTreeState.selectedKey = null;
   trimbleTreeState.selectedObject = null;
+  trimbleTreeState.selectionEntries = [];
+  trimbleTreeState.selectionIndex = 0;
   trimbleTreeState.expandedKeys.clear();
   trimbleTreeState.fallbackFetchedFileId = null;
   trimbleGuidRuntimeCache.clear();
@@ -4551,6 +4666,7 @@ viewerModeSelect.addEventListener("change", () => {
 
     document.body.classList.add("trimble-view-mode");
     setBottomMenuOpen(true);
+    updateTrimbleNav();
     if (trimbleWorkspaceAPI) {
       refreshTrimbleExplorer();
     }
@@ -4560,6 +4676,7 @@ viewerModeSelect.addEventListener("change", () => {
     setTrimbleLoading(false);
     document.body.classList.remove("trimble-view-mode", "trimble-menu-open");
     setBottomMenuOpen(false);
+    updateNav();
     renderTree();
 
     requestAnimationFrame(() => {
@@ -4853,11 +4970,51 @@ const trimbleTreeState = {
   nodeByKey: new Map(),
   selectedKey: null,
   selectedObject: null,
+  selectionEntries: [],
+  selectionIndex: 0,
   lastRawProperties: null,
   loading: false,
   refreshTimer: null,
   fallbackFetchedFileId: null
 };
+
+function updateTrimbleNav() {
+  const nav = document.getElementById("propNav");
+  const entries = trimbleTreeState.selectionEntries || [];
+  if (entries.length > 1) {
+    nav.style.display = "flex";
+    document.getElementById("propNavLabel").textContent =
+      `${trimbleTreeState.selectionIndex + 1} / ${entries.length}`;
+  } else {
+    nav.style.display = "none";
+  }
+}
+
+async function stepTrimbleSelection(delta) {
+  const entries = trimbleTreeState.selectionEntries || [];
+  if (entries.length <= 1) return;
+  const n = entries.length;
+  trimbleTreeState.selectionIndex = (trimbleTreeState.selectionIndex + delta + n) % n;
+  const current = entries[trimbleTreeState.selectionIndex];
+  if (!current) return;
+
+  const model = trimbleTreeState.models.find(
+    (m) => String(m.id) === String(current.modelId) || String(m.modelId) === String(current.modelId)
+  );
+  const item = current.node || findTrimbleNodeByRuntimeId(model?.children || trimbleTreeState.models, current.runtimeId);
+
+  trimbleTreeState.selectedKey = item?.key || `${current.modelId}:${current.runtimeId}`;
+  trimbleTreeState.selectedObject = item || {
+    modelId: current.modelId,
+    runtimeId: current.runtimeId,
+    ids: [current.runtimeId],
+    key: trimbleTreeState.selectedKey
+  };
+
+  renderTrimbleTree();
+  updateTrimbleNav();
+  await showTrimbleProperties(current.modelId, current.runtimeId, item);
+}
 
 function getSelectedHierarchyType() {
   const val = trimbleHierarchySelect?.value?.trim() || "";
@@ -6010,6 +6167,7 @@ async function showModelIQFallbackProperties(node) {
     });
     const dataBtnActive = document.querySelector('#bottomMenu .menu-btn[data-tool="data"]')?.classList.contains("active");
     showTab(dataBtnActive ? tabs.length - 1 : 0);
+    updateTrimbleNav();
     propsPanel.style.display = "flex";
     propsWin.clamp();
   } catch (err) {
@@ -6175,6 +6333,7 @@ function showTrimblePropertyTabs(objectProperties, defaultToRawData = false) {
 
   const startIndex = defaultToRawData ? tabs.length - 1 : 0;
   showTab(startIndex);
+  updateTrimbleNav();
   propsPanel.style.display = "flex";
   propsWin.clamp();
 }
@@ -6217,6 +6376,7 @@ async function showTrimbleProperties(modelId, runtimeId, matchedNode = null) {
   propTitle.textContent = "Element Properties";
   propTabs.replaceChildren();
   propContent.innerHTML = '<div id="propMsg">No property data returned for this object.</div>';
+  updateTrimbleNav();
   propsPanel.style.display = "flex";
 }
 
@@ -6244,16 +6404,33 @@ async function syncTrimbleSelection(selection) {
       }
     }
 
-    const first = Array.isArray(entries) ? entries.find(
-      (e) => e && typeof e === "object" && typeof e.modelId === "string" && e.modelId && Array.isArray(e.objectRuntimeIds) && e.objectRuntimeIds.length
-    ) : null;
+    const flatSelections = [];
+    const seenPairs = new Set();
 
-    const rawRuntimeId = first?.objectRuntimeIds?.find((id) => isValidTrimbleRuntimeId(id));
-    const runtimeId = normalizeTrimbleRuntimeId(rawRuntimeId);
+    for (const e of (Array.isArray(entries) ? entries : [])) {
+      if (!e || typeof e !== "object" || typeof e.modelId !== "string" || !e.modelId) continue;
+      const runtimeIds = Array.isArray(e.objectRuntimeIds) ? e.objectRuntimeIds : [];
+      for (const rawId of runtimeIds) {
+        const rid = normalizeTrimbleRuntimeId(rawId);
+        if (rid === null) continue;
+        const pairKey = `${e.modelId}:${rid}`;
+        if (seenPairs.has(pairKey)) continue;
+        seenPairs.add(pairKey);
+        const model = trimbleTreeState.models.find(
+          (m) => String(m.id) === String(e.modelId) || String(m.modelId) === String(e.modelId)
+        );
+        const item = findTrimbleNodeByRuntimeId(model?.children || trimbleTreeState.models, rid);
+        flatSelections.push({ modelId: e.modelId, runtimeId: rid, node: item });
+      }
+    }
 
-    if (!first?.modelId || runtimeId === null) {
+    trimbleTreeState.selectionEntries = flatSelections;
+
+    if (!flatSelections.length) {
+      trimbleTreeState.selectionIndex = 0;
       trimbleTreeState.selectedKey = null;
       trimbleTreeState.selectedObject = null;
+      updateTrimbleNav();
       renderTrimbleTree();
       propTitle.textContent = "Element Properties & Data";
       propTabs.replaceChildren();
@@ -6261,18 +6438,32 @@ async function syncTrimbleSelection(selection) {
       return;
     }
 
-    const model = trimbleTreeState.models.find(m => String(m.id) === String(first.modelId) || String(m.modelId) === String(first.modelId));
-    const item = findTrimbleNodeByRuntimeId(model?.children || trimbleTreeState.models, runtimeId);
-    if (item) {
-      trimbleTreeState.selectedKey = item.key;
-      trimbleTreeState.selectedObject = item;
+    const prevSelected = trimbleTreeState.selectedObject;
+    const matchedIdx = prevSelected
+      ? flatSelections.findIndex(
+          (s) => String(s.modelId) === String(prevSelected.modelId) &&
+                 String(s.runtimeId) === String(prevSelected.runtimeId)
+        )
+      : -1;
+    trimbleTreeState.selectionIndex = matchedIdx >= 0 ? matchedIdx : 0;
+
+    const active = flatSelections[trimbleTreeState.selectionIndex];
+    if (active.node) {
+      trimbleTreeState.selectedKey = active.node.key;
+      trimbleTreeState.selectedObject = active.node;
     } else {
-      trimbleTreeState.selectedKey = `${first.modelId}:node:${runtimeId}`;
-      trimbleTreeState.selectedObject = { modelId: first.modelId, runtimeId, ids: [runtimeId], key: trimbleTreeState.selectedKey };
+      trimbleTreeState.selectedKey = `${active.modelId}:node:${active.runtimeId}`;
+      trimbleTreeState.selectedObject = {
+        modelId: active.modelId,
+        runtimeId: active.runtimeId,
+        ids: [active.runtimeId],
+        key: trimbleTreeState.selectedKey
+      };
     }
 
+    updateTrimbleNav();
     renderTrimbleTree();
-    await showTrimbleProperties(first.modelId, runtimeId, item);
+    await showTrimbleProperties(active.modelId, active.runtimeId, active.node);
   } catch (error) {
     const msg = String(error?.message || error || "");
     if (!msg.includes("identifierType")) {
