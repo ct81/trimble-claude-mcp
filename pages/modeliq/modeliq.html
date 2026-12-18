@@ -3714,7 +3714,7 @@ async function boxOfAll() {
 // ============================================================
 
 const fragGuidCache = new Map(); // modelKey -> Map<localIdStr, guid>
-const trimbleGuidRuntimeCache = new Map(); // `${modelId}:${guid}` -> number[]
+const trimbleGuidRuntimeCache = new Map(); // `${modelId}:${guid.toLowerCase()}` -> number[]
 
 function getFragModelKey(fragModel) {
   for (const [id, entry] of loadedFiles.entries()) {
@@ -3784,61 +3784,107 @@ async function getFragItemGuids(fragModel, localIds) {
 }
 
 async function resolveTrimbleRuntimeIdsFromGuids(API, modelId, guids) {
-  if (!API?.viewer || !modelId || !guids.length) return [];
+  if (!API?.viewer || !modelId || !guids?.length) return [];
 
-  const resolved = [];
+  const targetGuids = [...new Set(guids.map((g) => String(g || "").trim()).filter(Boolean))];
+  if (!targetGuids.length) return [];
+
+  const guidToRuntimeId = new Map();
   const missingGuids = [];
 
-  for (const g of guids) {
-    const ck = `${modelId}:${g}`;
-    if (trimbleGuidRuntimeCache.has(ck)) {
-      resolved.push(...trimbleGuidRuntimeCache.get(ck));
+  for (const g of targetGuids) {
+    const ck = `${modelId}:${g.toLowerCase()}`;
+    const cached = trimbleGuidRuntimeCache.get(ck);
+    if (Array.isArray(cached) && cached.length === 1) {
+      guidToRuntimeId.set(g, cached[0]);
     } else {
       missingGuids.push(g);
     }
   }
 
   if (missingGuids.length) {
-    // 1) Workspace API convertToObjectRuntimeIds (when supported)
+    // 1) Workspace API convertToObjectRuntimeIds (strict 1-to-1 per-GUID pairing)
     if (typeof API.viewer.convertToObjectRuntimeIds === "function") {
       try {
         const res = await API.viewer.convertToObjectRuntimeIds(modelId, missingGuids);
-        const list = Array.isArray(res) ? res : (res?.objectRuntimeIds || res?.items || res?.data || []);
-        const nums = list.map(normalizeTrimbleRuntimeId).filter((n) => n !== null);
-        if (nums.length) {
-          for (const g of missingGuids) {
-            trimbleGuidRuntimeCache.set(`${modelId}:${g}`, nums);
+        const items = Array.isArray(res)
+          ? res
+          : (res?.items || res?.data || res?.objectRuntimeIds || []);
+
+        const pairedByGuid = new Map();
+
+        if (Array.isArray(items)) {
+          items.forEach((entry, idx) => {
+            if (entry && typeof entry === "object") {
+              const entryGuid = String(
+                entry.guid || entry.globalId || entry.externalId || entry.id || ""
+              ).trim().toLowerCase();
+              const rawIds = Array.isArray(entry.objectRuntimeIds)
+                ? entry.objectRuntimeIds
+                : [entry.objectRuntimeId ?? entry.runtimeId ?? entry.id];
+              const nums = rawIds.map(normalizeTrimbleRuntimeId).filter((n) => n !== null);
+              if (entryGuid && nums.length) {
+                pairedByGuid.set(entryGuid, nums[0]);
+              }
+            } else {
+              const num = normalizeTrimbleRuntimeId(entry);
+              const fallbackGuid = missingGuids[idx];
+              if (num !== null && fallbackGuid && items.length === missingGuids.length) {
+                pairedByGuid.set(fallbackGuid.toLowerCase(), num);
+              }
+            }
+          });
+        }
+
+        // Only trust a single unambiguous ID when 1 GUID was requested and no pairing existed
+        if (!pairedByGuid.size && missingGuids.length === 1) {
+          const flatIds = (Array.isArray(items) ? items : [items])
+            .map(normalizeTrimbleRuntimeId)
+            .filter((n) => n !== null);
+          if (flatIds.length === 1) {
+            pairedByGuid.set(missingGuids[0].toLowerCase(), flatIds[0]);
           }
-          resolved.push(...nums);
+        }
+
+        for (const g of missingGuids) {
+          const rid = pairedByGuid.get(g.toLowerCase());
+          if (rid !== undefined) {
+            trimbleGuidRuntimeCache.set(`${modelId}:${g.toLowerCase()}`, [rid]);
+            guidToRuntimeId.set(g, rid);
+          }
         }
       } catch (err) {
         console.warn("convertToObjectRuntimeIds failed:", err);
       }
     }
 
-    // 2) Fallback: match GUIDs against getObjects()
-    if (!resolved.length && typeof API.viewer.getObjects === "function") {
+    // 2) Fallback: exact GUID match against getObjects() (1st match per GUID)
+    const stillMissing = missingGuids.filter((g) => !guidToRuntimeId.has(g));
+    if (stillMissing.length && typeof API.viewer.getObjects === "function") {
       try {
         const objRes = await API.viewer.getObjects({
           modelObjectIds: [{ modelId, recursive: true }]
         });
         const objs = trimbleNormalizeObjects(objRes, modelId);
-        const guidSet = new Set(missingGuids.map((g) => g.toLowerCase()));
+        const wanted = new Set(stillMissing.map((g) => g.toLowerCase()));
+
         for (const o of objs) {
           const og = String(o?.guid || o?.globalId || o?.product?.guid || "").trim().toLowerCase();
-          if (og && guidSet.has(og)) {
-            const rid = normalizeTrimbleRuntimeId(trimbleObjectId(o));
-            if (rid !== null) {
-              trimbleGuidRuntimeCache.set(`${modelId}:${og}`, [rid]);
-              resolved.push(rid);
-            }
+          if (!og || !wanted.has(og)) continue;
+          const rid = normalizeTrimbleRuntimeId(trimbleObjectId(o));
+          if (rid !== null) {
+            trimbleGuidRuntimeCache.set(`${modelId}:${og}`, [rid]);
+            const origGuid = stillMissing.find((g) => g.toLowerCase() === og) || og;
+            guidToRuntimeId.set(origGuid, rid);
+            wanted.delete(og);
+            if (!wanted.size) break;
           }
         }
       } catch (_) {}
     }
   }
 
-  return [...new Set(resolved)];
+  return [...new Set([...guidToRuntimeId.values()])];
 }
 
 async function resolveTrimbleModelIdForNode(API, node) {
@@ -3897,7 +3943,6 @@ async function highlightNodeInTrimbleViewer(node) {
     } catch (_) {}
   }
 
-  // Fallback: if Workspace API accepts externalId / guid selection directly
   if (!highlighted && info.modelId && info.guids.length && typeof API.viewer.setSelection === "function") {
     try {
       await API.viewer.setSelection({
