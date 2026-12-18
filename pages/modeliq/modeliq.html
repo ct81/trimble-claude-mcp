@@ -2613,8 +2613,21 @@ async function clearSelection() {
 
   if (sel) {
 
+    const modelsToReset = new Set();
+
     for (const group of sel.groups) {
-      await group.model.resetColor(group.ids);
+      try {
+        if (group?.model && group?.ids?.length) {
+          await group.model.resetColor(group.ids);
+          modelsToReset.add(group.model);
+        }
+      } catch (err) {
+        console.warn("resetColor failed during clearSelection:", err);
+      }
+    }
+
+    if (opacity < 100 && modelsToReset.size) {
+      await queueOpacity([...modelsToReset], opacity).catch(() => {});
     }
 
     fragments.update(true);
@@ -4066,33 +4079,56 @@ async function applyTrimbleIsolation(modelId, ids) {
   const validIds = [...new Set(ids.map(normalizeTrimbleRuntimeId).filter((id) => id !== null))];
   if (!validIds.length) return false;
 
+  const targetModelId = modelId || (await resolveTrimbleModelIdForNode(API, trimbleTreeState.selectedObject));
+  const selector = targetModelId
+    ? { modelObjectIds: [{ modelId: targetModelId, objectRuntimeIds: validIds }] }
+    : undefined;
+
   let applied = false;
 
-  try {
-    if (typeof API.viewer.setObjectsState === "function") {
-      // Hide all objects in loaded models first, then show only isolated objects
-      await API.viewer.setObjectsState(undefined, { visible: false });
-      const selector = modelId
-        ? [{ modelId, objectRuntimeIds: validIds }]
-        : validIds.map((id) => ({ objectRuntimeIds: [id] }));
-      await API.viewer.setObjectsState(selector, { visible: true });
-      applied = true;
-    } else if (typeof API.viewer.toggleObjects === "function") {
-      await API.viewer.toggleObjects(
-        modelId ? [{ modelId, objectRuntimeIds: validIds }] : validIds,
-        true
-      );
-      applied = true;
+  if (typeof API.viewer.setObjectsState === "function") {
+    try {
+      const modelsRes = typeof API.viewer.getModels === "function"
+        ? await API.viewer.getModels("loaded").catch(() => null)
+        : null;
+      const loadedList = Array.isArray(modelsRes)
+        ? modelsRes
+        : (modelsRes?.models || modelsRes?.items || modelsRes?.data || []);
+
+      if (loadedList.length) {
+        for (const m of loadedList) {
+          const mId = m?.versionId || m?.modelId || m?.id;
+          if (!mId) continue;
+          await API.viewer.setObjectsState(
+            { modelObjectIds: [{ modelId: mId }] },
+            { visible: false }
+          ).catch(() => {});
+        }
+      }
+
+      if (selector) {
+        const res = await API.viewer.setObjectsState(selector, { visible: true });
+        applied = res !== false;
+      }
+    } catch (err) {
+      console.warn("setObjectsState isolation failed:", err);
     }
-  } catch (err) {
-    console.warn("setObjectsState/toggleObjects isolation failed:", err);
   }
 
-  if (typeof API.viewer.setSelection === "function") {
+  if (!applied && typeof API.viewer.toggleObjects === "function" && targetModelId) {
     try {
-      await applyTrimbleSelection(modelId, validIds, "set");
-      applied = true;
-    } catch (_) {}
+      const res = await API.viewer.toggleObjects(
+        [{ modelId: targetModelId, objectRuntimeIds: validIds }],
+        true
+      );
+      applied = res !== false;
+    } catch (err) {
+      console.warn("toggleObjects isolation failed:", err);
+    }
+  }
+
+  if (typeof API.viewer.setSelection === "function" && targetModelId) {
+    await applyTrimbleSelection(targetModelId, validIds, "set").catch(() => {});
   }
 
   if (applied && typeof API.viewer.setCamera === "function") {
@@ -4166,7 +4202,10 @@ async function resetTrimbleViewerAndModel() {
         const mId = m.modelId || m.id;
         const allIds = collectAllModelObjectIds(m);
         if (mId && allIds.length) {
-          await API.viewer.setObjectsState([{ modelId: mId, objectRuntimeIds: allIds }], { visible: true }).catch(() => {});
+          await API.viewer.setObjectsState(
+            { modelObjectIds: [{ modelId: mId, objectRuntimeIds: allIds }] },
+            { visible: true }
+          ).catch(() => {});
         }
       }
     });
