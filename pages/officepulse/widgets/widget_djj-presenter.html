@@ -2338,7 +2338,6 @@
     beardGrad.addColorStop(1, rgba(P.beardDark, 1.0));
 
     if (look.beard === "beard" || look.beard === "full") {
-      // Sideburn start at ear/temple level down along jawline to chin
       const sideburnTopY = isFull ? -hh * 0.16 : hh * 0.02;
       const cheekInX = isFull ? 0.72 : 0.94;
       const jawOutX = isFull ? 1.12 : 0.98;
@@ -2359,7 +2358,6 @@
       ctx.fillStyle = beardGrad;
       ctx.fill(beardPath);
 
-      // More hair texture & fuller strands on Full beard vs lighter trim on Beard
       ctx.strokeStyle = rgba(P.beardDark, isFull ? 0.48 : 0.28);
       ctx.lineWidth = Math.max(1, hh * (isFull ? 0.015 : 0.010));
       const strandCount = isFull ? 6 : 3;
@@ -3221,13 +3219,15 @@
     btnStopSpeak.addEventListener("click", () => { navToken++; presenting = false; stopSpeech(); setStatus("Stopped."); });
   }
 
-  function toMyMemoryLangTag(locale) {
+  function toMyMemoryLangTag(locale, { allowAuto = true } = {}) {
     const clean = String(locale || "").trim();
-    if (!clean || clean.toLowerCase() === "auto") return "autodetect";
-    const lower = clean.toLowerCase();
+    if (!clean || clean.toLowerCase() === "auto") {
+      return allowAuto ? "autodetect" : "en";
+    }
+    const lower = clean.toLowerCase().replace("_", "-");
     if (lower === "zh-tw" || lower === "zh-hk" || lower === "zh-mo") return "zh-TW";
-    if (lower === "zh-cn" || lower === "zh-sg") return "zh-CN";
-    return clean.split("-")[0].toLowerCase();
+    if (lower === "zh-cn" || lower === "zh-sg" || lower === "zh") return "zh-CN";
+    return lower.split("-")[0];
   }
 
   function splitTextIntoTranslationChunks(text, maxLen = 280) {
@@ -3256,16 +3256,20 @@
       const resp = await fetch(endpoint, controller ? { signal: controller.signal } : undefined);
       if (!resp.ok) throw new Error(`Translation service returned HTTP ${resp.status}.`);
       const payload = await resp.json();
-      const translated = payload && payload.responseData && typeof payload.responseData.translatedText === "string"
-        ? payload.responseData.translatedText.trim() : "";
-      const quotaExceeded = Boolean(
-        payload && typeof payload.responseDetails === "string" &&
-        /quota|limit|too many requests/i.test(payload.responseDetails)
-      );
+
+      const details = typeof payload?.responseDetails === "string" ? payload.responseDetails : "";
+      if (/select two distinct languages/i.test(details)) {
+        throw new Error(`PAIR_ERROR:${details}`);
+      }
+
+      const translated = payload?.responseData?.translatedText?.trim() || "";
+      const quotaExceeded = /quota|limit|too many requests/i.test(details);
       if (!translated || quotaExceeded) {
-        throw new Error(quotaExceeded
-          ? "Translation quota reached — try again shortly or edit text directly."
-          : "Empty translation response received.");
+        throw new Error(
+          quotaExceeded
+            ? "Translation quota reached — try again shortly or edit text directly."
+            : "Empty translation response received."
+        );
       }
       return translated;
     } catch (err) {
@@ -3280,27 +3284,53 @@
     const clean = String(text || "").trim();
     if (!clean) throw new Error("Nothing to translate.");
 
-    const srcTag = toMyMemoryLangTag(sourceLocale), tgtTag = toMyMemoryLangTag(targetLocale);
-    if (srcTag !== "autodetect" && srcTag.toLowerCase() === tgtTag.toLowerCase()) return clean;
+    const srcTag = toMyMemoryLangTag(sourceLocale, { allowAuto: true });
+    const tgtTag = toMyMemoryLangTag(targetLocale, { allowAuto: false });
+    if (srcTag !== "autodetect" && srcTag.toLowerCase() === tgtTag.toLowerCase()) {
+      return clean;
+    }
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       throw new Error("Offline — translation requires an internet connection.");
     }
 
-    const langPair = `${srcTag}|${tgtTag}`;
+    const candidatePairs = [`${srcTag}|${tgtTag}`];
+    const baseSrc = srcTag === "autodetect" ? "en" : srcTag.split("-")[0];
+    const baseTgt = tgtTag.split("-")[0];
+    if (baseSrc !== baseTgt) {
+      const fallbackPair = `${baseSrc}|${baseTgt}`;
+      if (!candidatePairs.includes(fallbackPair)) candidatePairs.push(fallbackPair);
+    }
+
     const chunks = splitTextIntoTranslationChunks(clean, 280);
     const outChunks = [];
 
     for (const chunk of chunks) {
-      try {
-        outChunks.push(await fetchSingleChunkTranslation(chunk, langPair, 12000));
-      } catch (firstErr) {
+      let translatedChunk = null;
+      let lastErr = null;
+
+      for (const pair of candidatePairs) {
         try {
-          outChunks.push(await fetchSingleChunkTranslation(chunk, langPair, 15000));
-        } catch (_secondErr) {
-          throw firstErr;
+          translatedChunk = await fetchSingleChunkTranslation(chunk, pair, 12000);
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (!String(err?.message || "").startsWith("PAIR_ERROR:")) {
+            try {
+              translatedChunk = await fetchSingleChunkTranslation(chunk, pair, 15000);
+              break;
+            } catch (err2) {
+              lastErr = err2;
+            }
+          }
         }
       }
+
+      if (translatedChunk == null) {
+        throw new Error(String(lastErr?.message || "").replace(/^PAIR_ERROR:\s*/, "") || "Translation failed.");
+      }
+      outChunks.push(translatedChunk);
     }
+
     return outChunks.join(" ").trim();
   }
 
@@ -3668,10 +3698,10 @@
     const targetOption = translateLangSel && translateLangSel.selectedOptions && translateLangSel.selectedOptions[0];
     const targetLabel = targetOption ? targetOption.textContent : targetLocale;
 
-    const srcTag = toMyMemoryLangTag(sourceLocale);
-    const tgtTag = toMyMemoryLangTag(targetLocale);
+    const srcTag = toMyMemoryLangTag(sourceLocale, { allowAuto: true });
+    const tgtTag = toMyMemoryLangTag(targetLocale, { allowAuto: false });
 
-    if (!tgtTag || tgtTag === "autodetect" || (srcTag !== "autodetect" && srcTag.toLowerCase() === tgtTag.toLowerCase())) {
+    if (!tgtTag || (srcTag !== "autodetect" && srcTag.toLowerCase() === tgtTag.toLowerCase())) {
       return { text: rawText, lang: (voiceLangSel && voiceLangSel.value) || "en-US" };
     }
 
