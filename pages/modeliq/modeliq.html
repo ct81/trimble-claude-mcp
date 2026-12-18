@@ -729,6 +729,59 @@ input::placeholder { color:#8b949b; }
   background:#252a2e;
 }
 
+#trimbleLoadingOverlay {
+  display:none;
+  position:absolute;
+  inset:0;
+  z-index:35;
+  background:rgba(37,42,46,.92);
+  backdrop-filter:blur(3px);
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:24px;
+  text-align:center;
+  color:#fff;
+}
+
+#trimbleLoadingOverlay.open {
+  display:flex;
+}
+
+.trimble-spinner {
+  width:44px;
+  height:44px;
+  border:4px solid rgba(255,255,255,.18);
+  border-top-color:var(--tb-yellow);
+  border-radius:50%;
+  animation:trimbleSpin .85s linear infinite;
+}
+
+@keyframes trimbleSpin {
+  to { transform:rotate(360deg); }
+}
+
+#trimbleLoadingTitle {
+  font-size:15px;
+  font-weight:bold;
+  color:var(--tb-yellow);
+}
+
+#trimbleLoadingDetail {
+  font-size:13px;
+  color:#e2e8f0;
+  max-width:360px;
+}
+
+#trimbleLoadingDismiss {
+  display:none;
+  width:auto;
+  margin-top:4px;
+  padding:8px 16px;
+  font-size:12px;
+}
+
 body.trimble-view-mode #container,
 body.trimble-view-mode #axisGizmo,
 body.trimble-view-mode #toolbar,
@@ -1101,6 +1154,12 @@ body.trimble-view-mode #trimbleHierarchyType {
 
 <!-- Embedded Trimble Connect Workspace API viewer -->
 <div id="trimbleViewerContainer">
+  <div id="trimbleLoadingOverlay" role="status" aria-live="polite">
+    <div class="trimble-spinner" id="trimbleLoadingSpinner"></div>
+    <div id="trimbleLoadingTitle">Loading Trimble Connect Viewer</div>
+    <div id="trimbleLoadingDetail">Preparing embedded workspace...</div>
+    <button id="trimbleLoadingDismiss" type="button" class="secondary">Hide Loading</button>
+  </div>
   <iframe
     id="trimbleViewerFrame"
     title="Trimble Connect 3D Viewer"
@@ -3713,8 +3772,8 @@ async function boxOfAll() {
 // FRAGMENT LOCALID -> IFC GUID -> TRIMBLE RUNTIME ID BRIDGE
 // ============================================================
 
-const fragGuidCache = new Map(); // modelKey -> Map<localIdStr, guid>
-const trimbleGuidRuntimeCache = new Map(); // `${modelId}:${guid.toLowerCase()}` -> number[]
+const fragGuidCache = new Map();
+const trimbleGuidRuntimeCache = new Map();
 
 function getFragModelKey(fragModel) {
   for (const [id, entry] of loadedFiles.entries()) {
@@ -3803,7 +3862,6 @@ async function resolveTrimbleRuntimeIdsFromGuids(API, modelId, guids) {
   }
 
   if (missingGuids.length) {
-    // 1) Workspace API convertToObjectRuntimeIds (strict 1-to-1 per-GUID pairing)
     if (typeof API.viewer.convertToObjectRuntimeIds === "function") {
       try {
         const res = await API.viewer.convertToObjectRuntimeIds(modelId, missingGuids);
@@ -3836,7 +3894,6 @@ async function resolveTrimbleRuntimeIdsFromGuids(API, modelId, guids) {
           });
         }
 
-        // Only trust a single unambiguous ID when 1 GUID was requested and no pairing existed
         if (!pairedByGuid.size && missingGuids.length === 1) {
           const flatIds = (Array.isArray(items) ? items : [items])
             .map(normalizeTrimbleRuntimeId)
@@ -3858,7 +3915,6 @@ async function resolveTrimbleRuntimeIdsFromGuids(API, modelId, guids) {
       }
     }
 
-    // 2) Fallback: exact GUID match against getObjects() (1st match per GUID)
     const stillMissing = missingGuids.filter((g) => !guidToRuntimeId.has(g));
     if (stillMissing.length && typeof API.viewer.getObjects === "function") {
       try {
@@ -4012,6 +4068,26 @@ async function applyTrimbleIsolation(modelId, ids) {
 
   let applied = false;
 
+  try {
+    if (typeof API.viewer.setObjectsState === "function") {
+      // Hide all objects in loaded models first, then show only isolated objects
+      await API.viewer.setObjectsState(undefined, { visible: false });
+      const selector = modelId
+        ? [{ modelId, objectRuntimeIds: validIds }]
+        : validIds.map((id) => ({ objectRuntimeIds: [id] }));
+      await API.viewer.setObjectsState(selector, { visible: true });
+      applied = true;
+    } else if (typeof API.viewer.toggleObjects === "function") {
+      await API.viewer.toggleObjects(
+        modelId ? [{ modelId, objectRuntimeIds: validIds }] : validIds,
+        true
+      );
+      applied = true;
+    }
+  } catch (err) {
+    console.warn("setObjectsState/toggleObjects isolation failed:", err);
+  }
+
   if (typeof API.viewer.setSelection === "function") {
     try {
       await applyTrimbleSelection(modelId, validIds, "set");
@@ -4019,28 +4095,9 @@ async function applyTrimbleIsolation(modelId, ids) {
     } catch (_) {}
   }
 
-  try {
-    if (typeof API.viewer.setObjectsState === "function") {
-      const targetModel = trimbleTreeState.models.find((m) => String(m.modelId || m.id) === String(modelId));
-      const allIds = targetModel ? collectAllModelObjectIds(targetModel) : [];
-      const keepSet = new Set(validIds.map(String));
-      const hideIds = allIds.filter((id) => !keepSet.has(String(id)));
-
-      if (hideIds.length && modelId) {
-        await API.viewer.setObjectsState([{ modelId, objectRuntimeIds: hideIds }], { visible: false }).catch(() => {});
-      }
-      if (modelId) {
-        await API.viewer.setObjectsState([{ modelId, objectRuntimeIds: validIds }], { visible: true }).catch(() => {});
-      }
-      applied = true;
-    } else if (typeof API.viewer.toggleObjects === "function") {
-      await API.viewer.toggleObjects(
-        modelId ? [{ modelId, objectRuntimeIds: validIds }] : validIds,
-        true
-      ).catch(() => {});
-      applied = true;
-    }
-  } catch (_) {}
+  if (applied && typeof API.viewer.setCamera === "function") {
+    await API.viewer.setCamera({ selected: true }).catch(() => {});
+  }
 
   return applied;
 }
@@ -4104,13 +4161,15 @@ async function resetTrimbleViewerAndModel() {
   }
 
   if (typeof API?.viewer?.setObjectsState === "function") {
-    for (const m of trimbleTreeState.models) {
-      const mId = m.modelId || m.id;
-      const allIds = collectAllModelObjectIds(m);
-      if (mId && allIds.length) {
-        await API.viewer.setObjectsState([{ modelId: mId, objectRuntimeIds: allIds }], { visible: true }).catch(() => {});
+    await API.viewer.setObjectsState(undefined, { visible: "reset" }).catch(async () => {
+      for (const m of trimbleTreeState.models) {
+        const mId = m.modelId || m.id;
+        const allIds = collectAllModelObjectIds(m);
+        if (mId && allIds.length) {
+          await API.viewer.setObjectsState([{ modelId: mId, objectRuntimeIds: allIds }], { visible: true }).catch(() => {});
+        }
       }
-    }
+    });
   }
 
   if (typeof API?.embed?.init3DViewer === "function" && (projectId || modelId)) {
@@ -4386,6 +4445,21 @@ const viewerModeSelect =
 const trimbleViewerFrame =
   document.getElementById("trimbleViewerFrame");
 
+const trimbleLoadingOverlay =
+  document.getElementById("trimbleLoadingOverlay");
+
+const trimbleLoadingSpinner =
+  document.getElementById("trimbleLoadingSpinner");
+
+const trimbleLoadingTitle =
+  document.getElementById("trimbleLoadingTitle");
+
+const trimbleLoadingDetail =
+  document.getElementById("trimbleLoadingDetail");
+
+const trimbleLoadingDismiss =
+  document.getElementById("trimbleLoadingDismiss");
+
 const connectTrimbleButton =
   document.getElementById("connectTrimbleViewer");
 
@@ -4404,6 +4478,23 @@ let trimbleFrameLoadPromise = null;
 let trimbleConnectionPromise = null;
 let trimbleEventsSubscribed = false;
 
+function setTrimbleLoading(visible, detail = "", isError = false) {
+  trimbleLoadingOverlay.classList.toggle("open", !!visible);
+  trimbleLoadingSpinner.style.display = isError ? "none" : "block";
+  trimbleLoadingTitle.textContent = isError
+    ? "Trimble Connect Viewer Error"
+    : "Loading Trimble Connect Viewer";
+  trimbleLoadingTitle.style.color = isError ? "#fca5a5" : "var(--tb-yellow)";
+  if (detail) {
+    trimbleLoadingDetail.textContent = detail;
+  }
+  trimbleLoadingDismiss.style.display = isError ? "inline-block" : "none";
+}
+
+trimbleLoadingDismiss.addEventListener("click", () => {
+  setTrimbleLoading(false);
+});
+
 function setTrimbleStatus(message, isError = false) {
 
   trimbleEmbedStatus.textContent = message;
@@ -4421,10 +4512,13 @@ viewerModeSelect.addEventListener("change", () => {
 
     document.body.classList.add("trimble-view-mode");
     setBottomMenuOpen(true);
-    refreshTrimbleExplorer();
+    if (trimbleWorkspaceAPI) {
+      refreshTrimbleExplorer();
+    }
 
   } else {
 
+    setTrimbleLoading(false);
     document.body.classList.remove("trimble-view-mode", "trimble-menu-open");
     setBottomMenuOpen(false);
     renderTree();
@@ -4468,6 +4562,8 @@ function loadTrimbleFrame() {
   if (trimbleFrameLoadPromise) {
     return trimbleFrameLoadPromise;
   }
+
+  setTrimbleLoading(true, "Loading Trimble Connect web viewer...");
 
   trimbleFrameLoadPromise = new Promise((resolve, reject) => {
 
@@ -4534,9 +4630,8 @@ async function connectToTrimbleWorkspace() {
 
     await loadTrimbleFrame();
 
-    setTrimbleStatus(
-      "Connecting to Trimble Connect Workspace API..."
-    );
+    setTrimbleStatus("Connecting to Trimble Connect Workspace API...");
+    setTrimbleLoading(true, "Connecting to Trimble Connect Workspace API...");
 
     const api = await window.TrimbleConnectWorkspace.connect(
 
@@ -4631,12 +4726,12 @@ async function initializeTrimbleViewer() {
   }
 
   setTrimbleStatus("Loading Trimble Connect Workspace...");
+  setTrimbleLoading(true, "Loading Trimble Connect Workspace...");
 
   const API = await connectToTrimbleWorkspace();
 
-  setTrimbleStatus(
-    "Authenticating Workspace API session..."
-  );
+  setTrimbleStatus("Authenticating Workspace API session...");
+  setTrimbleLoading(true, "Authenticating Workspace API session...");
 
   const authenticated = await API.embed.setTokens({
     accessToken:token
@@ -4660,9 +4755,8 @@ async function initializeTrimbleViewer() {
     config.modelId = modelId;
   }
 
-  setTrimbleStatus(
-    "Initializing Trimble Connect 3D Viewer..."
-  );
+  setTrimbleStatus("Initializing Trimble Connect 3D Viewer...");
+  setTrimbleLoading(true, "Initializing Trimble Connect 3D Viewer...");
 
   const initialized =
     await API.embed.init3DViewer(config);
@@ -4676,6 +4770,7 @@ async function initializeTrimbleViewer() {
   }
 
   subscribeTrimbleViewerEvents(API);
+  setTrimbleLoading(true, "Building Model Explorer tree...");
   await refreshTrimbleExplorer();
   try { await syncTrimbleSelection(await API.viewer.getSelection()); } catch (error) {
     console.warn("Initial Trimble selection sync skipped", error);
@@ -4684,6 +4779,7 @@ async function initializeTrimbleViewer() {
   toggleExplorer(true);
   explorerBtn?.classList.add("active");
 
+  setTrimbleLoading(false);
   setTrimbleStatus(
     projectId
       ? "Trimble Connect 3D Viewer initialized. Explorer ready."
@@ -6183,6 +6279,7 @@ connectTrimbleButton.addEventListener("click", async () => {
     connectTrimbleButton.disabled = true;
 
     connectTrimbleButton.textContent = "Connecting...";
+    setTrimbleLoading(true, "Loading Trimble Connect viewer...");
 
     await initializeTrimbleViewer();
 
@@ -6195,10 +6292,9 @@ connectTrimbleButton.addEventListener("click", async () => {
       error
     );
 
-    setTrimbleStatus(
-      error.message || String(error),
-      true
-    );
+    const errMsg = error.message || String(error);
+    setTrimbleStatus(errMsg, true);
+    setTrimbleLoading(true, errMsg, true);
 
     connectTrimbleButton.textContent =
       "Retry Connection";
