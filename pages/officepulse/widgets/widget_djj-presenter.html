@@ -3219,7 +3219,7 @@
     btnStopSpeak.addEventListener("click", () => { navToken++; presenting = false; stopSpeech(); setStatus("Stopped."); });
   }
 
-  function toMyMemoryLangTag(locale, { allowAuto = true } = {}) {
+  function toMyMemoryLangTag(locale, { allowAuto = false } = {}) {
     const clean = String(locale || "").trim();
     if (!clean || clean.toLowerCase() === "auto") {
       return allowAuto ? "autodetect" : "en";
@@ -3258,8 +3258,8 @@
       const payload = await resp.json();
 
       const details = typeof payload?.responseDetails === "string" ? payload.responseDetails : "";
-      if (/select two distinct languages/i.test(details)) {
-        throw new Error(`PAIR_ERROR:${details}`);
+      if (/select two distinct languages|invalid language pair/i.test(details)) {
+        throw new Error(`PAIR_ERROR:${langPair}:${details}`);
       }
 
       const translated = payload?.responseData?.translatedText?.trim() || "";
@@ -3284,21 +3284,29 @@
     const clean = String(text || "").trim();
     if (!clean) throw new Error("Nothing to translate.");
 
-    const srcTag = toMyMemoryLangTag(sourceLocale, { allowAuto: true });
+    const rawSrc = String(sourceLocale || "").trim().toLowerCase();
     const tgtTag = toMyMemoryLangTag(targetLocale, { allowAuto: false });
-    if (srcTag !== "autodetect" && srcTag.toLowerCase() === tgtTag.toLowerCase()) {
-      return clean;
-    }
+
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       throw new Error("Offline — translation requires an internet connection.");
     }
 
-    const candidatePairs = [`${srcTag}|${tgtTag}`];
-    const baseSrc = srcTag === "autodetect" ? "en" : srcTag.split("-")[0];
-    const baseTgt = tgtTag.split("-")[0];
-    if (baseSrc !== baseTgt) {
-      const fallbackPair = `${baseSrc}|${baseTgt}`;
-      if (!candidatePairs.includes(fallbackPair)) candidatePairs.push(fallbackPair);
+    const candidatePairs = [];
+    if (!rawSrc || rawSrc === "auto") {
+      if (tgtTag !== "en") candidatePairs.push(`en|${tgtTag}`);
+      candidatePairs.push(`autodetect|${tgtTag}`);
+    } else {
+      const srcTag = toMyMemoryLangTag(sourceLocale, { allowAuto: false });
+      if (srcTag.toLowerCase() === tgtTag.toLowerCase()) {
+        return clean;
+      }
+      candidatePairs.push(`${srcTag}|${tgtTag}`);
+      const baseSrc = srcTag.split("-")[0];
+      const baseTgt = tgtTag.split("-")[0];
+      if (baseSrc !== baseTgt) {
+        const basePair = `${baseSrc}|${baseTgt}`;
+        if (!candidatePairs.includes(basePair)) candidatePairs.push(basePair);
+      }
     }
 
     const chunks = splitTextIntoTranslationChunks(clean, 280);
@@ -3326,7 +3334,12 @@
       }
 
       if (translatedChunk == null) {
-        throw new Error(String(lastErr?.message || "").replace(/^PAIR_ERROR:\s*/, "") || "Translation failed.");
+        const rawMsg = String(lastErr?.message || "");
+        if (rawMsg.startsWith("PAIR_ERROR:")) {
+          const [, failedPair] = rawMsg.split(":");
+          throw new Error(`Translation rejected pair "${failedPair}". Try picking an explicit "Translate from" language.`);
+        }
+        throw new Error(rawMsg || "Translation failed.");
       }
       outChunks.push(translatedChunk);
     }
@@ -3376,6 +3389,9 @@
         voiceLangSel.value = targetLocale;
         populateVoices();
         effectiveLang = targetLocale;
+        if (translateFromLangSel && translateFromLangSel.value === "voice") {
+          translateFromLangSel.value = "auto";
+        }
       }
 
       if (shouldSpeakAfter) speak(translated, { voice: currentVoice(), lang: effectiveLang });
@@ -3716,6 +3732,9 @@
         voiceLangSel.value = targetLocale;
         populateVoices();
         effectiveLang = targetLocale;
+        if (translateFromLangSel && translateFromLangSel.value === "voice") {
+          translateFromLangSel.value = "auto";
+        }
       }
       return { text: translated, lang: effectiveLang };
     } catch (err) {
