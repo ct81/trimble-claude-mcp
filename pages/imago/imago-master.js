@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', async (event) => {
         });
 
         API_Ext.ui.setMenu({
-            title: "Imago"
+            title: "ImagoFly"
             , icon: "https://api.iconify.design/twemoji/fly.svg?color=%23FFFFFF"
             , command: "main_nav_menu_clicked"
             , subMenus: [
