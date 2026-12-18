@@ -12,6 +12,12 @@
     "page_url": "widgets/widget_chatroom.html"
   }
   ,{
+    "tag_name": "Calma",
+    "widget_code": "calma",
+    "img_url": "widgets/unknown.svg",
+    "page_url": "https://ct81.github.io/trimble-claude-mcp/pages/own/calma.html"
+  }
+  ,{
     "tag_name": "DJJ Painter",
     "widget_code": "djj_presenter",
     "img_url": "widgets/djj-presenter.svg",
