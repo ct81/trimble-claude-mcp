@@ -28,8 +28,8 @@ document.addEventListener('DOMContentLoaded', async (event) => {
         });
 
         API_Ext.ui.setMenu({
-            title: "ModelIQ"
-            , icon: "https://api.iconify.design/tabler/brain.svg?color=%23FFFFFF"
+            title: "LadyQ"
+            , icon: "https://api.iconify.design/mdi/ladybug.svg?color=%23FFFFFF"
             , command: "main_nav_menu_clicked"
             , subMenus: [
                 // , {
