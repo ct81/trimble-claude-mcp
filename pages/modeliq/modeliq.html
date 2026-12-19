@@ -10,7 +10,11 @@
 <script src="https://components.connect.trimble.com/trimble-connect-workspace-api/index.js"></script>
 <script src="modeliq-master.js" type="module" defer></script>
 
-<title>ModelIQ — Explore. Inspect. Validate.</title>
+<title>LADYQ | 3D Model Intelligence</title>
+
+<!-- SVG favicon -->
+<link rel="icon" type="image/svg+xml"
+href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 12C22 12 9 34 9 59s17 34 41 34 41-9 41-34S78 12 50 12' fill='%23E63946' stroke='%23101827' stroke-width='4'/%3E%3Cpath d='M50 32V88' stroke='%23101827' stroke-width='3'/%3E%3Ccircle cx='30' cy='49' r='7' fill='%23101827'/%3E%3Ccircle cx='70' cy='49' r='7' fill='%23101827'/%3E%3Ccircle cx='29' cy='72' r='7' fill='%23101827'/%3E%3Ccircle cx='71' cy='72' r='7' fill='%23101827'/%3E%3C/svg%3E">
 
 <style>
 :root {
@@ -20,6 +24,7 @@
   --tb-gray:#252a2e;
   --tb-gray-2:#33393e;
   --tb-gray-3:#464d53;
+  --ladyq-red:#E63946;
 }
 
 *, *::before, *::after { scrollbar-color:var(--tb-blue) var(--tb-gray); box-sizing:border-box; }
@@ -57,10 +62,63 @@ html, body {
   border-bottom:2px solid var(--tb-yellow);
 }
 
-#topMenu strong {
+.top-brand {
   flex:1;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:10px;
   color:#fff;
-  font-size:14px;
+  overflow:hidden;
+}
+
+.ladyq-icon {
+  width:38px;
+  height:38px;
+  flex-shrink:0;
+}
+
+.brand-text {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  line-height:1.1;
+}
+
+.brand-title-row {
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  min-width:0;
+}
+
+.brand-name {
+  font-size:16px;
+  font-weight:800;
+  letter-spacing:2px;
+  color:#fff;
+  white-space:nowrap;
+}
+
+.brand-subtitle {
+  color:var(--ladyq-red);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:1.4px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.brand-description {
+  color:#B8C3D3;
+  font-size:9.5px;
+  letter-spacing:0.8px;
+  margin-top:2px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
 
 #topMenu button {
@@ -70,6 +128,7 @@ html, body {
   padding:8px;
   border-radius:8px;
   background:var(--tb-dark);
+  flex-shrink:0;
 }
 
 #topMenu button:hover { background:var(--tb-blue); }
@@ -89,6 +148,10 @@ html, body {
   fill:none;
 }
 
+#topMenu .ladyq-icon {
+  stroke:none;
+}
+
 #topMenu svg[hidden] { display:none; }
 
 #viewerMode {
@@ -98,6 +161,7 @@ html, body {
   margin:0;
   padding:9px 10px;
   font-size:12px;
+  flex-shrink:0;
 }
 
 #toolbar {
@@ -867,20 +931,48 @@ body.trimble-view-mode #trimbleHierarchyType {
   display:block;
 }
 
+@media(max-width:760px) {
+  .brand-description {
+    display:none;
+  }
+}
+
 @media(max-width:600px) {
   #topMenu {
     padding:6px 8px;
     gap:5px;
   }
 
+  .top-brand {
+    gap:7px;
+  }
+
+  .ladyq-icon {
+    width:32px;
+    height:32px;
+  }
+
+  .brand-title-row {
+    flex-direction:column;
+    gap:1px;
+  }
+
+  .brand-name {
+    font-size:13px;
+    letter-spacing:1.4px;
+  }
+
+  .brand-subtitle {
+    font-size:8.5px;
+    letter-spacing:0.8px;
+  }
+
   #viewerMode {
-    min-width:135px;
-    max-width:170px;
+    min-width:120px;
+    max-width:148px;
     font-size:11px;
     padding:8px 5px;
   }
-
-  #topMenu strong { font-size:13px; }
 }
 </style>
 
@@ -909,10 +1001,71 @@ body.trimble-view-mode #trimbleHierarchyType {
 
 <nav id="topMenu" aria-label="Viewer toolbar">
 
-  <strong>ModelIQ</strong>
+  <div class="top-brand">
+    <!-- LADYBUG INSECT SVG -->
+    <svg class="ladyq-icon"
+         viewBox="0 0 120 120"
+         xmlns="http://www.w3.org/2000/svg"
+         aria-hidden="true">
+
+      <!-- Antennae -->
+      <path d="M39 29 L27 12
+               M81 29 L93 12"
+            fill="none"
+            stroke="#FFFFFF"
+            stroke-width="3.5"
+            stroke-linecap="round"/>
+
+      <circle cx="26" cy="10" r="5"
+              fill="#E63946"/>
+      <circle cx="94" cy="10" r="5"
+              fill="#E63946"/>
+
+      <!-- Ladybug body -->
+      <path d="
+        M60 20
+        C34 20 16 41 16 69
+        C16 94 34 108 60 108
+        C86 108 104 94 104 69
+        C104 41 86 20 60 20Z"
+        fill="#E63946"
+        stroke="#FFFFFF"
+        stroke-width="2.5"/>
+
+      <!-- Wing separation -->
+      <path d="M60 45 V102"
+            stroke="#171D2A"
+            stroke-width="3"/>
+
+      <!-- Head -->
+      <path d="
+        M60 20
+        C47 20 43 29 43 40
+        C43 48 50 53 60 53
+        C70 53 77 48 77 40
+        C77 29 73 20 60 20Z"
+        fill="#171D2A"/>
+
+      <!-- Spots -->
+      <g fill="#171D2A">
+        <circle cx="35" cy="61" r="7"/>
+        <circle cx="85" cy="61" r="7"/>
+        <circle cx="34" cy="84" r="7"/>
+        <circle cx="86" cy="84" r="7"/>
+      </g>
+    </svg>
+
+    <div class="brand-text">
+      <div class="brand-title-row">
+        <span class="brand-name">LADYQ</span>
+        <span class="brand-subtitle">3D MODEL INTELLIGENCE</span>
+      </div>
+      <div class="brand-description">MODEL EXPLORER &amp; DATA CHECKER</div>
+    </div>
+  </div>
 
   <select id="viewerMode" aria-label="Viewer mode">
-    <option value="modeliq" selected>ModelIQ Viewer</option>
+    <option value="modeliq" selected>LADYQ Viewer</option>
     <option value="trimble">Trimble Connect Workspace Viewer</option>
   </select>
 
@@ -933,7 +1086,7 @@ body.trimble-view-mode #trimbleHierarchyType {
   </button>
 </nav>
 
-<!-- ModelIQ toolbar -->
+<!-- LADYQ toolbar -->
 <div id="toolbar" class="fpanel">
 
   <div id="panelHeader" class="fheader">
@@ -1174,12 +1327,12 @@ body.trimble-view-mode #trimbleHierarchyType {
   <div class="fhandle" title="Drag to resize"></div>
 </div>
 
-<!-- ModelIQ Three.js viewer -->
+<!-- LADYQ Three.js viewer -->
 <div id="container"></div>
 
 <div id="modeliqLoadingOverlay" role="status" aria-live="polite">
   <div class="trimble-spinner" id="modeliqLoadingSpinner"></div>
-  <div id="modeliqLoadingTitle">Loading ModelIQ Viewer</div>
+  <div id="modeliqLoadingTitle">Loading LADYQ Viewer</div>
   <div id="modeliqLoadingDetail">Restoring 3D scene and explorer...</div>
   <button id="modeliqLoadingDismiss" type="button" class="secondary">Hide Loading</button>
 </div>
@@ -1900,7 +2053,7 @@ const propsPanel = document.getElementById("propsPanel");
 const propsWin = makeWindow(propsPanel, () => clearSelection());
 
 // ============================================================
-// OBJECT SELECTION AND HIGHLIGHT (MODELIQ VIEWER)
+// OBJECT SELECTION AND HIGHLIGHT (LADYQ VIEWER)
 // ============================================================
 
 const HIGHLIGHT_COLOR = new THREE.Color(0xfbad26);
@@ -2176,7 +2329,7 @@ renderer.domElement.addEventListener("pointerup", async (e) => {
 }, { capture:true });
 
 // ============================================================
-// PROPERTIES PANEL (MODELIQ)
+// PROPERTIES PANEL (LADYQ)
 // ============================================================
 
 const propTabs = document.getElementById("propTabs");
@@ -2264,7 +2417,7 @@ async function showProperties(model, localId) {
 }
 
 // ============================================================
-// MODEL EXPLORER (MODELIQ + CACHED HIERARCHY)
+// MODEL EXPLORER (LADYQ + CACHED HIERARCHY)
 // ============================================================
 
 const explorerPanel = document.getElementById("explorerPanel");
@@ -2867,7 +3020,7 @@ function setTrimbleLoading(visible, detail = "", isError = false) {
 function setModelIQLoading(visible, detail = "", isError = false) {
   modeliqLoadingOverlay.classList.toggle("open", !!visible);
   modeliqLoadingSpinner.style.display = isError ? "none" : "block";
-  modeliqLoadingTitle.textContent = isError ? "ModelIQ Viewer Error" : "Loading ModelIQ Viewer";
+  modeliqLoadingTitle.textContent = isError ? "LADYQ Viewer Error" : "Loading LADYQ Viewer";
   modeliqLoadingTitle.style.color = isError ? "#fca5a5" : "var(--tb-yellow)";
   if (detail) modeliqLoadingDetail.textContent = detail;
   modeliqLoadingDismiss.style.display = isError ? "inline-block" : "none";
@@ -3590,7 +3743,7 @@ function renderTrimbleTree() {
     if (!cleanLabel(model.label) || !nodeMatchesQuery(model, q)) continue;
     const modelBlock = document.createElement("div"), modelChildren = document.createElement("div");
     const { row: modelRow, isExpanded } = makeRow({
-      label: model.label, level: 0, key: model.key, count: model.count, badge: model.source === "modeliq-fallback" ? "MODELIQ" : "MODEL", hasChildren: Boolean(model.children?.length), isLoading: false,
+      label: model.label, level: 0, key: model.key, count: model.count, badge: model.source === "modeliq-fallback" ? "LADYQ" : "MODEL", hasChildren: Boolean(model.children?.length), isLoading: false,
       onCaretClick: () => ensureTrimbleNodeExpanded(model, new Set()),
       onRowClick: () => { trimbleTreeState.selectedKey = model.key; trimbleTreeState.selectedObject = model; ensureTrimbleNodeExpanded(model, new Set()); }
     });
