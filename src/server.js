@@ -2,7 +2,7 @@
 
 // git add . 
 // git commit -m "Start MCP, LINE, Whatsapp & Telegram ChatBots, Leaflet Map, Workflow Builder, Firebase Realtime Database, Swagger, HTML & Javascript, PDF/JSON Extractor, Python, Custom LLM-powered template generation, Trimble Agent Studio, Tekla Open APIs, TSD APIs, SketchUp Ruby APIs, TC Status Sharing, Workspace, Core, Model, ModelFeature, Organizer, Property Set, Regions & Topics APIs 
-// #52"
+// #53"
 // git push origin main
 
 // git add .
@@ -34,6 +34,8 @@
 //include all topic APIs to topics.js and use for mcp, swagger and server.js. and also tags: ['Core'],  summary:
 
 //🤖,&#9749;,📊,🇸🇬,📂,⚓
+//https://api.iconify.design/twemoji/fly.svg
+//https://api.iconify.design/twemoji/lizard.svg
 
 //preferred combination:
 //Export: ⤓
