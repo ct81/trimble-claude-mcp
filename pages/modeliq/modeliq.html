@@ -606,16 +606,26 @@ async function convertIfc(bytes) {
   const importer = new FRAGS.IfcImporter(); importer.wasm = { path:WASM_PATH, absolute:true };
   return await importer.process({ bytes, progressCallback:(p) => setStatus(`2/3 - Converting IFC: ${Math.round(p * 100)}%`) });
 }
+
+let activeModelLoadPromise = null;
+
 async function showModel(bytes, type, name = "Model", options = {}) {
   const { skipTree = false } = options; if (!bytes.byteLength) throw new Error("Empty file received");
-  let fragBytes = bytes;
-  if (type === "ifc") { setStatus("2/3 - Converting IFC to Fragments..."); fragBytes = await convertIfc(bytes); }
-  setStatus("3/3 - Loading model..."); const modelId = `model_${++modelCount}`; await fragments.load(fragBytes, { modelId });
-  const model = fragments.models.list.get(modelId), safeName = cleanLabel(name) || `Model ${modelCount}`;
-  loadedFiles.set(modelId, { name: safeName, model, visible:true }); await queueOpacity([model], opacity); renderFileList();
-  if (!document.body.classList.contains("trimble-view-mode")) setTimeout(fitGrid, 1500);
-  if (!skipTree) { try { setStatus("Building model tree..."); await addToTree(model, safeName); setStatus("Model loaded successfully!"); } catch (e) { setStatus("Model loaded (explorer tree unavailable: " + (e.message || e) + ")"); } }
-  return { modelId, model, name: safeName };
+  const run = async () => {
+    let fragBytes = bytes;
+    if (type === "ifc") { setStatus("2/3 - Converting IFC to Fragments..."); fragBytes = await convertIfc(bytes); }
+    setStatus("3/3 - Loading model..."); const modelId = `model_${++modelCount}`; await fragments.load(fragBytes, { modelId });
+    const model = fragments.models.list.get(modelId), safeName = cleanLabel(name) || `Model ${modelCount}`;
+    loadedFiles.set(modelId, { name: safeName, model, visible:true }); await queueOpacity([model], opacity); renderFileList();
+    if (!document.body.classList.contains("trimble-view-mode")) setTimeout(fitGrid, 1500);
+    if (!skipTree) { try { setStatus("Building model tree..."); await addToTree(model, safeName); setStatus("Model loaded successfully!"); } catch (e) { setStatus("Model loaded (explorer tree unavailable: " + (e.message || e) + ")"); } }
+    return { modelId, model, name: safeName };
+  };
+  const promise = run();
+  activeModelLoadPromise = promise.finally(() => {
+    if (activeModelLoadPromise === promise) activeModelLoadPromise = null;
+  });
+  return promise;
 }
 
 const loadedFiles = new Map(), fileListEl = document.getElementById("fileList");
@@ -1215,15 +1225,81 @@ trimbleLoadingDismiss.addEventListener("click", () => setTrimbleLoading(false));
 const setTrimbleStatus = (message, isError = false) => { trimbleEmbedStatus.textContent = message; trimbleEmbedStatus.style.color = isError ? "#fca5a5" : "#fbad26"; };
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
+function waitForLoadedFileBelowViewSelect(timeoutMs = 15000) {
+  const hasLoadedFile = () =>
+    loadedFiles.size > 0 &&
+    fileListEl.children.length > 0 &&
+    getComputedStyle(fileListEl).display !== "none";
+
+  if (hasLoadedFile()) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      observer.disconnect();
+      resolve();
+    };
+
+    const observer = new MutationObserver(() => {
+      if (hasLoadedFile()) finish();
+    });
+
+    observer.observe(fileListEl, { childList: true, subtree: true, attributes: true });
+
+    const timer = setTimeout(finish, timeoutMs);
+
+    if (activeModelLoadPromise) {
+      activeModelLoadPromise.then(() => {
+        requestAnimationFrame(() => requestAnimationFrame(finish));
+      }).catch(finish);
+    }
+  });
+}
+
 async function switchToModelIQViewer() {
-  setModelIQLoading(true, "Switching from Trimble Connect Viewer..."); setTrimbleLoading(false); document.body.classList.remove("trimble-view-mode", "trimble-menu-open"); setBottomMenuOpen(false);
+  setModelIQLoading(true, "Switching to LADYQ Viewer...");
+  setTrimbleLoading(false);
+  document.body.classList.remove("trimble-view-mode", "trimble-menu-open");
+  setBottomMenuOpen(false);
+
   try {
-    setModelIQLoading(true, "Updating 3D viewport and camera..."); await nextFrame();
-    const width = container.clientWidth, height = container.clientHeight;
-    if (width > 0 && height > 0) { camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setSize(width, height); axisRenderer.setSize(axisGizmoEl.clientWidth, axisGizmoEl.clientHeight); controls.update(); }
-    if (opacity < 100 && fragments.models.list.size) { setModelIQLoading(true, "Applying model opacity..."); await queueOpacity([...fragments.models.list.values()], opacity); } else if (fragments.models.list.size) fragments.update(true);
-    setModelIQLoading(true, "Rebuilding Model Explorer tree..."); updateNav(); renderTree(); await nextFrame(); renderer.render(scene, camera); updateAxisGizmo();
-  } catch (err) { setModelIQLoading(true, err?.message || String(err), true); return; }
+    await nextFrame();
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    if (width > 0 && height > 0) {
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+      axisRenderer.setSize(axisGizmoEl.clientWidth, axisGizmoEl.clientHeight);
+      controls.update();
+    }
+
+    if (activeModelLoadPromise || !loadedFiles.size) {
+      setModelIQLoading(true, "Waiting for model to load into file list...");
+      await waitForLoadedFileBelowViewSelect();
+    }
+
+    if (opacity < 100 && fragments.models.list.size) {
+      setModelIQLoading(true, "Applying model opacity...");
+      await queueOpacity([...fragments.models.list.values()], opacity);
+    } else if (fragments.models.list.size) {
+      fragments.update(true);
+    }
+
+    setModelIQLoading(true, "Rebuilding Model Explorer tree...");
+    updateNav();
+    renderTree();
+    await nextFrame();
+    renderer.render(scene, camera);
+    updateAxisGizmo();
+  } catch (err) {
+    setModelIQLoading(true, err?.message || String(err), true);
+    return;
+  }
+
   setModelIQLoading(false);
 }
 
