@@ -1000,53 +1000,14 @@ body.trimble-view-mode #trimbleHierarchyType {
 <asp:HiddenField ID="hdnLicenseJson" runat="server" />
 
 <nav id="topMenu" aria-label="Viewer toolbar">
-
   <div class="top-brand">
-    <!-- LADYBUG INSECT SVG -->
-    <svg class="ladyq-icon"
-         viewBox="0 0 120 120"
-         xmlns="http://www.w3.org/2000/svg"
-         aria-hidden="true">
-
-      <!-- Antennae -->
-      <path d="M39 29 L27 12
-               M81 29 L93 12"
-            fill="none"
-            stroke="#FFFFFF"
-            stroke-width="3.5"
-            stroke-linecap="round"/>
-
-      <circle cx="26" cy="10" r="5"
-              fill="#E63946"/>
-      <circle cx="94" cy="10" r="5"
-              fill="#E63946"/>
-
-      <!-- Ladybug body -->
-      <path d="
-        M60 20
-        C34 20 16 41 16 69
-        C16 94 34 108 60 108
-        C86 108 104 94 104 69
-        C104 41 86 20 60 20Z"
-        fill="#E63946"
-        stroke="#FFFFFF"
-        stroke-width="2.5"/>
-
-      <!-- Wing separation -->
-      <path d="M60 45 V102"
-            stroke="#171D2A"
-            stroke-width="3"/>
-
-      <!-- Head -->
-      <path d="
-        M60 20
-        C47 20 43 29 43 40
-        C43 48 50 53 60 53
-        C70 53 77 48 77 40
-        C77 29 73 20 60 20Z"
-        fill="#171D2A"/>
-
-      <!-- Spots -->
+    <svg class="ladyq-icon" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M39 29 L27 12 M81 29 L93 12" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="26" cy="10" r="5" fill="#E63946"/>
+      <circle cx="94" cy="10" r="5" fill="#E63946"/>
+      <path d="M60 20 C34 20 16 41 16 69 C16 94 34 108 60 108 C86 108 104 94 104 69 C104 41 86 20 60 20Z" fill="#E63946" stroke="#FFFFFF" stroke-width="2.5"/>
+      <path d="M60 45 V102" stroke="#171D2A" stroke-width="3"/>
+      <path d="M60 20 C47 20 43 29 43 40 C43 48 50 53 60 53 C70 53 77 48 77 40 C77 29 73 20 60 20Z" fill="#171D2A"/>
       <g fill="#171D2A">
         <circle cx="35" cy="61" r="7"/>
         <circle cx="85" cy="61" r="7"/>
@@ -1069,61 +1030,42 @@ body.trimble-view-mode #trimbleHierarchyType {
     <option value="trimble">Trimble Connect Workspace Viewer</option>
   </select>
 
-  <button id="backgroundToggle"
-    type="button"
-    title="Switch to bright background"
-    aria-label="Switch to bright background">
-
+  <button id="backgroundToggle" type="button" title="Switch to bright background" aria-label="Switch to bright background">
     <svg id="darkBackgroundIcon" viewBox="0 0 24 24" aria-hidden="true" hidden>
       <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/>
     </svg>
-
     <svg id="brightBackgroundIcon" viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="4"/>
       <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/>
     </svg>
-
   </button>
 </nav>
 
 <!-- LADYQ toolbar -->
 <div id="toolbar" class="fpanel">
-
   <div id="panelHeader" class="fheader">
     <strong>Model controller</strong>
-
     <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize">
       <svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg>
     </button>
-
     <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize">
       <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
     </button>
-
     <button type="button" class="win-btn close win-close" title="Close" aria-label="Close">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
 
   <div id="panelBody" class="fbody">
-
     <input id="token" type="password" placeholder="Trimble access token">
 
     <div class="file-id-container">
-
-      <select id="fileIdDropdown"
-        onchange="document.getElementById('fileId').value = this.value">
-
+      <select id="fileIdDropdown" onchange="document.getElementById('fileId').value = this.value">
         <option value="">Select Trimble File ID</option>
-        <option value="ke8qk7bOXLQ">CX-Leica-BCA WD.ifc</option>
-        <option value="OXG5eQTSgMU">test_model_color.ifc</option>
-
+        <!--option value="ke8qk7bOXLQ">CX-Leica-BCA WD.ifc</option>
+        <option value="OXG5eQTSgMU">test_model_color.ifc</option-->
       </select>
-
-      <input id="fileId"
-        type="text"
-        placeholder="Or enter Trimble File ID manually">
-
+      <input id="fileId" type="text" placeholder="Or enter Trimble File ID manually">
     </div>
 
     <select id="fileType">
@@ -1132,41 +1074,16 @@ body.trimble-view-mode #trimbleHierarchyType {
     </select>
 
     <button id="loadBtn" type="button">Load from Trimble</button>
-
-    <button id="localBtn" type="button" class="secondary">
-      Open local .ifc / .frag
-    </button>
-
-    <button id="exportBtn" type="button" class="tertiary">
-      Export .frag
-    </button>
-
+    <button id="localBtn" type="button" class="secondary">Open local .ifc / .frag</button>
+    <button id="exportBtn" type="button" class="tertiary">Export .frag</button>
     <input id="localFile" type="file" accept=".ifc,.frag" hidden>
 
-    <div id="trimbleEmbedSettings"
-      style="margin-top:12px;padding:10px;background:#1b1f22;border:1px solid #464d53;border-radius:6px;">
-
-      <strong style="font-size:13px;color:#fbad26;">
-        Trimble Connect Workspace Viewer
-      </strong>
-
-      <input id="embedProjectId"
-        type="text"
-        placeholder="Trimble Project ID (optional)">
-
-      <input id="embedModelId"
-        type="text"
-        placeholder="Model ID (optional)">
-
-      <button id="connectTrimbleViewer" type="button">
-        Connect Trimble Viewer
-      </button>
-
-      <div id="trimbleEmbedStatus"
-        style="font-size:12px;color:#fbad26;margin-top:8px;">
-        Not connected
-      </div>
-
+    <div id="trimbleEmbedSettings" style="margin-top:12px;padding:10px;background:#1b1f22;border:1px solid #464d53;border-radius:6px;">
+      <strong style="font-size:13px;color:#fbad26;">Trimble Connect Workspace Viewer</strong>
+      <input id="embedProjectId" type="text" placeholder="Trimble Project ID (optional)">
+      <input id="embedModelId" type="text" placeholder="Model ID (optional)">
+      <button id="connectTrimbleViewer" type="button">Connect Trimble Viewer</button>
+      <div id="trimbleEmbedStatus" style="font-size:12px;color:#fbad26;margin-top:8px;">Not connected</div>
     </div>
 
     <label class="row">
@@ -1175,49 +1092,24 @@ body.trimble-view-mode #trimbleHierarchyType {
     </label>
 
     <div id="selectionModes" role="group" aria-label="Selection mode">
-
-      <button type="button" data-mode="single"
-        title="Single selection" aria-label="Single selection"
-        aria-pressed="true">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 3l14 9-7 1-3 7z"/>
-        </svg>
+      <button type="button" data-mode="single" title="Single selection" aria-label="Single selection" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-7 1-3 7z"/></svg>
       </button>
-
-      <button type="button" data-mode="multi"
-        title="Multi selection (or Ctrl/Cmd+Click)" aria-label="Multi selection"
-        aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 4l10 6-4 1-2 5z"/>
-          <path d="M15 14h6M18 11v6"/>
-        </svg>
+      <button type="button" data-mode="multi" title="Multi selection (or Ctrl/Cmd+Click)" aria-label="Multi selection" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 6-4 1-2 5z"/><path d="M15 14h6M18 11v6"/></svg>
       </button>
-
-      <button type="button" data-mode="area"
-        title="Area selection" aria-label="Area selection"
-        aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/>
-          <path d="M10 10h4v4h-4z"/>
-        </svg>
+      <button type="button" data-mode="area" title="Area selection" aria-label="Area selection" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M10 10h4v4h-4z"/></svg>
       </button>
-
-      <button type="button" data-mode="assembly"
-        title="Assembly selection" aria-label="Assembly selection"
-        aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2l8 4v8l-8 4-8-4V6zM4 6l8 4 8-4M12 10v8M4 18l8 4 8-4"/>
-        </svg>
+      <button type="button" data-mode="assembly" title="Assembly selection" aria-label="Assembly selection" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4v8l-8 4-8-4V6zM4 6l8 4 8-4M12 10v8M4 18l8 4 8-4"/></svg>
       </button>
-
     </div>
 
     <label id="transparencyLabel" for="transparency">
       Opacity <output id="transparencyValue">100%</output>
     </label>
-
-    <input id="transparency" type="range"
-      min="0" max="100" step="1" value="100">
+    <input id="transparency" type="range" min="0" max="100" step="1" value="100">
 
     <select id="viewSelect" title="Views">
       <option value="">View: Custom</option>
@@ -1232,7 +1124,6 @@ body.trimble-view-mode #trimbleHierarchyType {
 
     <div id="fileList" aria-label="Loaded files"></div>
     <div id="status">Ready</div>
-
   </div>
 
   <div id="resizeHandle" class="fhandle" title="Drag to resize"></div>
@@ -1242,38 +1133,29 @@ body.trimble-view-mode #trimbleHierarchyType {
 
 <!-- Properties panel -->
 <div id="propsPanel" class="fpanel">
-
   <div class="fheader">
     <strong id="propTitle">Properties &amp; Data</strong>
-
     <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize">
       <svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg>
     </button>
-
     <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize">
       <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
     </button>
-
     <button type="button" class="win-btn close win-close" title="Close" aria-label="Close">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
 
-  <div class="fbody"
-    style="padding:0;display:flex;flex-direction:column;overflow:hidden;">
-
+  <div class="fbody" style="padding:0;display:flex;flex-direction:column;overflow:hidden;">
     <div id="propNav">
       <button id="propPrev" type="button" class="secondary" aria-label="Previous object">&#9664; Prev</button>
       <span id="propNavLabel"></span>
       <button id="propNext" type="button" class="secondary" aria-label="Next object">Next &#9654;</button>
     </div>
-
     <div id="propTabs"></div>
-
     <div id="propContent">
       <div id="propMsg">Click or select an object to inspect attributes, property sets, and data.</div>
     </div>
-
   </div>
 
   <div class="fhandle" title="Drag to resize"></div>
@@ -1281,36 +1163,28 @@ body.trimble-view-mode #trimbleHierarchyType {
 
 <!-- Model Explorer -->
 <div id="explorerPanel" class="fpanel">
-
   <div class="fheader">
     <strong>Model Explorer</strong>
-
     <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize">
       <svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg>
     </button>
-
     <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize">
       <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
     </button>
-
     <button type="button" class="win-btn close win-close" title="Close" aria-label="Close">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
 
-  <div class="fbody"
-    style="padding:0;display:flex;flex-direction:column;overflow:hidden;">
-
+  <div class="fbody" style="padding:0;display:flex;flex-direction:column;overflow:hidden;">
     <div id="exTop">
       <input id="exSearch" type="search" placeholder="Search tree...">
-
       <select id="trimbleHierarchyType" aria-label="Trimble hierarchy type" style="display:none;margin-top:6px;padding:7px 8px;font-size:12px;">
         <option value="">Hierarchy: Auto / Default</option>
         <option value="spatial">Spatial (Project / Site / Storey)</option>
         <option value="assembly">Assembly (Assemblies &amp; Parts)</option>
         <option value="system">System (MEP / Discipline)</option>
       </select>
-
       <div id="exBtns">
         <button id="exZoom" type="button" class="secondary">Zoom</button>
         <button id="exIsolate" type="button" class="secondary">Isolate</button>
@@ -1321,7 +1195,6 @@ body.trimble-view-mode #trimbleHierarchyType {
     <div id="tree">
       <div class="note">Load a model to see its tree.</div>
     </div>
-
   </div>
 
   <div class="fhandle" title="Drag to resize"></div>
@@ -1345,12 +1218,7 @@ body.trimble-view-mode #trimbleHierarchyType {
     <div id="trimbleLoadingDetail">Preparing embedded workspace...</div>
     <button id="trimbleLoadingDismiss" type="button" class="secondary">Hide Loading</button>
   </div>
-  <iframe
-    id="trimbleViewerFrame"
-    title="Trimble Connect 3D Viewer"
-    allow="clipboard-read; clipboard-write; fullscreen"
-    allowfullscreen>
-  </iframe>
+  <iframe id="trimbleViewerFrame" title="Trimble Connect 3D Viewer" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen></iframe>
 </div>
 
 <div id="axisGizmo" aria-label="X, Y, Z orientation indicator"></div>
@@ -1358,52 +1226,19 @@ body.trimble-view-mode #trimbleHierarchyType {
 
 <!-- Bottom menu -->
 <div id="bottomMenu">
-
-  <button type="button" class="menu-btn"
-    data-tool="explorer"
-    title="Model Explorer"
-    aria-label="Model Explorer">
-
-    <svg viewBox="0 0 24 24">
-      <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-      <path d="M8 12h8M8 15h5"/>
-    </svg>
-
+  <button type="button" class="menu-btn" data-tool="explorer" title="Model Explorer" aria-label="Model Explorer">
+    <svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 12h8M8 15h5"/></svg>
   </button>
-
-  <button type="button" class="menu-btn"
-    data-tool="attributes"
-    title="Model Attributes & Property Sets"
-    aria-label="Model Attributes & Property Sets">
-
-    <svg viewBox="0 0 24 24">
-      <rect x="4" y="3" width="16" height="18" rx="2"/>
-      <path d="M8 8h8M8 12h8"/>
-      <path d="m8 17 2 2 4-4"/>
-    </svg>
-
+  <button type="button" class="menu-btn" data-tool="attributes" title="Model Attributes & Property Sets" aria-label="Model Attributes & Property Sets">
+    <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8"/><path d="m8 17 2 2 4-4"/></svg>
   </button>
-
-  <button type="button" class="menu-btn"
-    data-tool="data"
-    title="Element Data Inspector"
-    aria-label="Element Data Inspector">
-
-    <svg viewBox="0 0 24 24">
-      <ellipse cx="11" cy="6" rx="7" ry="3"/>
-      <path d="M4 6v6c0 1.7 3.1 3 7 3M4 12v6c0 1.7 3.1 3 7 3"/>
-      <circle cx="17" cy="16" r="3"/>
-      <path d="m19.2 18.2 2.3 2.3"/>
-    </svg>
-
+  <button type="button" class="menu-btn" data-tool="data" title="Element Data Inspector" aria-label="Element Data Inspector">
+    <svg viewBox="0 0 24 24"><ellipse cx="11" cy="6" rx="7" ry="3"/><path d="M4 6v6c0 1.7 3.1 3 7 3M4 12v6c0 1.7 3.1 3 7 3"/><circle cx="17" cy="16" r="3"/><path d="m19.2 18.2 2.3 2.3"/></svg>
   </button>
-
 </div>
 
 <button id="menuToggle" type="button" aria-label="Show or hide menu" title="Menu">
-  <svg viewBox="0 0 24 24">
-    <path d="M4 6h16M4 12h16M4 18h16"/>
-  </svg>
+  <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
 </button>
 
 <script>
@@ -1425,7 +1260,6 @@ window.addEventListener("unhandledrejection", function(ev) {
 </script>
 
 <script type="module">
-
 import * as THREE from "three";
 
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -1444,7 +1278,6 @@ const WORKER_URLS = [
 ];
 
 const statusEl = document.getElementById("status");
-
 const setStatus = (t) => {
   statusEl.style.color = "#fbad26";
   statusEl.textContent = t;
@@ -1462,7 +1295,6 @@ function cleanLabel(val) {
 }
 
 const container = document.getElementById("container");
-
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x252a2e);
 
@@ -1471,7 +1303,6 @@ const darkBackgroundIcon = document.getElementById("darkBackgroundIcon");
 const brightBackgroundIcon = document.getElementById("brightBackgroundIcon");
 
 let brightBackground = false;
-
 backgroundToggle.addEventListener("click", () => {
   brightBackground = !brightBackground;
   const bright = brightBackground;
@@ -3088,7 +2919,7 @@ async function initializeTrimbleViewer() {
   setTrimbleLoading(true, "Initializing Trimble Connect 3D Viewer...");
   if (await API.embed.init3DViewer(config) === false) throw new Error("Trimble Connect 3D Viewer initialization failed.");
   subscribeTrimbleViewerEvents(API);
-  loadTrimbleIfcFilesIntoDropdown().catch(() => {});
+  if (projectId) loadIfcFilesByProjectId(projectId, token).catch(() => {});
   setTrimbleLoading(true, "Building Model Explorer tree...");
   await refreshTrimbleExplorer();
   try { await syncTrimbleSelection(await API.viewer.getSelection()); } catch (_) {}
@@ -3102,7 +2933,16 @@ function getTrimbleAuthToken() {
   return document.getElementById("token")?.value?.trim() || document.querySelector('[id$="hdnAccessTokenDetail"]')?.value?.trim() || "";
 }
 function getTrimbleProjectId() {
-  return embedProjectInput?.value?.trim() || document.querySelector('[id$="hdnProjectDetail"]')?.value?.trim() || "";
+  const raw = embedProjectInput?.value?.trim() || document.querySelector('[id$="hdnProjectDetail"]')?.value?.trim() || "";
+  if (raw.startsWith("{")) {
+    try {
+      const obj = JSON.parse(raw);
+      return String(obj?.id || obj?.projectId || "").trim();
+    } catch (_) {
+      return "";
+    }
+  }
+  return raw;
 }
 function getSelectedHierarchyType() {
   const val = trimbleHierarchySelect?.value?.trim() || "";
@@ -3119,340 +2959,91 @@ function normalizeTrimbleRuntimeId(id) {
 }
 
 // ============================================================
-// TRIMBLE CONNECT: WORKSPACE-FIRST + 403-RESILIENT IFC DROPDOWN
+// LOAD .IFC FILES BY PROJECT ID INTO fileIdDropdown
 // ============================================================
 
-const fileIdDropdownEl = document.getElementById("fileIdDropdown");
-const fileIdInputEl = document.getElementById("fileId");
-const forbiddenFolderIds = new Set();
-const forbiddenMetaFileIds = new Set();
+async function loadIfcFilesByProjectId(projectId, token) {
+  const dropdown = document.getElementById("fileIdDropdown");
+  if (!dropdown || !projectId || !token) return;
 
-function clearTrimbleScanCaches() {
-  forbiddenFolderIds.clear();
-  forbiddenMetaFileIds.clear();
-}
+  const headers = { Authorization: `Bearer ${token}` };
 
-function parseProjectIdCandidate(raw) {
-  const val = String(raw || "").trim();
-  if (!val) return "";
-  if (val.startsWith("{")) {
-    try {
-      const obj = JSON.parse(val);
-      return String(obj?.id || obj?.projectId || obj?.identifier || "").trim();
-    } catch (_) {
-      return "";
-    }
-  }
-  return val;
-}
-
-async function resolveTrimbleProjectId(token) {
-  // 1) Active Workspace API project when connected
-  if (trimbleWorkspaceAPI?.project?.getProject) {
-    try {
-      const p = await trimbleWorkspaceAPI.project.getProject();
-      const wsProjId = String(p?.id || p?.projectId || "").trim();
-      if (wsProjId) {
-        if (embedProjectInput && !embedProjectInput.value.trim()) {
-          embedProjectInput.value = wsProjId;
-        }
-        return wsProjId;
-      }
-    } catch (_) {}
-  }
-
-  // 2) Manual input or ASP.NET hidden field
-  const fromEmbed = parseProjectIdCandidate(embedProjectInput?.value);
-  if (fromEmbed) return fromEmbed;
-
-  const hdnVal = document.querySelector('[id$="hdnProjectDetail"]')?.value;
-  const fromHidden = parseProjectIdCandidate(hdnVal);
-  if (fromHidden) return fromHidden;
-
-  // 3) Core API fallback
-  if (!token) return "";
-  const res = await fetch(`${TRIMBLE_API}/projects`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  if (res.status === 401 || res.status === 403) {
-    console.warn(`[LADYQ] GET /projects returned ${res.status}.`);
-    return "";
-  }
-  if (!res.ok) throw new Error(`Failed to fetch Trimble projects (${res.status})`);
-  const data = await res.json();
-  const list = Array.isArray(data) ? data : (data?.projects || data?.items || data?.data || []);
-  const resolved = String(list[0]?.id || list[0]?.projectId || "").trim();
-  if (resolved && embedProjectInput && !embedProjectInput.value.trim()) {
-    embedProjectInput.value = resolved;
-  }
-  return resolved;
-}
-
-async function resolveTrimbleRootFolderId(projectId, token) {
-  const res = await fetch(`${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  if (res.status === 403 || res.status === 401) {
-    console.warn(`[LADYQ] Project ${projectId} returned ${res.status}; falling back to projectId as root.`);
-    return projectId;
-  }
-  if (!res.ok) {
-    throw new Error(`Failed to fetch project ${projectId} (${res.status})`);
-  }
-  const proj = await res.json();
-  return String(
-    proj?.rootFolderId ||
-    proj?.rootId ||
-    proj?.folderId ||
-    proj?.project?.rootFolderId ||
-    projectId
-  ).trim();
-}
-
-async function fetchTrimbleFolderItems(projectId, token, folderId) {
-  const key = String(folderId);
-  if (forbiddenFolderIds.has(key)) return [];
-
-  const endpoints = [
-    `${TRIMBLE_API}/folders/${encodeURIComponent(folderId)}/items`,
-    `${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}/folders/${encodeURIComponent(folderId)}/items`
-  ];
-
-  let allForbidden = true;
-  let lastError = null;
-
-  for (const url of endpoints) {
-    try {
-      const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.status === 403 || res.status === 401) {
-        console.warn(`[LADYQ] Folder scan ${res.status} for ${folderId} (${url})`);
-        continue;
-      }
-      allForbidden = false;
-      if (!res.ok) {
-        lastError = new Error(`Folder scan failed (${res.status}) for ${folderId}`);
-        continue;
-      }
-      const data = await res.json();
-      if (Array.isArray(data)) return data;
-      if (Array.isArray(data?.items)) return data.items;
-      if (Array.isArray(data?.data)) return data.data;
-      if (Array.isArray(data?.folders) || Array.isArray(data?.files)) {
-        return [
-          ...(data.folders || []).map((f) => ({ ...f, type: "folder" })),
-          ...(data.files || []).map((f) => ({ ...f, type: "file" }))
-        ];
-      }
-      return [];
-    } catch (err) {
-      allForbidden = false;
-      lastError = err;
-    }
-  }
-
-  if (allForbidden) {
-    forbiddenFolderIds.add(key);
-    return [];
-  }
-  throw lastError || new Error(`Unable to list items for folder ${folderId}`);
-}
-
-function isFolderItem(item) {
-  const type = String(item?.type || item?.itemType || item?.kind || "").toLowerCase();
-  return type === "folder" || type === "dir" || type === "directory";
-}
-
-async function resolveIfcVersionId(item, token) {
-  const direct = String(
-    item?.versionId ||
-    item?.latestVersionId ||
-    item?.version?.id ||
-    item?.version?.versionId ||
-    item?.productId ||
-    ""
-  ).trim();
-  if (direct) return direct;
-
-  const fsId = String(item?.id || item?.fileId || item?.fsId || "").trim();
-  if (!fsId || !token || forbiddenMetaFileIds.has(fsId)) return fsId;
-
-  try {
-    const res = await fetch(`${TRIMBLE_API}/files/fs/${encodeURIComponent(fsId)}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (res.status === 403 || res.status === 401) {
-      forbiddenMetaFileIds.add(fsId);
-      return fsId;
-    }
-    if (!res.ok) return fsId;
-    const meta = await res.json();
-    return String(meta?.versionId || meta?.latestVersionId || meta?.id || fsId).trim();
-  } catch (_) {
-    return fsId;
-  }
-}
-
-async function fetchTrimbleIfcFilesRecursive(projectId, token) {
-  const rootFolderId = await resolveTrimbleRootFolderId(projectId, token);
-  const visitedFolders = new Set();
-  const filesByVersionId = new Map();
-  let restrictedCount = 0;
-
-  async function walk(folderId) {
-    const key = String(folderId);
-    if (visitedFolders.has(key) || forbiddenFolderIds.has(key)) return;
-    visitedFolders.add(key);
-
-    let items = [];
-    try {
-      items = await fetchTrimbleFolderItems(projectId, token, folderId);
-    } catch (_) {
-      return;
-    }
-    if (forbiddenFolderIds.has(key)) {
-      restrictedCount++;
-      return;
-    }
-
-    const subfolders = [];
-    for (const item of items) {
-      if (!item || typeof item !== "object") continue;
-
-      if (isFolderItem(item)) {
-        const subId = item?.id || item?.folderId || item?.itemId;
-        if (subId && !visitedFolders.has(String(subId)) && !forbiddenFolderIds.has(String(subId))) {
-          subfolders.push(subId);
-        }
-        continue;
-      }
-
-      const name = cleanLabel(item?.name || item?.fileName || item?.title || "");
-      const ext = String(item?.extension || item?.fileExtension || "").toLowerCase().replace(/^\./, "");
-      if (!name || (ext !== "ifc" && !/\.ifc$/i.test(name))) continue;
-
-      const versionId = await resolveIfcVersionId(item, token);
-      if (versionId && !filesByVersionId.has(versionId)) {
-        filesByVersionId.set(versionId, { name, versionId });
-      }
-    }
-
-    const CONCURRENCY = 4;
-    for (let i = 0; i < subfolders.length; i += CONCURRENCY) {
-      const batch = subfolders.slice(i, i + CONCURRENCY);
-      await Promise.all(batch.map((id) => walk(id)));
-    }
-  }
-
-  await walk(rootFolderId);
-
-  return {
-    files: [...filesByVersionId.values()].sort((a, b) =>
-      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
-    ),
-    restrictedCount
-  };
-}
-
-async function collectIfcFilesFromWorkspaceViewer() {
-  const API = trimbleWorkspaceAPI;
-  if (!API?.viewer?.getModels) return [];
-  const found = new Map();
-
-  for (const scope of ["all", "loaded"]) {
-    try {
-      const res = await API.viewer.getModels(scope);
-      const list = Array.isArray(res) ? res : (res?.models || res?.items || res?.data || []);
-      for (const m of list) {
-        const name = cleanLabel(m?.name || m?.fileName || m?.title || "");
-        if (!name || !/\.ifc$/i.test(name)) continue;
-        const versionId = String(m?.versionId || m?.modelId || m?.id || "").trim();
-        if (versionId && !found.has(versionId)) {
-          found.set(versionId, { name, versionId });
-        }
-      }
-    } catch (_) {}
-  }
-
-  return [...found.values()].sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
+  const projRes = await fetch(
+    `${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}`,
+    { headers }
   );
-}
+  if (!projRes.ok) throw new Error(`Project lookup failed: ${projRes.status}`);
+  const proj = await projRes.json();
+  const rootFolderId = proj?.rootFolderId || proj?.rootId || projectId;
 
-function populateIfcFileDropdown(files, { preserveCurrentValue = true } = {}) {
-  if (!fileIdDropdownEl) return;
-  const previousValue = preserveCurrentValue ? (fileIdInputEl?.value || fileIdDropdownEl.value) : "";
+  const ifcFiles = [];
+  const visited = new Set();
 
-  fileIdDropdownEl.replaceChildren();
+  async function scanFolder(folderId) {
+    const key = String(folderId);
+    if (visited.has(key)) return;
+    visited.add(key);
+
+    const res = await fetch(
+      `${TRIMBLE_API}/folders/${encodeURIComponent(folderId)}/items`,
+      { headers }
+    );
+    if (res.status === 401 || res.status === 403) return;
+    if (!res.ok) return;
+
+    const data = await res.json();
+    const items = Array.isArray(data) ? data : (data?.items || data?.data || []);
+
+    for (const item of items) {
+      const type = String(item?.type || "").toLowerCase();
+      if (type === "folder") {
+        const subId = item?.id || item?.folderId;
+        if (subId) await scanFolder(subId);
+        continue;
+      }
+
+      const name = String(item?.name || "").trim();
+      if (!name.toLowerCase().endsWith(".ifc")) continue;
+
+      const versionId =
+        item?.versionId ||
+        item?.latestVersionId ||
+        item?.version?.id ||
+        item?.id;
+
+      if (versionId) {
+        ifcFiles.push({ name, versionId: String(versionId) });
+      }
+    }
+  }
+
+  await scanFolder(rootFolderId);
+
+  dropdown.replaceChildren();
   const placeholder = document.createElement("option");
   placeholder.value = "";
   placeholder.textContent = "Select Trimble File ID";
-  fileIdDropdownEl.appendChild(placeholder);
+  dropdown.appendChild(placeholder);
 
-  for (const file of files) {
+  for (const file of ifcFiles) {
     const opt = document.createElement("option");
     opt.value = file.versionId;
     opt.textContent = file.name;
-    fileIdDropdownEl.appendChild(opt);
-  }
-
-  if (previousValue && [...fileIdDropdownEl.options].some((o) => o.value === previousValue)) {
-    fileIdDropdownEl.value = previousValue;
+    dropdown.appendChild(opt);
   }
 }
 
-let ifcScanTimer = null;
-async function loadTrimbleIfcFilesIntoDropdown() {
+function triggerIfcDropdownLoad() {
   const token = getTrimbleAuthToken();
-  const merged = new Map();
-
-  for (const f of await collectIfcFilesFromWorkspaceViewer()) {
-    merged.set(f.versionId, f);
-  }
-
-  if (token) {
-    try {
-      setStatus("Scanning Trimble folders for .ifc files...");
-      const projectId = await resolveTrimbleProjectId(token);
-      if (projectId) {
-        const { files, restrictedCount } = await fetchTrimbleIfcFilesRecursive(projectId, token);
-        for (const f of files) {
-          if (!merged.has(f.versionId)) merged.set(f.versionId, f);
-        }
-        const list = [...merged.values()].sort((a, b) =>
-          a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
-        );
-        if (list.length) populateIfcFileDropdown(list);
-        const suffix = restrictedCount ? ` (${restrictedCount} restricted folder(s) skipped)` : "";
-        setStatus(`Found ${list.length} .ifc file(s) in project ${projectId}${suffix}.`);
-        return;
-      }
-    } catch (err) {
-      console.warn("[LADYQ] Core API IFC scan error:", err);
-    }
-  }
-
-  if (merged.size) {
-    populateIfcFileDropdown([...merged.values()]);
-    setStatus(`Found ${merged.size} .ifc model(s) from Trimble Viewer.`);
-  } else {
-    setStatus("No .ifc files returned (check token scope/region 403 or proxy folder scan).");
-  }
+  const projectId = getTrimbleProjectId();
+  if (!token || !projectId) return;
+  loadIfcFilesByProjectId(projectId, token).catch((err) => {
+    console.warn("[LADYQ] IFC dropdown load failed:", err);
+  });
 }
 
-function scheduleIfcDropdownRefresh() {
-  clearTimeout(ifcScanTimer);
-  ifcScanTimer = setTimeout(() => {
-    clearTrimbleScanCaches();
-    loadTrimbleIfcFilesIntoDropdown();
-  }, 400);
-}
-
-document.getElementById("token")?.addEventListener("change", scheduleIfcDropdownRefresh);
-document.getElementById("token")?.addEventListener("blur", scheduleIfcDropdownRefresh);
-embedProjectInput?.addEventListener("change", scheduleIfcDropdownRefresh);
-embedProjectInput?.addEventListener("blur", scheduleIfcDropdownRefresh);
+document.getElementById("token")?.addEventListener("change", triggerIfcDropdownLoad);
+embedProjectInput?.addEventListener("change", triggerIfcDropdownLoad);
 
 function safeStringify(value, seen = new WeakSet()) {
   if (value === null || value === undefined) return String(value);
@@ -3594,13 +3185,9 @@ async function fetchCoreTrimbleModels(projectId, token) {
 
 async function fetchCoreObjectProperties(modelRef, runtimeId, token) {
   const fileId = modelRef?.fileId || modelRef?.coreModelId;
-  if (!fileId || !token || forbiddenMetaFileIds.has(String(fileId))) return null;
+  if (!fileId || !token) return null;
   try {
     const res = await fetch(`${TRIMBLE_API}/files/fs/${encodeURIComponent(fileId)}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (res.status === 403 || res.status === 401) {
-      forbiddenMetaFileIds.add(String(fileId));
-      return null;
-    }
     if (!res.ok) return null;
     const meta = await res.json();
     return {
