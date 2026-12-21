@@ -1115,8 +1115,8 @@ body.trimble-view-mode #trimbleHierarchyType {
         onchange="document.getElementById('fileId').value = this.value">
 
         <option value="">Select Trimble File ID</option>
-        <!--option value="ke8qk7bOXLQ">CX-Leica-BCA WD.ifc</option>
-        <option value="OXG5eQTSgMU">test_model_color.ifc</option-->
+        <option value="ke8qk7bOXLQ">CX-Leica-BCA WD.ifc</option>
+        <option value="OXG5eQTSgMU">test_model_color.ifc</option>
 
       </select>
 
@@ -3119,14 +3119,18 @@ function normalizeTrimbleRuntimeId(id) {
 }
 
 // ============================================================
-// TRIMBLE CONNECT: RECURSIVE IFC FOLDER SCAN -> fileIdDropdown
-// (403-resilient + rootFolderId resolution)
+// TRIMBLE CONNECT: WORKSPACE-FIRST + 403-RESILIENT IFC DROPDOWN
 // ============================================================
 
 const fileIdDropdownEl = document.getElementById("fileIdDropdown");
 const fileIdInputEl = document.getElementById("fileId");
 const forbiddenFolderIds = new Set();
 const forbiddenMetaFileIds = new Set();
+
+function clearTrimbleScanCaches() {
+  forbiddenFolderIds.clear();
+  forbiddenMetaFileIds.clear();
+}
 
 function parseProjectIdCandidate(raw) {
   const val = String(raw || "").trim();
@@ -3143,6 +3147,21 @@ function parseProjectIdCandidate(raw) {
 }
 
 async function resolveTrimbleProjectId(token) {
+  // 1) Active Workspace API project when connected
+  if (trimbleWorkspaceAPI?.project?.getProject) {
+    try {
+      const p = await trimbleWorkspaceAPI.project.getProject();
+      const wsProjId = String(p?.id || p?.projectId || "").trim();
+      if (wsProjId) {
+        if (embedProjectInput && !embedProjectInput.value.trim()) {
+          embedProjectInput.value = wsProjId;
+        }
+        return wsProjId;
+      }
+    } catch (_) {}
+  }
+
+  // 2) Manual input or ASP.NET hidden field
   const fromEmbed = parseProjectIdCandidate(embedProjectInput?.value);
   if (fromEmbed) return fromEmbed;
 
@@ -3150,22 +3169,19 @@ async function resolveTrimbleProjectId(token) {
   const fromHidden = parseProjectIdCandidate(hdnVal);
   if (fromHidden) return fromHidden;
 
+  // 3) Core API fallback
   if (!token) return "";
-
   const res = await fetch(`${TRIMBLE_API}/projects`, {
     headers: { Authorization: `Bearer ${token}` }
   });
-  if (res.status === 403 || res.status === 401) {
+  if (res.status === 401 || res.status === 403) {
     console.warn(`[LADYQ] GET /projects returned ${res.status}.`);
     return "";
   }
-  if (!res.ok) {
-    throw new Error(`Failed to fetch Trimble projects (${res.status})`);
-  }
+  if (!res.ok) throw new Error(`Failed to fetch Trimble projects (${res.status})`);
   const data = await res.json();
   const list = Array.isArray(data) ? data : (data?.projects || data?.items || data?.data || []);
-  const first = list[0];
-  const resolved = String(first?.id || first?.projectId || "").trim();
+  const resolved = String(list[0]?.id || list[0]?.projectId || "").trim();
   if (resolved && embedProjectInput && !embedProjectInput.value.trim()) {
     embedProjectInput.value = resolved;
   }
@@ -3339,6 +3355,31 @@ async function fetchTrimbleIfcFilesRecursive(projectId, token) {
   };
 }
 
+async function collectIfcFilesFromWorkspaceViewer() {
+  const API = trimbleWorkspaceAPI;
+  if (!API?.viewer?.getModels) return [];
+  const found = new Map();
+
+  for (const scope of ["all", "loaded"]) {
+    try {
+      const res = await API.viewer.getModels(scope);
+      const list = Array.isArray(res) ? res : (res?.models || res?.items || res?.data || []);
+      for (const m of list) {
+        const name = cleanLabel(m?.name || m?.fileName || m?.title || "");
+        if (!name || !/\.ifc$/i.test(name)) continue;
+        const versionId = String(m?.versionId || m?.modelId || m?.id || "").trim();
+        if (versionId && !found.has(versionId)) {
+          found.set(versionId, { name, versionId });
+        }
+      }
+    } catch (_) {}
+  }
+
+  return [...found.values()].sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
+  );
+}
+
 function populateIfcFileDropdown(files, { preserveCurrentValue = true } = {}) {
   if (!fileIdDropdownEl) return;
   const previousValue = preserveCurrentValue ? (fileIdInputEl?.value || fileIdDropdownEl.value) : "";
@@ -3364,31 +3405,46 @@ function populateIfcFileDropdown(files, { preserveCurrentValue = true } = {}) {
 let ifcScanTimer = null;
 async function loadTrimbleIfcFilesIntoDropdown() {
   const token = getTrimbleAuthToken();
-  if (!token) return;
+  const merged = new Map();
 
-  try {
-    setStatus("Scanning Trimble folders for .ifc files...");
-    const projectId = await resolveTrimbleProjectId(token);
-    if (!projectId) {
-      setStatus("No accessible Trimble projectId (check 401/403 permissions).");
-      return;
-    }
+  for (const f of await collectIfcFilesFromWorkspaceViewer()) {
+    merged.set(f.versionId, f);
+  }
 
-    const { files: ifcFiles, restrictedCount } = await fetchTrimbleIfcFilesRecursive(projectId, token);
-    if (ifcFiles.length) {
-      populateIfcFileDropdown(ifcFiles);
+  if (token) {
+    try {
+      setStatus("Scanning Trimble folders for .ifc files...");
+      const projectId = await resolveTrimbleProjectId(token);
+      if (projectId) {
+        const { files, restrictedCount } = await fetchTrimbleIfcFilesRecursive(projectId, token);
+        for (const f of files) {
+          if (!merged.has(f.versionId)) merged.set(f.versionId, f);
+        }
+        const list = [...merged.values()].sort((a, b) =>
+          a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
+        );
+        if (list.length) populateIfcFileDropdown(list);
+        const suffix = restrictedCount ? ` (${restrictedCount} restricted folder(s) skipped)` : "";
+        setStatus(`Found ${list.length} .ifc file(s) in project ${projectId}${suffix}.`);
+        return;
+      }
+    } catch (err) {
+      console.warn("[LADYQ] Core API IFC scan error:", err);
     }
-    const suffix = restrictedCount ? ` (${restrictedCount} restricted folder(s) skipped)` : "";
-    setStatus(`Found ${ifcFiles.length} .ifc file(s) in project ${projectId}${suffix}.`);
-  } catch (err) {
-    console.error("[LADYQ] IFC dropdown scan failed:", err);
-    showErr(err.message || String(err));
+  }
+
+  if (merged.size) {
+    populateIfcFileDropdown([...merged.values()]);
+    setStatus(`Found ${merged.size} .ifc model(s) from Trimble Viewer.`);
+  } else {
+    setStatus("No .ifc files returned (check token scope/region 403 or proxy folder scan).");
   }
 }
 
 function scheduleIfcDropdownRefresh() {
   clearTimeout(ifcScanTimer);
   ifcScanTimer = setTimeout(() => {
+    clearTrimbleScanCaches();
     loadTrimbleIfcFilesIntoDropdown();
   }, 400);
 }
