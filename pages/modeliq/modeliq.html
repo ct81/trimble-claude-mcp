@@ -299,11 +299,11 @@ body.trimble-view-mode #trimbleHierarchyType { display:block; }
     <div class="file-id-container">
       <select id="fileIdDropdown" onchange="document.getElementById('fileId').value = this.value">
         <option value="">Select Trimble File ID</option>
-        <option value="ke8qk7bOXLQ">CX-Leica-BCA WD.ifc</option>
-        <option value="OXG5eQTSgMU">test_model_color.ifc</option>
+        <option value="ke8qk7bOXLQ" data-file-id="ke8qk7bOXLQ">CX-Leica-BCA WD.ifc</option>
+        <option value="OXG5eQTSgMU" data-file-id="OXG5eQTSgMU">test_model_color.ifc</option>
       </select>
       <button id="scanIfcBtn" type="button" class="secondary" title="Scan all project folders for .ifc files">Scan .ifc</button>
-      <input id="fileId" type="text" placeholder="Or enter Trimble File ID manually">
+      <input id="fileId" type="text" placeholder="Or enter Trimble File ID / Version ID manually">
     </div>
 
     <select id="fileType">
@@ -645,12 +645,24 @@ async function removeModel(modelId) {
   renderTree(); renderFileList(); fragments.update(true); setStatus(`Removed ${f.name}`);
 }
 
+const fileIdDropdown = document.getElementById("fileIdDropdown");
+const scanIfcBtn = document.getElementById("scanIfcBtn");
+const authHeaders = (token) => ({ Authorization: `Bearer ${token}` });
+
 document.getElementById("loadBtn").addEventListener("click", async () => {
-  const token = document.getElementById("token").value.trim(), fileId = document.getElementById("fileId").value.trim(), type = document.getElementById("fileType").value;
+  const token = document.getElementById("token").value.trim();
+  const fileId = document.getElementById("fileId").value.trim();
+  const type = document.getElementById("fileType").value;
   if (!token || !fileId) return setStatus("Error: enter the access token AND the File ID.");
-  try { setStatus("1/3 - Retrieving file from Trimble..."); const [bytes, fetchedName] = await Promise.all([getFileFromTrimble(fileId, token), getTrimbleFileName(fileId, token)]); await showModel(bytes, type, fetchedName || `Trimble file ${fileId}`); }
-  catch (err) { showErr(err.message || String(err)); }
+  const selectedOption = fileIdDropdown?.selectedOptions?.[0];
+  const downloadFileId = (selectedOption && selectedOption.value === fileId && selectedOption.dataset.fileId) || fileId;
+  try {
+    setStatus("1/3 - Retrieving file from Trimble...");
+    const [bytes, fetchedName] = await Promise.all([getFileFromTrimble(downloadFileId, token), getTrimbleFileName(downloadFileId, token)]);
+    await showModel(bytes, type, fetchedName || `Trimble file ${downloadFileId}`);
+  } catch (err) { showErr(err.message || String(err)); }
 });
+
 const localInput = document.getElementById("localFile");
 document.getElementById("localBtn").addEventListener("click", () => localInput.click());
 localInput.addEventListener("change", async () => {
@@ -671,12 +683,26 @@ document.getElementById("exportBtn").addEventListener("click", async () => {
 });
 
 // ============================================================
-// TRIMBLE CORE API: RECURSIVE .IFC FOLDER SCAN -> DROPDOWN
+// TRIMBLE CORE API: VERSION ID FIRST, FILE ID FALLBACK
 // ============================================================
 
-const fileIdDropdown = document.getElementById("fileIdDropdown");
-const scanIfcBtn = document.getElementById("scanIfcBtn");
-const authHeaders = (token) => ({ Authorization: `Bearer ${token}` });
+function extractFileId(item) {
+  return String(item?.id || item?.fileId || item?.fsId || "").trim();
+}
+
+function extractVersionId(item) {
+  return String(
+    item?.versionId ||
+    item?.latestVersionId ||
+    item?.version?.id ||
+    ""
+  ).trim();
+}
+
+// Dropdown value: versionId if available, else fileId
+function extractDropdownId(item) {
+  return extractVersionId(item) || extractFileId(item) || "";
+}
 
 async function getProjectRootFolderId(projectId, token) {
   const res = await fetch(`${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}`, { headers: authHeaders(token) });
@@ -700,53 +726,121 @@ function isFolderItem(item) {
   const t = String(item?.type || item?.itemType || "").toLowerCase();
   return t === "folder" || t === "directory" || Boolean(!item?.versionId && !item?.size && Array.isArray(item?.items));
 }
-const extractFileId = (item) => item?.id || item?.fileId || item?.fsId || item?.versionId || "";
 const extractItemName = (item) => cleanLabel(item?.name || item?.fileName || item?.title || "");
 
 async function getAllIfcFilesInProject(projectId, token, onProgress = null) {
   const rootFolderId = await getProjectRootFolderId(projectId, token);
-  const queue = [{ id: String(rootFolderId), path: "/" }], visitedFolders = new Set(), seenFiles = new Map();
+  const queue = [{ id: String(rootFolderId), path: "/" }];
+  const visitedFolders = new Set();
+  const seenFiles = new Map();
+
   while (queue.length > 0) {
     const current = queue.shift();
     if (!current.id || visitedFolders.has(current.id)) continue;
     visitedFolders.add(current.id);
-    if (onProgress) onProgress({ foldersScanned: visitedFolders.size, ifcFound: seenFiles.size, currentPath: current.path });
+
+    if (onProgress) {
+      onProgress({
+        foldersScanned: visitedFolders.size,
+        ifcFound: seenFiles.size,
+        currentPath: current.path
+      });
+    }
+
     let items = [];
-    try { items = await listFolderItems(current.id, token); } catch (err) { console.warn(`Skipping folder ${current.path} (${current.id}):`, err); continue; }
+    try {
+      items = await listFolderItems(current.id, token);
+    } catch (err) {
+      console.warn(`Skipping folder ${current.path} (${current.id}):`, err);
+      continue;
+    }
+
     for (const item of items) {
       if (!item || typeof item !== "object") continue;
       const name = extractItemName(item);
+
       if (isFolderItem(item)) {
         const subId = item?.id || item?.folderId;
-        if (subId && !visitedFolders.has(String(subId))) queue.push({ id: String(subId), path: `${current.path === "/" ? "" : current.path}/${name || subId}` });
+        if (subId && !visitedFolders.has(String(subId))) {
+          queue.push({
+            id: String(subId),
+            path: `${current.path === "/" ? "" : current.path}/${name || subId}`
+          });
+        }
         continue;
       }
+
       if (/\.ifc$/i.test(name)) {
-        const fileId = String(extractFileId(item) || "").trim();
-        if (fileId && !seenFiles.has(fileId)) seenFiles.set(fileId, { id: fileId, name, path: `${current.path === "/" ? "" : current.path}/${name}` });
+        const fileId = extractFileId(item);
+        const versionId = extractVersionId(item);
+        const dropdownId = extractDropdownId(item);
+        if (!dropdownId) continue;
+
+        if (!seenFiles.has(dropdownId)) {
+          seenFiles.set(dropdownId, {
+            id: dropdownId,          // used as <option value>
+            versionId,               // empty if missing
+            fileId,                  // kept for download fallback
+            name,
+            path: `${current.path === "/" ? "" : current.path}/${name}`
+          });
+        }
       }
     }
   }
+
   return [...seenFiles.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
 
 function populateFileIdDropdown(ifcFiles, { keepExistingPresets = true } = {}) {
   const previousValue = document.getElementById("fileId").value || fileIdDropdown.value;
-  const presets = keepExistingPresets ? [...fileIdDropdown.options].filter((opt) => opt.value && opt.dataset.scanned !== "true").map((opt) => ({ value: opt.value, label: opt.textContent, path: "" })) : [];
+  const presets = keepExistingPresets
+    ? [...fileIdDropdown.options]
+        .filter((opt) => opt.value && opt.dataset.scanned !== "true")
+        .map((opt) => ({
+          value: opt.value,
+          fileId: opt.dataset.fileId || opt.value,
+          versionId: opt.dataset.versionId || "",
+          label: opt.textContent,
+          scanned: false
+        }))
+    : [];
+
   const merged = new Map();
-  for (const p of presets) merged.set(p.value, { ...p, scanned: false });
-  for (const f of ifcFiles) merged.set(f.id, { value: f.id, label: f.path && f.path !== `/${f.name}` ? `${f.name} (${f.path})` : f.name, scanned: true });
+  for (const p of presets) merged.set(p.value, p);
+
+  for (const f of ifcFiles) {
+    merged.set(f.id, {
+      value: f.id, // versionId if present, otherwise fileId
+      fileId: f.fileId || f.id,
+      versionId: f.versionId || "",
+      label: f.path && f.path !== `/${f.name}` ? `${f.name} (${f.path})` : f.name,
+      scanned: true
+    });
+  }
+
   fileIdDropdown.replaceChildren();
+
   const placeholder = document.createElement("option");
   placeholder.value = "";
-  placeholder.textContent = merged.size ? `Select Trimble File ID (${ifcFiles.length} .ifc found)` : "No .ifc files found";
+  placeholder.textContent = merged.size
+    ? `Select Trimble Version/File ID (${ifcFiles.length} .ifc found)`
+    : "No .ifc files found";
   fileIdDropdown.appendChild(placeholder);
+
   for (const entry of merged.values()) {
-    const opt = document.createElement("option"); opt.value = entry.value; opt.textContent = entry.label;
+    const opt = document.createElement("option");
+    opt.value = entry.value;
+    opt.textContent = entry.label;
+    opt.dataset.fileId = entry.fileId;
+    if (entry.versionId) opt.dataset.versionId = entry.versionId;
     if (entry.scanned) opt.dataset.scanned = "true";
     fileIdDropdown.appendChild(opt);
   }
-  if (previousValue && merged.has(previousValue)) fileIdDropdown.value = previousValue;
+
+  if (previousValue && merged.has(previousValue)) {
+    fileIdDropdown.value = previousValue;
+  }
 }
 
 // ============================================================
@@ -1678,19 +1772,12 @@ async function resolveProjectIdFromFileOrWorkspace(fileId, token) {
   if (projectId) return projectId;
 
   if (fileId && token) {
-    for (const path of [
-      `/files/fs/${encodeURIComponent(fileId)}`,
-      `/files/${encodeURIComponent(fileId)}`
-    ]) {
+    for (const path of [`/files/fs/${encodeURIComponent(fileId)}`, `/files/${encodeURIComponent(fileId)}`]) {
       try {
-        const res = await fetch(`${TRIMBLE_API}${path}`, {
-          headers: authHeaders(token)
-        });
+        const res = await fetch(`${TRIMBLE_API}${path}`, { headers: authHeaders(token) });
         if (!res.ok) continue;
         const info = await res.json();
-        const found = String(
-          info?.projectId || info?.project?.id || info?.parentProjectId || ""
-        ).trim();
+        const found = String(info?.projectId || info?.project?.id || info?.parentProjectId || "").trim();
         if (found) {
           if (embedProjectInput) embedProjectInput.value = found;
           return found;
@@ -1699,24 +1786,14 @@ async function resolveProjectIdFromFileOrWorkspace(fileId, token) {
     }
   }
 
-  const waited = await waitForTrimbleProjectId(
-    PROJECT_ID_RETRY_LIMIT,
-    PROJECT_ID_RETRY_DELAY_MS
-  );
+  const waited = await waitForTrimbleProjectId(PROJECT_ID_RETRY_LIMIT, PROJECT_ID_RETRY_DELAY_MS);
   return waited.projectId || "";
 }
 
 loadTrimbleViewerBtn?.addEventListener("click", async () => {
   const token = getTrimbleAuthToken();
-  const selectedModelId = (
-    fileIdDropdown?.value ||
-    document.getElementById("fileId")?.value ||
-    ""
-  ).trim();
-
-  if (selectedModelId && embedModelInput) {
-    embedModelInput.value = selectedModelId;
-  }
+  const selectedModelId = (fileIdDropdown?.value || document.getElementById("fileId")?.value || "").trim();
+  if (selectedModelId && embedModelInput) embedModelInput.value = selectedModelId;
 
   viewerModeSelect.value = "trimble";
   setModelIQLoading(false);
@@ -1729,7 +1806,9 @@ loadTrimbleViewerBtn?.addEventListener("click", async () => {
     return;
   }
 
-  const projectId = await resolveProjectIdFromFileOrWorkspace(selectedModelId, token);
+  const selectedOption = fileIdDropdown?.selectedOptions?.[0];
+  const lookupId = (selectedOption && selectedOption.value === selectedModelId && selectedOption.dataset.fileId) || selectedModelId;
+  const projectId = await resolveProjectIdFromFileOrWorkspace(lookupId, token);
   if (!projectId) {
     const msg = "Not able to get the Project ID. Please refresh again.";
     setTrimbleStatus(msg, true);

@@ -299,8 +299,8 @@ body.trimble-view-mode #trimbleHierarchyType { display:block; }
     <div class="file-id-container">
       <select id="fileIdDropdown" onchange="document.getElementById('fileId').value = this.value">
         <option value="">Select Trimble File ID</option>
-        <!--option value="ke8qk7bOXLQ">CX-Leica-BCA WD.ifc</option>
-        <option value="OXG5eQTSgMU">test_model_color.ifc</option-->
+        <option value="ke8qk7bOXLQ">CX-Leica-BCA WD.ifc</option>
+        <option value="OXG5eQTSgMU">test_model_color.ifc</option>
       </select>
       <button id="scanIfcBtn" type="button" class="secondary" title="Scan all project folders for .ifc files">Scan .ifc</button>
       <input id="fileId" type="text" placeholder="Or enter Trimble File ID manually">
@@ -310,6 +310,8 @@ body.trimble-view-mode #trimbleHierarchyType { display:block; }
       <option value="ifc">File is .ifc (convert in browser)</option>
       <option value="frag">File is .frag (load directly)</option>
     </select>
+
+    <button id="loadTrimbleViewerBtn" type="button" class="secondary">Load Trimble Viewer</button>
 
     <button id="loadBtn" type="button">Load from Trimble</button>
     <button id="localBtn" type="button" class="secondary">Open local .ifc / .frag</button>
@@ -1432,7 +1434,8 @@ function renderTrimbleTree() {
   const q = exSearch.value.trim().toLowerCase(), root = document.createDocumentFragment(); let visibleRows = 0;
   const makeRow = ({ label, level, key, count, badge, hasChildren, isLoading, onCaretClick, onRowClick }) => {
     const row = document.createElement("div"); row.className = "tn" + (trimbleTreeState.selectedKey === key ? " sel" : ""); row.style.paddingLeft = `${8 + level * 14}px`;
-    const isExpanded = Boolean(q) || trimbleTreeState.expandedKeys.has(key), caret = document.createElement("span"); caret.className = "caret"; caret.textContent = isLoading ? "…" : (hasChildren ? (isExpanded ? "\u25BE" : "\u25B8") : "");
+    const isExpanded = Boolean(q) || trimbleTreeState.expandedKeys.has(key), caret = document.createElement("span"); caret.className = "caret";
+    caret.textContent = isLoading ? "…" : (hasChildren ? (isExpanded ? "\u25BE" : "\u25B8") : "");
     if (hasChildren && onCaretClick) caret.addEventListener("click", (e) => { e.stopPropagation(); onCaretClick(); });
     const lbl = document.createElement("span"); lbl.className = "lbl"; lbl.textContent = label; row.append(caret, lbl);
     if (badge) { const b = document.createElement("span"); b.className = "badge"; b.textContent = badge; row.appendChild(b); }
@@ -1662,6 +1665,80 @@ embedProjectInput?.addEventListener("input", () => {
   if (embedProjectInput.value.trim()) {
     loadProjectIfcFilesToDropdown({ retries: 1, showPopupOnFail: false });
   }
+});
+
+// ============================================================
+// LOAD TRIMBLE VIEWER (FROM DROPDOWN + PROJECT ID)
+// ============================================================
+
+const loadTrimbleViewerBtn = document.getElementById("loadTrimbleViewerBtn");
+
+async function resolveProjectIdFromFileOrWorkspace(fileId, token) {
+  let projectId = getTrimbleProjectId();
+  if (projectId) return projectId;
+
+  if (fileId && token) {
+    for (const path of [
+      `/files/fs/${encodeURIComponent(fileId)}`,
+      `/files/${encodeURIComponent(fileId)}`
+    ]) {
+      try {
+        const res = await fetch(`${TRIMBLE_API}${path}`, {
+          headers: authHeaders(token)
+        });
+        if (!res.ok) continue;
+        const info = await res.json();
+        const found = String(
+          info?.projectId || info?.project?.id || info?.parentProjectId || ""
+        ).trim();
+        if (found) {
+          if (embedProjectInput) embedProjectInput.value = found;
+          return found;
+        }
+      } catch (_) {}
+    }
+  }
+
+  const waited = await waitForTrimbleProjectId(
+    PROJECT_ID_RETRY_LIMIT,
+    PROJECT_ID_RETRY_DELAY_MS
+  );
+  return waited.projectId || "";
+}
+
+loadTrimbleViewerBtn?.addEventListener("click", async () => {
+  const token = getTrimbleAuthToken();
+  const selectedModelId = (
+    fileIdDropdown?.value ||
+    document.getElementById("fileId")?.value ||
+    ""
+  ).trim();
+
+  if (selectedModelId && embedModelInput) {
+    embedModelInput.value = selectedModelId;
+  }
+
+  viewerModeSelect.value = "trimble";
+  setModelIQLoading(false);
+  document.body.classList.add("trimble-view-mode");
+  setBottomMenuOpen(true);
+
+  if (!token) {
+    setTrimbleStatus("Enter your Trimble access token first.", true);
+    setStatus("Error: enter the Trimble access token first.");
+    return;
+  }
+
+  const projectId = await resolveProjectIdFromFileOrWorkspace(selectedModelId, token);
+  if (!projectId) {
+    const msg = "Not able to get the Project ID. Please refresh again.";
+    setTrimbleStatus(msg, true);
+    setStatus(`Error: ${msg}`);
+    showProjectIdPopup(msg);
+    return;
+  }
+
+  await runConnectWithLoading();
 });
 
 const _origInitializeTrimbleViewer = initializeTrimbleViewer;
