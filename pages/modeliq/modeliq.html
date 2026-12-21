@@ -42,16 +42,11 @@ html, body {
   background:var(--tb-gray);
 }
 
-#container {
-  width:100%;
-  height:100%;
-}
+#container { width:100%; height:100%; }
 
 #topMenu {
   position:absolute;
-  top:0;
-  left:0;
-  right:0;
+  top:0; left:0; right:0;
   height:56px;
   z-index:30;
   display:flex;
@@ -62,917 +57,185 @@ html, body {
   border-bottom:2px solid var(--tb-yellow);
 }
 
-.top-brand {
-  flex:1;
-  min-width:0;
-  display:flex;
-  align-items:center;
-  gap:10px;
-  color:#fff;
-  overflow:hidden;
-}
+.top-brand { flex:1; min-width:0; display:flex; align-items:center; gap:10px; color:#fff; overflow:hidden; }
+.ladyq-icon { width:38px; height:38px; flex-shrink:0; }
+.brand-text { min-width:0; display:flex; flex-direction:column; justify-content:center; line-height:1.1; }
+.brand-title-row { display:flex; align-items:baseline; gap:8px; min-width:0; }
+.brand-name { font-size:16px; font-weight:800; letter-spacing:2px; color:#fff; white-space:nowrap; }
+.brand-subtitle { color:var(--ladyq-red); font-size:10px; font-weight:700; letter-spacing:1.4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.brand-description { color:#B8C3D3; font-size:9.5px; letter-spacing:0.8px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-.ladyq-icon {
-  width:38px;
-  height:38px;
-  flex-shrink:0;
-}
-
-.brand-text {
-  min-width:0;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  line-height:1.1;
-}
-
-.brand-title-row {
-  display:flex;
-  align-items:baseline;
-  gap:8px;
-  min-width:0;
-}
-
-.brand-name {
-  font-size:16px;
-  font-weight:800;
-  letter-spacing:2px;
-  color:#fff;
-  white-space:nowrap;
-}
-
-.brand-subtitle {
-  color:var(--ladyq-red);
-  font-size:10px;
-  font-weight:700;
-  letter-spacing:1.4px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-
-.brand-description {
-  color:#B8C3D3;
-  font-size:9.5px;
-  letter-spacing:0.8px;
-  margin-top:2px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-
-#topMenu button {
-  width:40px;
-  height:40px;
-  margin:0;
-  padding:8px;
-  border-radius:8px;
-  background:var(--tb-dark);
-  flex-shrink:0;
-}
-
+#topMenu button { width:40px; height:40px; margin:0; padding:8px; border-radius:8px; background:var(--tb-dark); flex-shrink:0; }
 #topMenu button:hover { background:var(--tb-blue); }
-
-#topMenu button:focus-visible {
-  outline:2px solid #fff;
-  outline-offset:2px;
-}
-
-#topMenu svg {
-  width:24px;
-  height:24px;
-  stroke:currentColor;
-  stroke-width:1.8;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  fill:none;
-}
-
-#topMenu .ladyq-icon {
-  stroke:none;
-}
-
+#topMenu button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+#topMenu svg { width:24px; height:24px; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+#topMenu .ladyq-icon { stroke:none; }
 #topMenu svg[hidden] { display:none; }
 
-#viewerMode {
-  width:auto;
-  max-width:230px;
-  min-width:165px;
-  margin:0;
-  padding:9px 10px;
-  font-size:12px;
-  flex-shrink:0;
-}
+#viewerMode { width:auto; max-width:230px; min-width:165px; margin:0; padding:9px 10px; font-size:12px; flex-shrink:0; }
 
-#toolbar {
-  top:71px;
-  left:15px;
-  width:300px;
-  height:420px;
-}
-
-#propsPanel {
-  display:none;
-  top:72px;
-  right:15px;
-  width:360px;
-  height:400px;
-  z-index:180;
-}
-
-#explorerPanel {
-  display:none;
-  top:72px;
-  left:15px;
-  width:340px;
-  height:460px;
-  z-index:180;
-}
+#toolbar { top:71px; left:15px; width:300px; height:420px; }
+#propsPanel { display:none; top:72px; right:15px; width:360px; height:400px; z-index:180; }
+#explorerPanel { display:none; top:72px; left:15px; width:340px; height:460px; z-index:180; }
 
 .fpanel {
-  position:absolute;
-  z-index:10;
-  min-width:240px;
-  min-height:120px;
-  display:flex;
-  flex-direction:column;
-  background:rgba(37,42,46,.97);
-  color:#fff;
-  border-radius:8px;
-  border:1px solid var(--tb-dark);
-  box-shadow:0 4px 16px rgba(0,0,0,.45);
-  overflow:hidden;
+  position:absolute; z-index:10; min-width:240px; min-height:120px;
+  display:flex; flex-direction:column; background:rgba(37,42,46,.97); color:#fff;
+  border-radius:8px; border:1px solid var(--tb-dark); box-shadow:0 4px 16px rgba(0,0,0,.45); overflow:hidden;
 }
-
-.fpanel.dragging,
-.fpanel.resizing {
-  user-select:none;
-}
+.fpanel.dragging, .fpanel.resizing { user-select:none; }
 
 .fheader {
-  display:flex;
-  align-items:center;
-  gap:6px;
-  padding:8px 8px 8px 12px;
-  background:var(--tb-dark);
-  border-bottom:2px solid var(--tb-yellow);
-  cursor:move;
-  user-select:none;
-  touch-action:none;
-  flex:0 0 auto;
+  display:flex; align-items:center; gap:6px; padding:8px 8px 8px 12px;
+  background:var(--tb-dark); border-bottom:2px solid var(--tb-yellow);
+  cursor:move; user-select:none; touch-action:none; flex:0 0 auto;
 }
+.fheader strong { flex:1; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-.fheader strong {
-  flex:1;
-  font-size:14px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-
-.win-btn {
-  width:28px;
-  height:28px;
-  margin:0;
-  padding:0;
-  border-radius:6px;
-  background:rgba(255,255,255,.14);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex:0 0 auto;
-}
-
+.win-btn { width:28px; height:28px; margin:0; padding:0; border-radius:6px; background:rgba(255,255,255,.14); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
 .win-btn:hover { background:var(--tb-yellow); }
 .win-btn:hover svg { stroke:var(--tb-gray); }
+.win-btn svg { width:14px; height:14px; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none; }
 
-.win-btn svg {
-  width:14px;
-  height:14px;
-  stroke:#fff;
-  stroke-width:2;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  fill:none;
-}
-
-.fbody {
-  flex:1 1 auto;
-  overflow:auto;
-  padding:4px 15px 15px;
-  min-height:0;
-}
+.fbody { flex:1 1 auto; overflow:auto; padding:4px 15px 15px; min-height:0; }
 
 .fhandle {
-  position:absolute;
-  right:0;
-  bottom:0;
-  width:22px;
-  height:22px;
-  cursor:nwse-resize;
-  touch-action:none;
-  z-index:5;
-  background:linear-gradient(
-    135deg,
-    transparent 50%,
-    #fbad26 50%,
-    #fbad26 56%,
-    transparent 56%,
-    transparent 68%,
-    #fbad26 68%,
-    #fbad26 74%,
-    transparent 74%
-  );
+  position:absolute; right:0; bottom:0; width:22px; height:22px; cursor:nwse-resize; touch-action:none; z-index:5;
+  background:linear-gradient(135deg, transparent 50%, #fbad26 50%, #fbad26 56%, transparent 56%, transparent 68%, #fbad26 68%, #fbad26 74%, transparent 74%);
 }
 
 .fpanel.minimized { height:auto !important; min-height:0 !important; }
-.fpanel.minimized .fbody,
-.fpanel.minimized .fhandle { display:none !important; }
-
+.fpanel.minimized .fbody, .fpanel.minimized .fhandle { display:none !important; }
 .fpanel.maximized { border-radius:0; }
 .fpanel.maximized .fheader { cursor:default; }
 .fpanel.maximized .fhandle { display:none; }
 
-#openPanelBtn {
-  position:absolute;
-  top:71px;
-  left:15px;
-  z-index:10;
-  width:auto;
-  margin:0;
-  padding:8px 12px;
-  border-radius:8px;
-  background:var(--tb-blue);
-  border-bottom:2px solid var(--tb-yellow);
-  display:none;
-}
+#openPanelBtn { position:absolute; top:71px; left:15px; z-index:10; width:auto; margin:0; padding:8px 12px; border-radius:8px; background:var(--tb-blue); border-bottom:2px solid var(--tb-yellow); display:none; }
 
-.file-id-container {
-  display:flex;
-  gap:8px;
-  width:100%;
-}
+.file-id-container { display:flex; gap:8px; width:100%; }
+.file-id-container select, .file-id-container input { flex:1; min-width:0; }
 
-.file-id-container select,
-.file-id-container input {
-  flex:1;
-  min-width:0;
-}
-
-input, select, button {
-  width:100%;
-  padding:10px;
-  margin-top:8px;
-  border-radius:5px;
-  border:none;
-}
-
-button {
-  background:var(--tb-blue);
-  color:#fff;
-  cursor:pointer;
-  font-weight:bold;
-}
-
+input, select, button { width:100%; padding:10px; margin-top:8px; border-radius:5px; border:none; }
+button { background:var(--tb-blue); color:#fff; cursor:pointer; font-weight:bold; }
 button:hover { background:var(--tb-dark); }
 button.secondary { background:var(--tb-dark); }
 button.secondary:hover { background:var(--tb-blue); }
 button.tertiary { background:var(--tb-gray-3); }
 button.tertiary:hover { background:var(--tb-gray-2); }
 
-label.row {
-  display:flex;
-  align-items:center;
-  gap:8px;
-  margin-top:12px;
-  font-size:14px;
-  cursor:pointer;
-}
+label.row { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:14px; cursor:pointer; }
+label.row input { width:18px; height:18px; margin:0; padding:0; accent-color:var(--tb-yellow); }
 
-label.row input {
-  width:18px;
-  height:18px;
-  margin:0;
-  padding:0;
-  accent-color:var(--tb-yellow);
-}
+#selectionModes { display:flex; gap:6px; margin-top:10px; }
+#selectionModes button { width:40px; height:36px; margin:0; padding:7px; background:var(--tb-gray-3); }
+#selectionModes button[aria-pressed="true"] { background:var(--tb-yellow); color:var(--tb-gray); }
+#selectionModes button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+#selectionModes svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 
-#selectionModes {
-  display:flex;
-  gap:6px;
-  margin-top:10px;
-}
+#transparencyLabel { display:block; margin-top:12px; font-size:14px; }
+#transparency { padding:0; accent-color:var(--tb-yellow); }
 
-#selectionModes button {
-  width:40px;
-  height:36px;
-  margin:0;
-  padding:7px;
-  background:var(--tb-gray-3);
-}
+#areaSelectionBox { position:fixed; z-index:9; display:none; border:1px solid var(--tb-yellow); background:rgba(251,173,38,.18); pointer-events:none; }
 
-#selectionModes button[aria-pressed="true"] {
-  background:var(--tb-yellow);
-  color:var(--tb-gray);
-}
-
-#selectionModes button:focus-visible {
-  outline:2px solid #fff;
-  outline-offset:2px;
-}
-
-#selectionModes svg {
-  width:22px;
-  height:22px;
-  fill:none;
-  stroke:currentColor;
-  stroke-width:1.8;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-}
-
-#transparencyLabel {
-  display:block;
-  margin-top:12px;
-  font-size:14px;
-}
-
-#transparency {
-  padding:0;
-  accent-color:var(--tb-yellow);
-}
-
-#areaSelectionBox {
-  position:fixed;
-  z-index:9;
-  display:none;
-  border:1px solid var(--tb-yellow);
-  background:rgba(251,173,38,.18);
-  pointer-events:none;
-}
-
-input, select {
-  background:#1b1f22;
-  color:#fff;
-  border:1px solid var(--tb-gray-3);
-}
-
-input:focus, select:focus {
-  outline:none;
-  border-color:var(--tb-yellow);
-}
-
+input, select { background:#1b1f22; color:#fff; border:1px solid var(--tb-gray-3); }
+input:focus, select:focus { outline:none; border-color:var(--tb-yellow); }
 input::placeholder { color:#8b949b; }
 
-#fileList {
-  margin-top:8px;
-  display:none;
-  flex-direction:column;
-  gap:4px;
-}
-
-#fileList .frow {
-  display:flex;
-  align-items:center;
-  gap:8px;
-  padding:6px 8px;
-  background:#1b1f22;
-  border:1px solid var(--tb-gray-3);
-  border-radius:5px;
-  font-size:13px;
-}
-
-#fileList .frow input {
-  width:18px;
-  height:18px;
-  margin:0;
-  padding:0;
-  accent-color:var(--tb-yellow);
-  flex:0 0 18px;
-  cursor:pointer;
-}
-
-#fileList .fname {
-  flex:1 1 auto;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  cursor:pointer;
-}
-
+#fileList { margin-top:8px; display:none; flex-direction:column; gap:4px; }
+#fileList .frow { display:flex; align-items:center; gap:8px; padding:6px 8px; background:#1b1f22; border:1px solid var(--tb-gray-3); border-radius:5px; font-size:13px; }
+#fileList .frow input { width:18px; height:18px; margin:0; padding:0; accent-color:var(--tb-yellow); flex:0 0 18px; cursor:pointer; }
+#fileList .fname { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
 #fileList .frow.hidden-file .fname { opacity:.45; }
-
-#fileList .fdel {
-  width:26px;
-  height:26px;
-  margin:0;
-  padding:0;
-  flex:0 0 26px;
-  border-radius:5px;
-  background:transparent;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-}
-
+#fileList .fdel { width:26px; height:26px; margin:0; padding:0; flex:0 0 26px; border-radius:5px; background:transparent; display:flex; align-items:center; justify-content:center; }
 #fileList .fdel:hover { background:#c0392b; }
+#fileList .fdel svg { width:15px; height:15px; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none; }
 
-#fileList .fdel svg {
-  width:15px;
-  height:15px;
-  stroke:#fff;
-  stroke-width:2;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  fill:none;
-}
+#status { margin-top:12px; font-size:13px; color:var(--tb-yellow); overflow-wrap:anywhere; }
 
-#status {
-  margin-top:12px;
-  font-size:13px;
-  color:var(--tb-yellow);
-  overflow-wrap:anywhere;
-}
+#propTabs { display:flex; gap:4px; overflow-x:auto; padding:6px 8px 0; flex:0 0 auto; background:#1b1f22; border-bottom:2px solid var(--tb-blue); }
+#propTabs .tab { width:auto; margin:0; padding:7px 12px; border-radius:6px 6px 0 0; background:var(--tb-gray-2); color:#cbd5db; font-size:12px; font-weight:normal; white-space:nowrap; flex:0 0 auto; }
+#propTabs .tab:hover { background:var(--tb-dark); color:#fff; }
+#propTabs .tab.active { background:var(--tb-blue); color:#fff; font-weight:bold; border-bottom:3px solid var(--tb-yellow); }
 
-/* Properties panel */
+#propContent { flex:1 1 auto; overflow:auto; padding:0; min-height:0; }
+#propContent table { width:100%; border-collapse:collapse; font-size:13px; }
+#propContent td { padding:7px 10px; border-bottom:1px solid var(--tb-gray-2); vertical-align:top; overflow-wrap:anywhere; }
+#propContent td:first-child { width:42%; color:var(--tb-yellow); font-weight:bold; }
+#propContent tr:nth-child(even) td { background:rgba(255,255,255,.03); }
+#propContent pre.raw-json { margin:0; padding:12px; font-size:12px; line-height:1.45; color:#e2e8f0; white-space:pre-wrap; word-break:break-word; font-family:Consolas,Monaco,"Courier New",monospace; }
+#propMsg { padding:14px; font-size:13px; color:#cbd5db; }
 
-#propTabs {
-  display:flex;
-  gap:4px;
-  overflow-x:auto;
-  padding:6px 8px 0;
-  flex:0 0 auto;
-  background:#1b1f22;
-  border-bottom:2px solid var(--tb-blue);
-}
+#propNav { display:none; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; background:var(--tb-gray-2); flex:0 0 auto; font-size:13px; }
+#propNav button { width:auto; margin:0; padding:6px 14px; }
+#propNavLabel { color:var(--tb-yellow); font-weight:bold; }
 
-#propTabs .tab {
-  width:auto;
-  margin:0;
-  padding:7px 12px;
-  border-radius:6px 6px 0 0;
-  background:var(--tb-gray-2);
-  color:#cbd5db;
-  font-size:12px;
-  font-weight:normal;
-  white-space:nowrap;
-  flex:0 0 auto;
-}
-
-#propTabs .tab:hover {
-  background:var(--tb-dark);
-  color:#fff;
-}
-
-#propTabs .tab.active {
-  background:var(--tb-blue);
-  color:#fff;
-  font-weight:bold;
-  border-bottom:3px solid var(--tb-yellow);
-}
-
-#propContent {
-  flex:1 1 auto;
-  overflow:auto;
-  padding:0;
-  min-height:0;
-}
-
-#propContent table {
-  width:100%;
-  border-collapse:collapse;
-  font-size:13px;
-}
-
-#propContent td {
-  padding:7px 10px;
-  border-bottom:1px solid var(--tb-gray-2);
-  vertical-align:top;
-  overflow-wrap:anywhere;
-}
-
-#propContent td:first-child {
-  width:42%;
-  color:var(--tb-yellow);
-  font-weight:bold;
-}
-
-#propContent tr:nth-child(even) td {
-  background:rgba(255,255,255,.03);
-}
-
-#propContent pre.raw-json {
-  margin:0;
-  padding:12px;
-  font-size:12px;
-  line-height:1.45;
-  color:#e2e8f0;
-  white-space:pre-wrap;
-  word-break:break-word;
-  font-family:Consolas,Monaco,"Courier New",monospace;
-}
-
-#propMsg {
-  padding:14px;
-  font-size:13px;
-  color:#cbd5db;
-}
-
-/* Previous / next and Model Explorer */
-
-#propNav {
-  display:none;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  padding:6px 8px;
-  background:var(--tb-gray-2);
-  flex:0 0 auto;
-  font-size:13px;
-}
-
-#propNav button {
-  width:auto;
-  margin:0;
-  padding:6px 14px;
-}
-
-#propNavLabel {
-  color:var(--tb-yellow);
-  font-weight:bold;
-}
-
-#exTop {
-  padding:8px;
-  background:#1b1f22;
-  border-bottom:2px solid var(--tb-blue);
-  flex:0 0 auto;
-}
-
+#exTop { padding:8px; background:#1b1f22; border-bottom:2px solid var(--tb-blue); flex:0 0 auto; }
 #exTop input { margin-top:0; }
 #exBtns { display:flex; gap:6px; }
+#exBtns button { margin-top:6px; padding:8px 6px; font-size:13px; }
 
-#exBtns button {
-  margin-top:6px;
-  padding:8px 6px;
-  font-size:13px;
-}
-
-#tree {
-  flex:1 1 auto;
-  overflow:auto;
-  padding:4px 0;
-  font-size:13px;
-  min-height:0;
-  contain:layout style;
-}
-
-#tree .tn {
-  display:flex;
-  align-items:center;
-  gap:4px;
-  padding:6px 8px;
-  cursor:pointer;
-  border-left:3px solid transparent;
-}
-
+#tree { flex:1 1 auto; overflow:auto; padding:4px 0; font-size:13px; min-height:0; contain:layout style; }
+#tree .tn { display:flex; align-items:center; gap:4px; padding:6px 8px; cursor:pointer; border-left:3px solid transparent; }
 #tree .tn:hover { background:rgba(255,255,255,.06); }
+#tree .tn.sel { background:rgba(251,173,38,.22); border-left-color:var(--tb-yellow); }
+#tree .caret { width:18px; text-align:center; color:var(--tb-yellow); flex:0 0 18px; user-select:none; }
+#tree .lbl { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#tree .badge { color:#9fb3c8; font-size:10px; padding:1px 5px; border-radius:4px; background:rgba(255,255,255,.06); flex:0 0 auto; }
+#tree .cnt { color:#8b949b; font-size:11px; flex:0 0 auto; }
+#tree .note { padding:12px; color:#cbd5db; }
 
-#tree .tn.sel {
-  background:rgba(251,173,38,.22);
-  border-left-color:var(--tb-yellow);
-}
+#axisGizmo { position:absolute; left:16px; bottom:14px; z-index:15; width:104px; height:104px; pointer-events:none; user-select:none; }
+#axisGizmo canvas { display:block; width:100%; height:100%; }
 
-#tree .caret {
-  width:18px;
-  text-align:center;
-  color:var(--tb-yellow);
-  flex:0 0 18px;
-  user-select:none;
-}
+#menuToggle { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:21; width:48px; height:36px; padding:0; margin:0; border-radius:18px; background:var(--tb-gray); border:1px solid var(--tb-yellow); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 10px rgba(0,0,0,.4); }
+#menuToggle svg { width:22px; height:22px; stroke:var(--tb-yellow); stroke-width:2; stroke-linecap:round; fill:none; }
 
-#tree .lbl {
-  flex:1 1 auto;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-#tree .badge {
-  color:#9fb3c8;
-  font-size:10px;
-  padding:1px 5px;
-  border-radius:4px;
-  background:rgba(255,255,255,.06);
-  flex:0 0 auto;
-}
-
-#tree .cnt {
-  color:#8b949b;
-  font-size:11px;
-  flex:0 0 auto;
-}
-
-#tree .note {
-  padding:12px;
-  color:#cbd5db;
-}
-
-/* Axis gizmo */
-
-#axisGizmo {
-  position:absolute;
-  left:16px;
-  bottom:14px;
-  z-index:15;
-  width:104px;
-  height:104px;
-  pointer-events:none;
-  user-select:none;
-}
-
-#axisGizmo canvas {
-  display:block;
-  width:100%;
-  height:100%;
-}
-
-/* Bottom menu */
-
-#menuToggle {
-  position:absolute;
-  left:50%;
-  bottom:12px;
-  transform:translateX(-50%);
-  z-index:21;
-  width:48px;
-  height:36px;
-  padding:0;
-  margin:0;
-  border-radius:18px;
-  background:var(--tb-gray);
-  border:1px solid var(--tb-yellow);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  box-shadow:0 2px 10px rgba(0,0,0,.4);
-}
-
-#menuToggle svg {
-  width:22px;
-  height:22px;
-  stroke:var(--tb-yellow);
-  stroke-width:2;
-  stroke-linecap:round;
-  fill:none;
-}
-
-#bottomMenu {
-  position:absolute;
-  left:0;
-  right:0;
-  bottom:0;
-  z-index:210;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  gap:14px;
-  padding:14px 12px 58px;
-  background:var(--tb-gray);
-  border-top:2px solid var(--tb-yellow);
-  border-radius:16px 16px 0 0;
-  box-shadow:0 -2px 12px rgba(0,0,0,.4);
-  transform:translateY(100%);
-  transition:transform .25s ease;
-}
-
+#bottomMenu { position:absolute; left:0; right:0; bottom:0; z-index:210; display:flex; justify-content:center; align-items:center; gap:14px; padding:14px 12px 58px; background:var(--tb-gray); border-top:2px solid var(--tb-yellow); border-radius:16px 16px 0 0; box-shadow:0 -2px 12px rgba(0,0,0,.4); transform:translateY(100%); transition:transform .25s ease; }
 #bottomMenu.open { transform:translateY(0); }
-
-#bottomMenu .menu-btn {
-  width:52px;
-  height:52px;
-  margin:0;
-  padding:0;
-  border-radius:12px;
-  background:var(--tb-dark);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-}
-
-#bottomMenu .menu-btn svg {
-  width:26px;
-  height:26px;
-  stroke:#fff;
-  stroke-width:1.8;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  fill:none;
-}
-
+#bottomMenu .menu-btn { width:52px; height:52px; margin:0; padding:0; border-radius:12px; background:var(--tb-dark); display:flex; align-items:center; justify-content:center; }
+#bottomMenu .menu-btn svg { width:26px; height:26px; stroke:#fff; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; fill:none; }
 #bottomMenu .menu-btn.active { background:var(--tb-yellow); }
 #bottomMenu .menu-btn.active svg { stroke:var(--tb-gray); }
 
-/* Embedded Trimble Connect viewer */
+#trimbleViewerContainer { display:none; position:absolute; top:56px; left:0; right:0; bottom:0; z-index:25; background:#252a2e; }
+#trimbleViewerFrame { display:block; width:100%; height:100%; border:0; background:#252a2e; }
 
-#trimbleViewerContainer {
-  display:none;
-  position:absolute;
-  top:56px;
-  left:0;
-  right:0;
-  bottom:0;
-  z-index:25;
-  background:#252a2e;
+#trimbleLoadingOverlay, #modeliqLoadingOverlay {
+  display:none; position:absolute; inset:0; z-index:35; background:rgba(37,42,46,.92);
+  backdrop-filter:blur(3px); flex-direction:column; align-items:center; justify-content:center;
+  gap:12px; padding:24px; text-align:center; color:#fff;
 }
+#modeliqLoadingOverlay { position:fixed; top:56px; left:0; right:0; bottom:0; inset:auto; z-index:220; }
+#trimbleLoadingOverlay.open, #modeliqLoadingOverlay.open { display:flex; }
 
-#trimbleViewerFrame {
-  display:block;
-  width:100%;
-  height:100%;
-  border:0;
-  background:#252a2e;
-}
+.trimble-spinner { width:44px; height:44px; border:4px solid rgba(255,255,255,.18); border-top-color:var(--tb-yellow); border-radius:50%; animation:trimbleSpin .85s linear infinite; }
+@keyframes trimbleSpin { to { transform:rotate(360deg); } }
 
-#trimbleLoadingOverlay,
-#modeliqLoadingOverlay {
-  display:none;
-  position:absolute;
-  inset:0;
-  z-index:35;
-  background:rgba(37,42,46,.92);
-  backdrop-filter:blur(3px);
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:12px;
-  padding:24px;
-  text-align:center;
-  color:#fff;
-}
+#trimbleLoadingTitle, #modeliqLoadingTitle { font-size:15px; font-weight:bold; color:var(--tb-yellow); }
+#trimbleLoadingDetail, #modeliqLoadingDetail { font-size:13px; color:#e2e8f0; max-width:360px; }
+#trimbleLoadingDismiss, #modeliqLoadingDismiss { display:none; width:auto; margin-top:4px; padding:8px 16px; font-size:12px; }
 
-#modeliqLoadingOverlay {
-  position:fixed;
-  top:56px;
-  left:0;
-  right:0;
-  bottom:0;
-  inset:auto;
-  z-index:220;
-}
+body.trimble-view-mode #container, body.trimble-view-mode #axisGizmo, body.trimble-view-mode #toolbar, body.trimble-view-mode #areaSelectionBox, body.trimble-view-mode #openPanelBtn { display:none !important; }
+body.trimble-view-mode #trimbleViewerContainer { display:block; z-index:25; }
+body.trimble-view-mode #topMenu { position:fixed; top:0; left:0; right:0; z-index:240; }
+body.trimble-view-mode .fpanel:not(.fpanel-custom-placed) { z-index:230; }
+body.trimble-view-mode #bottomMenu { position:fixed; left:0; right:0; bottom:0; display:flex !important; z-index:250; transform:translateY(100%); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(37,42,46,.98); transition:transform .25s ease; }
+body.trimble-view-mode #bottomMenu.open { transform:translateY(0); }
+body.trimble-view-mode #menuToggle { position:fixed; display:flex !important; left:50%; bottom:12px; z-index:260; }
+body.trimble-view-mode.trimble-menu-open #menuToggle { bottom:82px; }
+body.trimble-view-mode.trimble-menu-open #trimbleViewerContainer { bottom:76px !important; }
+body.trimble-view-mode #tree, body.trimble-view-mode #propContent { min-height:0; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+body.trimble-view-mode #trimbleHierarchyType { display:block; }
 
-#trimbleLoadingOverlay.open,
-#modeliqLoadingOverlay.open {
-  display:flex;
-}
-
-.trimble-spinner {
-  width:44px;
-  height:44px;
-  border:4px solid rgba(255,255,255,.18);
-  border-top-color:var(--tb-yellow);
-  border-radius:50%;
-  animation:trimbleSpin .85s linear infinite;
-}
-
-@keyframes trimbleSpin {
-  to { transform:rotate(360deg); }
-}
-
-#trimbleLoadingTitle,
-#modeliqLoadingTitle {
-  font-size:15px;
-  font-weight:bold;
-  color:var(--tb-yellow);
-}
-
-#trimbleLoadingDetail,
-#modeliqLoadingDetail {
-  font-size:13px;
-  color:#e2e8f0;
-  max-width:360px;
-}
-
-#trimbleLoadingDismiss,
-#modeliqLoadingDismiss {
-  display:none;
-  width:auto;
-  margin-top:4px;
-  padding:8px 16px;
-  font-size:12px;
-}
-
-body.trimble-view-mode #container,
-body.trimble-view-mode #axisGizmo,
-body.trimble-view-mode #toolbar,
-body.trimble-view-mode #areaSelectionBox,
-body.trimble-view-mode #openPanelBtn {
-  display:none !important;
-}
-
-body.trimble-view-mode #trimbleViewerContainer {
-  display:block;
-  z-index:25;
-}
-
-body.trimble-view-mode #topMenu {
-  position:fixed;
-  top:0;
-  left:0;
-  right:0;
-  z-index:240;
-}
-
-body.trimble-view-mode .fpanel:not(.fpanel-custom-placed) {
-  z-index:230;
-}
-
-body.trimble-view-mode #bottomMenu {
-  position:fixed;
-  left:0;
-  right:0;
-  bottom:0;
-  display:flex !important;
-  z-index:250;
-  transform:translateY(100%);
-  padding:10px 12px calc(10px + env(safe-area-inset-bottom));
-  background:rgba(37,42,46,.98);
-  transition:transform .25s ease;
-}
-
-body.trimble-view-mode #bottomMenu.open {
-  transform:translateY(0);
-}
-
-body.trimble-view-mode #menuToggle {
-  position:fixed;
-  display:flex !important;
-  left:50%;
-  bottom:12px;
-  z-index:260;
-}
-
-body.trimble-view-mode.trimble-menu-open #menuToggle {
-  bottom:82px;
-}
-
-body.trimble-view-mode.trimble-menu-open #trimbleViewerContainer {
-  bottom:76px !important;
-}
-
-body.trimble-view-mode #tree,
-body.trimble-view-mode #propContent {
-  min-height:0;
-  overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;
-}
-
-body.trimble-view-mode #trimbleHierarchyType {
-  display:block;
-}
-
-@media(max-width:760px) {
-  .brand-description {
-    display:none;
-  }
-}
-
+@media(max-width:760px) { .brand-description { display:none; } }
 @media(max-width:600px) {
-  #topMenu {
-    padding:6px 8px;
-    gap:5px;
-  }
-
-  .top-brand {
-    gap:7px;
-  }
-
-  .ladyq-icon {
-    width:32px;
-    height:32px;
-  }
-
-  .brand-title-row {
-    flex-direction:column;
-    gap:1px;
-  }
-
-  .brand-name {
-    font-size:13px;
-    letter-spacing:1.4px;
-  }
-
-  .brand-subtitle {
-    font-size:8.5px;
-    letter-spacing:0.8px;
-  }
-
-  #viewerMode {
-    min-width:120px;
-    max-width:148px;
-    font-size:11px;
-    padding:8px 5px;
-  }
+  #topMenu { padding:6px 8px; gap:5px; }
+  .top-brand { gap:7px; }
+  .ladyq-icon { width:32px; height:32px; }
+  .brand-title-row { flex-direction:column; gap:1px; }
+  .brand-name { font-size:13px; letter-spacing:1.4px; }
+  .brand-subtitle { font-size:8.5px; letter-spacing:0.8px; }
+  #viewerMode { min-width:120px; max-width:148px; font-size:11px; padding:8px 5px; }
 }
 </style>
 
@@ -1015,7 +278,6 @@ body.trimble-view-mode #trimbleHierarchyType {
         <circle cx="86" cy="84" r="7"/>
       </g>
     </svg>
-
     <div class="brand-text">
       <div class="brand-title-row">
         <span class="brand-name">LADYQ</span>
@@ -1041,19 +303,12 @@ body.trimble-view-mode #trimbleHierarchyType {
   </button>
 </nav>
 
-<!-- LADYQ toolbar -->
 <div id="toolbar" class="fpanel">
   <div id="panelHeader" class="fheader">
     <strong>Model controller</strong>
-    <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize">
-      <svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg>
-    </button>
-    <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize">
-      <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
-    </button>
-    <button type="button" class="win-btn close win-close" title="Close" aria-label="Close">
-      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
+    <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg></button>
+    <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
+    <button type="button" class="win-btn close win-close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 
   <div id="panelBody" class="fbody">
@@ -1062,8 +317,8 @@ body.trimble-view-mode #trimbleHierarchyType {
     <div class="file-id-container">
       <select id="fileIdDropdown" onchange="document.getElementById('fileId').value = this.value">
         <option value="">Select Trimble File ID</option>
-        <!--option value="ke8qk7bOXLQ">CX-Leica-BCA WD.ifc</option>
-        <option value="OXG5eQTSgMU">test_model_color.ifc</option-->
+        <option value="ke8qk7bOXLQ">CX-Leica-BCA WD.ifc</option>
+        <option value="OXG5eQTSgMU">test_model_color.ifc</option>
       </select>
       <input id="fileId" type="text" placeholder="Or enter Trimble File ID manually">
     </div>
@@ -1086,29 +341,16 @@ body.trimble-view-mode #trimbleHierarchyType {
       <div id="trimbleEmbedStatus" style="font-size:12px;color:#fbad26;margin-top:8px;">Not connected</div>
     </div>
 
-    <label class="row">
-      <input type="checkbox" id="gridToggle" checked>
-      Show grid
-    </label>
+    <label class="row"><input type="checkbox" id="gridToggle" checked>Show grid</label>
 
     <div id="selectionModes" role="group" aria-label="Selection mode">
-      <button type="button" data-mode="single" title="Single selection" aria-label="Single selection" aria-pressed="true">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-7 1-3 7z"/></svg>
-      </button>
-      <button type="button" data-mode="multi" title="Multi selection (or Ctrl/Cmd+Click)" aria-label="Multi selection" aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 6-4 1-2 5z"/><path d="M15 14h6M18 11v6"/></svg>
-      </button>
-      <button type="button" data-mode="area" title="Area selection" aria-label="Area selection" aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M10 10h4v4h-4z"/></svg>
-      </button>
-      <button type="button" data-mode="assembly" title="Assembly selection" aria-label="Assembly selection" aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4v8l-8 4-8-4V6zM4 6l8 4 8-4M12 10v8M4 18l8 4 8-4"/></svg>
-      </button>
+      <button type="button" data-mode="single" title="Single selection" aria-label="Single selection" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-7 1-3 7z"/></svg></button>
+      <button type="button" data-mode="multi" title="Multi selection (or Ctrl/Cmd+Click)" aria-label="Multi selection" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 6-4 1-2 5z"/><path d="M15 14h6M18 11v6"/></svg></button>
+      <button type="button" data-mode="area" title="Area selection" aria-label="Area selection" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M10 10h4v4h-4z"/></svg></button>
+      <button type="button" data-mode="assembly" title="Assembly selection" aria-label="Assembly selection" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4v8l-8 4-8-4V6zM4 6l8 4 8-4M12 10v8M4 18l8 4 8-4"/></svg></button>
     </div>
 
-    <label id="transparencyLabel" for="transparency">
-      Opacity <output id="transparencyValue">100%</output>
-    </label>
+    <label id="transparencyLabel" for="transparency">Opacity <output id="transparencyValue">100%</output></label>
     <input id="transparency" type="range" min="0" max="100" step="1" value="100">
 
     <select id="viewSelect" title="Views">
@@ -1125,27 +367,18 @@ body.trimble-view-mode #trimbleHierarchyType {
     <div id="fileList" aria-label="Loaded files"></div>
     <div id="status">Ready</div>
   </div>
-
   <div id="resizeHandle" class="fhandle" title="Drag to resize"></div>
 </div>
 
 <button id="openPanelBtn" type="button">Trimble Viewer</button>
 
-<!-- Properties panel -->
 <div id="propsPanel" class="fpanel">
   <div class="fheader">
     <strong id="propTitle">Properties &amp; Data</strong>
-    <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize">
-      <svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg>
-    </button>
-    <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize">
-      <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
-    </button>
-    <button type="button" class="win-btn close win-close" title="Close" aria-label="Close">
-      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
+    <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg></button>
+    <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
+    <button type="button" class="win-btn close win-close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-
   <div class="fbody" style="padding:0;display:flex;flex-direction:column;overflow:hidden;">
     <div id="propNav">
       <button id="propPrev" type="button" class="secondary" aria-label="Previous object">&#9664; Prev</button>
@@ -1153,29 +386,18 @@ body.trimble-view-mode #trimbleHierarchyType {
       <button id="propNext" type="button" class="secondary" aria-label="Next object">Next &#9654;</button>
     </div>
     <div id="propTabs"></div>
-    <div id="propContent">
-      <div id="propMsg">Click or select an object to inspect attributes, property sets, and data.</div>
-    </div>
+    <div id="propContent"><div id="propMsg">Click or select an object to inspect attributes, property sets, and data.</div></div>
   </div>
-
   <div class="fhandle" title="Drag to resize"></div>
 </div>
 
-<!-- Model Explorer -->
 <div id="explorerPanel" class="fpanel">
   <div class="fheader">
     <strong>Model Explorer</strong>
-    <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize">
-      <svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg>
-    </button>
-    <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize">
-      <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
-    </button>
-    <button type="button" class="win-btn close win-close" title="Close" aria-label="Close">
-      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
+    <button type="button" class="win-btn win-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg></button>
+    <button type="button" class="win-btn win-max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
+    <button type="button" class="win-btn close win-close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-
   <div class="fbody" style="padding:0;display:flex;flex-direction:column;overflow:hidden;">
     <div id="exTop">
       <input id="exSearch" type="search" placeholder="Search tree...">
@@ -1191,16 +413,11 @@ body.trimble-view-mode #trimbleHierarchyType {
         <button id="exReset" type="button" class="tertiary">Reset</button>
       </div>
     </div>
-
-    <div id="tree">
-      <div class="note">Load a model to see its tree.</div>
-    </div>
+    <div id="tree"><div class="note">Load a model to see its tree.</div></div>
   </div>
-
   <div class="fhandle" title="Drag to resize"></div>
 </div>
 
-<!-- LADYQ Three.js viewer -->
 <div id="container"></div>
 
 <div id="modeliqLoadingOverlay" role="status" aria-live="polite">
@@ -1210,7 +427,6 @@ body.trimble-view-mode #trimbleHierarchyType {
   <button id="modeliqLoadingDismiss" type="button" class="secondary">Hide Loading</button>
 </div>
 
-<!-- Embedded Trimble Connect Workspace API viewer -->
 <div id="trimbleViewerContainer">
   <div id="trimbleLoadingOverlay" role="status" aria-live="polite">
     <div class="trimble-spinner" id="trimbleLoadingSpinner"></div>
@@ -1224,22 +440,13 @@ body.trimble-view-mode #trimbleHierarchyType {
 <div id="axisGizmo" aria-label="X, Y, Z orientation indicator"></div>
 <div id="areaSelectionBox" aria-hidden="true"></div>
 
-<!-- Bottom menu -->
 <div id="bottomMenu">
-  <button type="button" class="menu-btn" data-tool="explorer" title="Model Explorer" aria-label="Model Explorer">
-    <svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 12h8M8 15h5"/></svg>
-  </button>
-  <button type="button" class="menu-btn" data-tool="attributes" title="Model Attributes & Property Sets" aria-label="Model Attributes & Property Sets">
-    <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8"/><path d="m8 17 2 2 4-4"/></svg>
-  </button>
-  <button type="button" class="menu-btn" data-tool="data" title="Element Data Inspector" aria-label="Element Data Inspector">
-    <svg viewBox="0 0 24 24"><ellipse cx="11" cy="6" rx="7" ry="3"/><path d="M4 6v6c0 1.7 3.1 3 7 3M4 12v6c0 1.7 3.1 3 7 3"/><circle cx="17" cy="16" r="3"/><path d="m19.2 18.2 2.3 2.3"/></svg>
-  </button>
+  <button type="button" class="menu-btn" data-tool="explorer" title="Model Explorer" aria-label="Model Explorer"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 12h8M8 15h5"/></svg></button>
+  <button type="button" class="menu-btn" data-tool="attributes" title="Model Attributes & Property Sets" aria-label="Model Attributes & Property Sets"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8"/><path d="m8 17 2 2 4-4"/></svg></button>
+  <button type="button" class="menu-btn" data-tool="data" title="Element Data Inspector" aria-label="Element Data Inspector"><svg viewBox="0 0 24 24"><ellipse cx="11" cy="6" rx="7" ry="3"/><path d="M4 6v6c0 1.7 3.1 3 7 3M4 12v6c0 1.7 3.1 3 7 3"/><circle cx="17" cy="16" r="3"/><path d="m19.2 18.2 2.3 2.3"/></svg></button>
 </div>
 
-<button id="menuToggle" type="button" aria-label="Show or hide menu" title="Menu">
-  <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-</button>
+<button id="menuToggle" type="button" aria-label="Show or hide menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 
 <script>
 function showErr(m) {
@@ -1268,14 +475,30 @@ import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import * as FRAGS from "@thatopen/fragments";
 
-const TRIMBLE_API = "https://app31.connect.trimble.com/tc/api/2.0";
 const WASM_PATH = "https://unpkg.com/web-ifc@0.0.77/";
 
+// Local same-origin worker first (avoids GitHub Pages 404/CORS), then CORS-safe CDNs
 const WORKER_URLS = [
-  "https://thatopen.github.io/engine_fragments/resources/worker.mjs",
+  "./worker.mjs",
   "https://cdn.jsdelivr.net/npm/@thatopen/fragments@3.4.5/dist/Worker/worker.mjs",
-  "./worker.mjs"
+  "https://unpkg.com/@thatopen/fragments@3.4.5/dist/Worker/worker.mjs"
 ];
+
+function resolveTrimbleApiBase() {
+  const rawUser = document.querySelector('[id$="hdnUserDetail"]')?.value || "";
+  let pod = "";
+  if (rawUser.trim().startsWith("{")) {
+    try {
+      pod = String(JSON.parse(rawUser)?.podLocation || "").toLowerCase();
+    } catch (_) {}
+  }
+  if (pod.includes("asia") || pod.includes("ap")) {
+    return "https://app21.connect.trimble.com/tc/api/2.0";
+  }
+  return "https://app31.connect.trimble.com/tc/api/2.0";
+}
+
+const TRIMBLE_API = resolveTrimbleApiBase();
 
 const statusEl = document.getElementById("status");
 const setStatus = (t) => {
@@ -1337,12 +560,10 @@ axisGizmoEl.appendChild(axisRenderer.domElement);
 
 function makeAxisLabel(text, color) {
   const c = document.createElement("canvas");
-  c.width = 64;
-  c.height = 64;
+  c.width = 64; c.height = 64;
   const ctx = c.getContext("2d");
   ctx.font = "bold 40px Arial, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = color;
   ctx.fillText(text, 32, 34);
   const tex = new THREE.CanvasTexture(c);
@@ -1358,7 +579,6 @@ const axisDefs = [
   { label:"Y", dir:[0,1,0], color:0x22c55e, css:"#22c55e" },
   { label:"Z", dir:[0,0,1], color:0x38bdf8, css:"#38bdf8" }
 ];
-
 for (const a of axisDefs) {
   const v = new THREE.Vector3(...a.dir);
   const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), v.clone().multiplyScalar(0.95)]);
@@ -1386,29 +606,45 @@ scene.add(sun);
 let grid = new THREE.GridHelper(100, 100, 0x0063a3, 0x3a4147);
 scene.add(grid);
 
-setStatus("Loading Fragments worker...");
+// ============================================================
+// FRAGMENTS WORKER (NON-BLOCKING INIT)
+// ============================================================
 
-let workerBlob = null;
-const tried = [];
-for (const url of WORKER_URLS) {
-  try {
-    const r = await fetch(url);
-    if (r.ok) { workerBlob = await r.blob(); break; }
-    tried.push(url + " (" + r.status + ")");
-  } catch (e) {
-    tried.push(url + " (blocked)");
+let fragments = null;
+async function initFragmentsWorker() {
+  setStatus("Loading Fragments worker...");
+  const tried = [];
+  for (const url of WORKER_URLS) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) { tried.push(`${url} (${r.status})`); continue; }
+      const blob = await r.blob();
+      const workerUrl = URL.createObjectURL(new File([blob], "worker.mjs", { type:"text/javascript" }));
+      const instance = new FRAGS.FragmentsModels(workerUrl);
+      instance.models.list.onItemSet.add(({ value:model }) => {
+        model.useCamera(camera);
+        scene.add(model.object);
+        instance.update(true);
+        if (!document.body.classList.contains("trimble-view-mode")) {
+          setTimeout(() => { fitGrid(); fitCamera(model.object); }, 500);
+        }
+      });
+      fragments = instance;
+      setStatus("Viewer ready.");
+      return;
+    } catch (e) {
+      tried.push(`${url} (blocked/failed)`);
+    }
   }
+  showErr("Could not load Fragments worker (Trimble Viewer still works): " + tried.join(", "));
 }
-if (!workerBlob) throw new Error("Could not load Fragments worker. Tried: " + tried.join(", "));
-
-const workerUrl = URL.createObjectURL(new File([workerBlob], "worker.mjs", { type:"text/javascript" }));
-const fragments = new FRAGS.FragmentsModels(workerUrl);
-setStatus("Viewer ready.");
+await initFragmentsWorker();
 
 let opacity = 100;
 let opacityQueue = Promise.resolve();
 
 function queueOpacity(models, value) {
+  if (!fragments) return Promise.resolve();
   const operation = opacityQueue.then(async () => {
     for (const model of models) {
       await model.setOpacity(undefined, value / 100);
@@ -1422,20 +658,12 @@ function queueOpacity(models, value) {
 document.getElementById("transparency").addEventListener("input", (event) => {
   opacity = Number(event.target.value);
   document.getElementById("transparencyValue").textContent = `${opacity}%`;
-  queueOpacity([...fragments.models.list.values()], opacity).catch(showErrObj);
+  if (fragments) queueOpacity([...fragments.models.list.values()], opacity).catch(showErrObj);
 });
 
-controls.addEventListener("change", () => fragments.update());
+controls.addEventListener("change", () => fragments?.update());
 
 let modelCount = 0;
-fragments.models.list.onItemSet.add(({ value:model }) => {
-  model.useCamera(camera);
-  scene.add(model.object);
-  fragments.update(true);
-  if (!document.body.classList.contains("trimble-view-mode")) {
-    setTimeout(() => { fitGrid(); fitCamera(model.object); }, 500);
-  }
-});
 
 function niceStep(v) {
   const p = Math.pow(10, Math.floor(Math.log10(v)));
@@ -1444,6 +672,7 @@ function niceStep(v) {
 }
 
 function fitGrid() {
+  if (!fragments) return;
   const box = new THREE.Box3();
   for (const m of fragments.models.list.values()) {
     if (m.object.visible) box.expandByObject(m.object);
@@ -1482,7 +711,7 @@ function fitCamera(object) {
   camera.far = Math.max(5000, size * 10);
   camera.updateProjectionMatrix();
   controls.update();
-  fragments.update(true);
+  fragments?.update(true);
 }
 
 document.getElementById("gridToggle").addEventListener("change", (e) => { grid.visible = e.target.checked; });
@@ -1491,7 +720,7 @@ const VIEW_DIRS = { axon:[1,1,1], top:[0,1,0.0001], bottom:[0,-1,0.0001], front:
 
 function setView(name) {
   const dir = VIEW_DIRS[name];
-  if (!dir) return;
+  if (!dir || !fragments) return;
   const box = new THREE.Box3();
   for (const m of fragments.models.list.values()) {
     if (m.object.visible) box.expandByObject(m.object);
@@ -1547,6 +776,7 @@ async function convertIfc(bytes) {
 }
 
 async function showModel(bytes, type, name = "Model", options = {}) {
+  if (!fragments) throw new Error("Fragments worker is not loaded.");
   const { skipTree = false } = options;
   if (!bytes.byteLength) throw new Error("Empty file received");
   let fragBytes = bytes;
@@ -1588,16 +818,13 @@ function renderFileList() {
     const row = document.createElement("div");
     row.className = "frow" + (f.visible ? "" : " hidden-file");
     const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = f.visible;
+    cb.type = "checkbox"; cb.checked = f.visible;
     cb.addEventListener("change", () => setFileVisible(modelId, cb.checked));
     const nm = document.createElement("span");
-    nm.className = "fname";
-    nm.textContent = f.name;
+    nm.className = "fname"; nm.textContent = f.name;
     nm.addEventListener("click", () => cb.click());
     const del = document.createElement("button");
-    del.className = "fdel";
-    del.innerHTML = TRASH_SVG;
+    del.className = "fdel"; del.innerHTML = TRASH_SVG;
     del.addEventListener("click", () => removeModel(modelId));
     row.append(cb, nm, del);
     fileListEl.appendChild(row);
@@ -1606,11 +833,10 @@ function renderFileList() {
 
 async function setFileVisible(modelId, visible) {
   const f = loadedFiles.get(modelId);
-  if (!f) return;
+  if (!f || !fragments) return;
   f.visible = visible;
   f.model.object.visible = visible;
-  fitGrid();
-  renderTree();
+  fitGrid(); renderTree();
   if (!visible && selected && selected.groups.some((g) => g.model === f.model)) {
     await clearSelection();
     propsPanel.style.display = "none";
@@ -1621,7 +847,7 @@ async function setFileVisible(modelId, visible) {
 
 async function removeModel(modelId) {
   const f = loadedFiles.get(modelId);
-  if (!f) return;
+  if (!f || !fragments) return;
   try {
     if (selected && selected.groups.some((g) => g.model === f.model)) {
       await clearSelection();
@@ -1636,8 +862,7 @@ async function removeModel(modelId) {
   fitGrid();
   const i = treeData.findIndex((n) => n.model === f.model);
   if (i >= 0) treeData.splice(i, 1);
-  renderTree();
-  renderFileList();
+  renderTree(); renderFileList();
   fragments.update(true);
   setStatus(`Removed ${f.name}`);
 }
@@ -1733,8 +958,7 @@ function makeWindow(panel, onClose) {
     const r = panel.getBoundingClientRect();
     drag = { pointerId: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height };
     panel.classList.add("dragging", "fpanel-custom-placed");
-    panel.style.right = "auto";
-    panel.style.bottom = "auto";
+    panel.style.right = "auto"; panel.style.bottom = "auto";
     header.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
@@ -1749,9 +973,7 @@ function makeWindow(panel, onClose) {
   const endDrag = (e) => {
     if (!drag) return;
     if (e && drag.pointerId != null && header.hasPointerCapture(drag.pointerId)) header.releasePointerCapture(drag.pointerId);
-    drag = null;
-    panel.classList.remove("dragging");
-    clamp();
+    drag = null; panel.classList.remove("dragging"); clamp();
   };
   header.addEventListener("pointerup", endDrag);
   header.addEventListener("pointercancel", endDrag);
@@ -1765,8 +987,7 @@ function makeWindow(panel, onClose) {
     rs = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startW: r.width, startH: r.height, left: r.left, top: r.top };
     panel.classList.add("resizing", "fpanel-custom-placed");
     handle.setPointerCapture(e.pointerId);
-    e.preventDefault();
-    e.stopPropagation();
+    e.preventDefault(); e.stopPropagation();
   });
 
   handle?.addEventListener("pointermove", (e) => {
@@ -1780,38 +1001,27 @@ function makeWindow(panel, onClose) {
   const endResize = (e) => {
     if (!rs) return;
     if (e && rs.pointerId != null && handle.hasPointerCapture(rs.pointerId)) handle.releasePointerCapture(rs.pointerId);
-    rs = null;
-    panel.classList.remove("resizing");
-    clamp();
+    rs = null; panel.classList.remove("resizing"); clamp();
   };
   handle?.addEventListener("pointerup", endResize);
   handle?.addEventListener("pointercancel", endResize);
   handle?.addEventListener("lostpointercapture", endResize);
 
-  panel.querySelector(".win-min")?.addEventListener("click", () => {
-    panel.classList.remove("maximized");
-    panel.classList.toggle("minimized");
-    clamp();
-  });
-
+  panel.querySelector(".win-min")?.addEventListener("click", () => { panel.classList.remove("maximized"); panel.classList.toggle("minimized"); clamp(); });
   panel.querySelector(".win-max")?.addEventListener("click", () => {
     const minTop = getMinTop();
     if (panel.classList.contains("maximized")) {
       panel.classList.remove("maximized");
       if (saved) Object.assign(panel.style, saved, { right: "auto", bottom: "auto" });
-      saved = null;
-      clamp();
+      saved = null; clamp();
     } else {
-      panel.classList.remove("minimized");
-      panel.classList.add("fpanel-custom-placed");
-      bringToFront(panel);
+      panel.classList.remove("minimized"); panel.classList.add("fpanel-custom-placed"); bringToFront(panel);
       const r = panel.getBoundingClientRect();
       saved = { left: `${Math.round(r.left)}px`, top: `${Math.round(r.top)}px`, width: `${Math.round(r.width)}px`, height: `${Math.round(r.height)}px` };
       panel.classList.add("maximized");
       Object.assign(panel.style, { left: "0px", top: `${minTop}px`, right: "auto", bottom: "auto", width: `${window.innerWidth}px`, height: `${Math.max(120, window.innerHeight - minTop)}px` });
     }
   });
-
   panel.querySelector(".win-close")?.addEventListener("click", () => { panel.style.display = "none"; if (onClose) onClose(); });
   window.addEventListener("resize", () => {
     if (panel.classList.contains("maximized")) {
@@ -1875,7 +1085,7 @@ async function drawOutline(model, localId) {
   }
   model.object.add(group);
   outline = group;
-  fragments.update(true);
+  fragments?.update(true);
 }
 
 async function highlightIds(model, ids) { await model.setColor(ids, HIGHLIGHT_COLOR); }
@@ -1883,9 +1093,7 @@ async function highlightIds(model, ids) { await model.setColor(ids, HIGHLIGHT_CO
 async function clearSelection() {
   const sel = selected;
   selected = null;
-  clearOutline();
-  markNode(null);
-  updateNav();
+  clearOutline(); markNode(null); updateNav();
   if (sel) {
     const modelsToReset = new Set();
     for (const group of sel.groups) {
@@ -1897,7 +1105,7 @@ async function clearSelection() {
       } catch (_) {}
     }
     if (opacity < 100 && modelsToReset.size) await queueOpacity([...modelsToReset], opacity).catch(() => {});
-    fragments.update(true);
+    fragments?.update(true);
   }
 }
 
@@ -1913,16 +1121,13 @@ function mergeGroupMaps(groups) {
 }
 
 async function selectObjects(model, ids, index = 0) { await selectGroups([{ model, ids }], index); }
-
 async function selectGroups(groups, index = 0) {
   await clearSelection();
   const merged = mergeGroupMaps(groups);
   const entries = merged.flatMap(({ model, ids }) => ids.map((id) => ({ model, id })));
   if (!entries.length) return;
   selected = { groups: merged, entries, index: Math.max(0, Math.min(index, entries.length - 1)) };
-  if (USE_FILL_HIGHLIGHT) {
-    for (const group of merged) await highlightIds(group.model, group.ids);
-  }
+  if (USE_FILL_HIGHLIGHT) for (const group of merged) await highlightIds(group.model, group.ids);
   await showCurrent();
 }
 
@@ -1943,9 +1148,7 @@ async function toggleSelectObjects(model, ids) {
   const lastId = ids[ids.length - 1];
   const entries = nextGroups.flatMap(({ model: m, ids: mIds }) => mIds.map((id) => ({ model: m, id })));
   selected = { groups: nextGroups, entries, index: Math.max(0, entries.findIndex((e) => e.model === model && e.id === lastId)) };
-  if (USE_FILL_HIGHLIGHT) {
-    for (const group of nextGroups) await highlightIds(group.model, group.ids);
-  }
+  if (USE_FILL_HIGHLIGHT) for (const group of nextGroups) await highlightIds(group.model, group.ids);
   await showCurrent();
 }
 
@@ -1976,10 +1179,10 @@ function updateNav() {
 
 document.getElementById("propPrev").addEventListener("click", () => stepSelection(-1).catch(showErrObj));
 document.getElementById("propNext").addEventListener("click", () => stepSelection(1).catch(showErrObj));
-
 function showErrObj(err) { console.error(err); showErr(err.message || String(err)); }
 
 async function pickObject(clientX, clientY) {
+  if (!fragments) return null;
   const mouse = new THREE.Vector2(clientX, clientY);
   let best = null;
   for (const model of fragments.models.list.values()) {
@@ -2034,8 +1237,7 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || !e.isPrimary) return;
   downPos = { x:e.clientX, y:e.clientY, pointerId:e.pointerId };
   if (selectionMode === "area") {
-    e.preventDefault();
-    e.stopImmediatePropagation();
+    e.preventDefault(); e.stopImmediatePropagation();
     renderer.domElement.setPointerCapture(e.pointerId);
     Object.assign(areaSelectionBox.style, { display:"block", left:e.clientX+"px", top:e.clientY+"px", width:"0px", height:"0px" });
   }
@@ -2044,10 +1246,8 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
 renderer.domElement.addEventListener("pointermove", (e) => {
   if (selectionMode !== "area" || !downPos || e.pointerId !== downPos.pointerId) return;
   Object.assign(areaSelectionBox.style, {
-    left:Math.min(downPos.x, e.clientX)+"px",
-    top:Math.min(downPos.y, e.clientY)+"px",
-    width:Math.abs(e.clientX - downPos.x)+"px",
-    height:Math.abs(e.clientY - downPos.y)+"px"
+    left:Math.min(downPos.x, e.clientX)+"px", top:Math.min(downPos.y, e.clientY)+"px",
+    width:Math.abs(e.clientX - downPos.x)+"px", height:Math.abs(e.clientY - downPos.y)+"px"
   });
 });
 
@@ -2060,6 +1260,7 @@ renderer.domElement.addEventListener("pointerup", async (e) => {
   const start = downPos;
   const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
   cancelAreaSelection();
+  if (!fragments) return;
   try {
     if (selectionMode === "area") {
       if (Math.abs(e.clientX - start.x) <= 3 || Math.abs(e.clientY - start.y) <= 3) return;
@@ -2107,17 +1308,13 @@ const fmt = (v) => v === null || v === undefined ? "" : typeof v === "object" ? 
 
 function showMessage(text) {
   propTabs.replaceChildren();
-  const d = document.createElement("div");
-  d.id = "propMsg";
-  d.textContent = text;
+  const d = document.createElement("div"); d.id = "propMsg"; d.textContent = text;
   propContent.replaceChildren(d);
 }
 
 function attributeRows(data) {
   const rows = [];
-  for (const [k, v] of Object.entries(data)) {
-    if (isAttr(v)) rows.push([k.replace(/^_/, ""), fmt(v.value)]);
-  }
+  for (const [k, v] of Object.entries(data)) if (isAttr(v)) rows.push([k.replace(/^_/, ""), fmt(v.value)]);
   return rows;
 }
 
@@ -2173,11 +1370,8 @@ async function showProperties(model, localId) {
     propContent.replaceChildren(renderTable(tabs[i].rows));
   };
   tabs.forEach((t, i) => {
-    const b = document.createElement("button");
-    b.className = "tab";
-    b.textContent = t.name;
-    b.addEventListener("click", () => select(i));
-    propTabs.appendChild(b);
+    const b = document.createElement("button"); b.className = "tab"; b.textContent = t.name;
+    b.addEventListener("click", () => select(i)); propTabs.appendChild(b);
   });
   select(0);
   if (propsPanel.style.display !== "flex") { propsPanel.style.display = "flex"; propsWin.clamp(); }
@@ -2193,9 +1387,7 @@ const expanded = new Set();
 const rowEls = new Map();
 const modelHierarchyCache = new Map();
 
-let nodeSeq = 0;
-let selectedNodeId = null;
-
+let nodeSeq = 0, selectedNodeId = null;
 const mk = (props) => ({ id:++nodeSeq, children:[], ids:[], leaf:false, ...props });
 const byLabel = (a, b) => a.label.localeCompare(b.label, undefined, { numeric:true });
 const isContainer = (n) => (n.children && n.children.length > 0) || SPATIAL.has(n.category);
@@ -2206,10 +1398,7 @@ async function fetchNames(model, ids) {
   for (let i = 0; i < ids.length; i += CHUNK) {
     const chunk = ids.slice(i, i + CHUNK);
     const data = await model.getItemsData(chunk, { attributesDefault:false, attributes:["Name"], relationsDefault:{ attributes:false, relations:false } });
-    chunk.forEach((id, j) => {
-      const cleaned = cleanLabel(data[j]?.Name?.value);
-      if (cleaned) names.set(id, cleaned);
-    });
+    chunk.forEach((id, j) => { const cleaned = cleanLabel(data[j]?.Name?.value); if (cleaned) names.set(id, cleaned); });
   }
   return names;
 }
@@ -2229,14 +1418,8 @@ function buildNode(n, model, names) {
   const kids = expandKids(n.children || []);
   const children = kids.filter(isContainer).map((k) => buildNode(k, model, names)).filter(Boolean);
   const leaves = kids.filter((k) => !isContainer(k) && k.localId != null);
-  const byCat = new Map();
-  const noCat = [];
-  leaves.forEach((k) => {
-    const c = cleanLabel(k.category);
-    if (!c) { noCat.push(k); return; }
-    if (!byCat.has(c)) byCat.set(c, []);
-    byCat.get(c).push(k);
-  });
+  const byCat = new Map(), noCat = [];
+  leaves.forEach((k) => { const c = cleanLabel(k.category); if (!c) noCat.push(k); else { if (!byCat.has(c)) byCat.set(c, []); byCat.get(c).push(k); } });
   [...byCat].sort((a,b) => a[0].localeCompare(b[0])).forEach(([c, list]) => {
     const objs = list.map((k) => buildNode(k, model, names)).filter(Boolean).sort(byLabel);
     if (objs.length) children.push(mk({ label:c, model, kind:"type", children:objs, ids:objs.flatMap((o) => o.ids) }));
@@ -2253,10 +1436,7 @@ async function buildModelIQHierarchyNodes(model, cacheKey = null) {
   if (cacheKey && modelHierarchyCache.has(cacheKey)) return modelHierarchyCache.get(cacheKey);
   const root = await model.getSpatialStructure();
   const allIds = [];
-  (function collect(n) {
-    if (n.localId != null) allIds.push(n.localId);
-    (n.children || []).forEach(collect);
-  })(root);
+  (function collect(n) { if (n.localId != null) allIds.push(n.localId); (n.children || []).forEach(collect); })(root);
   const names = await fetchNames(model, allIds);
   const tops = expandKids([root]).map((k) => buildNode(k, model, names)).filter(Boolean);
   if (cacheKey) modelHierarchyCache.set(cacheKey, tops);
@@ -2309,8 +1489,7 @@ function renderTree() {
     caret.className = "caret";
     caret.textContent = hasKids ? (open ? "\u25BE" : "\u25B8") : "";
     const lbl = document.createElement("span");
-    lbl.className = "lbl";
-    lbl.textContent = n.label;
+    lbl.className = "lbl"; lbl.textContent = n.label;
     row.append(caret, lbl);
     if (!n.leaf) { const cnt = document.createElement("span"); cnt.className = "cnt"; cnt.textContent = n.ids.length; row.appendChild(cnt); }
     caret.addEventListener("click", (e) => { if (!hasKids) return; e.stopPropagation(); expanded.has(n.id) ? expanded.delete(n.id) : expanded.add(n.id); renderTree(); });
@@ -2356,12 +1535,13 @@ function zoomBox(box) {
   camera.far = Math.max(camera.far, size * 10);
   camera.updateProjectionMatrix();
   controls.update();
-  fragments.update(true);
+  fragments?.update(true);
   viewSelect.value = "";
 }
 
 async function boxOfAll() {
   const box = new THREE.Box3();
+  if (!fragments) return box;
   for (const m of fragments.models.list.values()) if (m.object.visible) box.expandByObject(m.object);
   return box;
 }
@@ -2396,16 +1576,12 @@ async function getFragItemGuids(fragModel, localIds) {
   const missing = [];
   for (const id of localIds) {
     const cached = cache.get(String(id));
-    if (cached) guids.push(cached);
-    else missing.push(id);
+    if (cached) guids.push(cached); else missing.push(id);
   }
   if (missing.length && typeof fragModel.getItemsData === "function") {
     try {
       const items = await fragModel.getItemsData(missing, { attributesDefault:true, relationsDefault:{ attributes:false, relations:false } });
-      missing.forEach((id, idx) => {
-        const g = extractGuidFromItemData(items?.[idx]);
-        if (g) { cache.set(String(id), g); guids.push(g); }
-      });
+      missing.forEach((id, idx) => { const g = extractGuidFromItemData(items?.[idx]); if (g) { cache.set(String(id), g); guids.push(g); } });
     } catch (_) {}
   }
   return [...new Set(guids)];
@@ -2415,12 +1591,10 @@ async function resolveTrimbleRuntimeIdsFromGuids(API, modelId, guids) {
   if (!API?.viewer || !modelId || !guids?.length) return [];
   const targetGuids = [...new Set(guids.map((g) => String(g || "").trim()).filter(Boolean))];
   if (!targetGuids.length) return [];
-  const guidToRuntimeId = new Map();
-  const missingGuids = [];
+  const guidToRuntimeId = new Map(), missingGuids = [];
   for (const g of targetGuids) {
     const cached = trimbleGuidRuntimeCache.get(`${modelId}:${g.toLowerCase()}`);
-    if (Array.isArray(cached) && cached.length === 1) guidToRuntimeId.set(g, cached[0]);
-    else missingGuids.push(g);
+    if (Array.isArray(cached) && cached.length === 1) guidToRuntimeId.set(g, cached[0]); else missingGuids.push(g);
   }
   if (missingGuids.length && typeof API.viewer.convertToObjectRuntimeIds === "function") {
     try {
@@ -2471,9 +1645,7 @@ async function resolveNodeForTrimbleViewer(node) {
   const API = trimbleWorkspaceAPI;
   const modelId = await resolveTrimbleModelIdForNode(API, node);
   const fragModel = node?.fragModel || [...loadedFiles.values()].find((f) => f.visible)?.model;
-  const fragIds = Array.isArray(node?.fragIds) && node.fragIds.length
-    ? node.fragIds
-    : (node?.source === "modeliq-fallback" && isValidTrimbleRuntimeId(node?.runtimeId) ? [normalizeTrimbleRuntimeId(node.runtimeId)] : []);
+  const fragIds = Array.isArray(node?.fragIds) && node.fragIds.length ? node.fragIds : (node?.source === "modeliq-fallback" && isValidTrimbleRuntimeId(node?.runtimeId) ? [normalizeTrimbleRuntimeId(node.runtimeId)] : []);
   let guids = Array.isArray(node?.guids) ? [...node.guids] : [];
   if (!guids.length && fragModel && fragIds.length) { guids = await getFragItemGuids(fragModel, fragIds); if (node) node.guids = guids; }
   let runtimeIds = node?.source !== "modeliq-fallback" ? collectTrimbleTargetIds(node) : [];
@@ -2595,12 +1767,8 @@ async function resetTrimbleViewerAndModel() {
     await API.embed.init3DViewer(config).catch(() => {});
   }
   if (typeof API?.viewer?.setCamera === "function") await API.viewer.setCamera({ fit: true }).catch(() => {});
-  trimbleTreeState.selectedKey = null;
-  trimbleTreeState.selectedObject = null;
-  trimbleTreeState.selectionEntries = [];
-  trimbleTreeState.selectionIndex = 0;
-  trimbleTreeState.expandedKeys.clear();
-  trimbleTreeState.fallbackFetchedFileId = null;
+  trimbleTreeState.selectedKey = null; trimbleTreeState.selectedObject = null; trimbleTreeState.selectionEntries = [];
+  trimbleTreeState.selectionIndex = 0; trimbleTreeState.expandedKeys.clear(); trimbleTreeState.fallbackFetchedFileId = null;
   trimbleGuidRuntimeCache.clear();
   if (exSearch.value) exSearch.value = "";
   await refreshTrimbleExplorer();
@@ -2630,6 +1798,7 @@ document.getElementById("exIsolate").addEventListener("click", async () => {
     } catch (err) { setTrimbleStatus(`Isolate error: ${err.message || err}`, true); }
     return;
   }
+  if (!fragments) return;
   try {
     if (!selected) return setStatus("Select an object or group in the tree first.");
     for (const m of fragments.models.list.values()) await m.setVisible(undefined, false);
@@ -2643,6 +1812,7 @@ document.getElementById("exReset").addEventListener("click", async () => {
     try { await resetTrimbleViewerAndModel(); } catch (err) { setTrimbleStatus(`Reset error: ${err.message || err}`, true); }
     return;
   }
+  if (!fragments) return;
   try {
     for (const m of fragments.models.list.values()) await m.resetVisible();
     await clearSelection();
@@ -2659,15 +1829,9 @@ function toggleExplorer(open) {
   if (!open) { explorerPanel.style.display = "none"; return; }
   explorerPanel.style.display = "flex";
   if (!explorerPanel.classList.contains("fpanel-custom-placed")) {
-    Object.assign(explorerPanel.style, {
-      width: `${Math.min(340, window.innerWidth - 16)}px`,
-      height: `${Math.min(460, window.innerHeight - 90)}px`,
-      left: "12px",
-      top: "68px"
-    });
+    Object.assign(explorerPanel.style, { width: `${Math.min(340, window.innerWidth - 16)}px`, height: `${Math.min(460, window.innerHeight - 90)}px`, left: "12px", top: "68px" });
   }
-  exWin.clamp();
-  exWin.bringToFront();
+  exWin.clamp(); exWin.bringToFront();
 }
 
 const bottomMenu = document.getElementById("bottomMenu");
@@ -2680,20 +1844,15 @@ function setBottomMenuOpen(open) {
 }
 
 menuToggle.addEventListener("click", () => setBottomMenuOpen(!bottomMenu.classList.contains("open")));
-
 bottomMenu.querySelectorAll(".menu-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     const nowActive = btn.classList.toggle("active");
     if (btn.dataset.tool === "explorer") {
       toggleExplorer(nowActive);
-      if (nowActive && document.body.classList.contains("trimble-view-mode") && !trimbleTreeState.models.length) {
-        refreshTrimbleExplorer();
-      }
+      if (nowActive && document.body.classList.contains("trimble-view-mode") && !trimbleTreeState.models.length) refreshTrimbleExplorer();
       return;
     }
-    if (btn.dataset.tool === "attributes" || btn.dataset.tool === "data") {
-      setTrimbleStatus(`${btn.title} ${nowActive ? "selected" : "cleared"}.`);
-    }
+    if (btn.dataset.tool === "attributes" || btn.dataset.tool === "data") setTrimbleStatus(`${btn.title} ${nowActive ? "selected" : "cleared"}.`);
   });
 });
 
@@ -2725,30 +1884,13 @@ const embedProjectInput = document.getElementById("embedProjectId");
 const embedModelInput = document.getElementById("embedModelId");
 const trimbleHierarchySelect = document.getElementById("trimbleHierarchyType");
 
-let trimbleWorkspaceAPI = null;
-let trimbleFrameLoaded = false;
-let trimbleFrameLoadPromise = null;
-let trimbleConnectionPromise = null;
-let trimbleEventsSubscribed = false;
-let trimbleInitPromise = null;
-
+let trimbleWorkspaceAPI = null, trimbleFrameLoaded = false, trimbleFrameLoadPromise = null, trimbleConnectionPromise = null, trimbleEventsSubscribed = false, trimbleInitPromise = null;
 const TRIMBLE_SPATIAL_CLASSES = new Set(["IFCPROJECT", "IFCSITE", "IFCBUILDING", "IFCBUILDINGSTOREY", "IFCSPACE", "IFCFACILITY", "IFCFACILITYPART", "IFCELEMENTASSEMBLY"]);
 
 const trimbleTreeState = {
-  models: [],
-  hierarchyType: "",
-  expandedKeys: new Set(),
-  loadedChildrenKeys: new Set(),
-  loadingKeys: new Set(),
-  nodeByKey: new Map(),
-  selectedKey: null,
-  selectedObject: null,
-  selectionEntries: [],
-  selectionIndex: 0,
-  lastRawProperties: null,
-  loading: false,
-  refreshTimer: null,
-  fallbackFetchedFileId: null
+  models: [], hierarchyType: "", expandedKeys: new Set(), loadedChildrenKeys: new Set(), loadingKeys: new Set(),
+  nodeByKey: new Map(), selectedKey: null, selectedObject: null, selectionEntries: [], selectionIndex: 0,
+  lastRawProperties: null, loading: false, refreshTimer: null, fallbackFetchedFileId: null
 };
 
 function setTrimbleLoading(visible, detail = "", isError = false) {
@@ -2772,7 +1914,6 @@ function setModelIQLoading(visible, detail = "", isError = false) {
 trimbleLoadingDismiss.addEventListener("click", () => setTrimbleLoading(false));
 modeliqLoadingDismiss.addEventListener("click", () => setModelIQLoading(false));
 function setTrimbleStatus(message, isError = false) { trimbleEmbedStatus.textContent = message; trimbleEmbedStatus.style.color = isError ? "#fca5a5" : "#fbad26"; }
-
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 async function switchToModelIQViewer() {
@@ -2780,79 +1921,43 @@ async function switchToModelIQViewer() {
   setTrimbleLoading(false);
   document.body.classList.remove("trimble-view-mode", "trimble-menu-open");
   setBottomMenuOpen(false);
-
   try {
-    setModelIQLoading(true, "Updating 3D viewport and camera...");
     await nextFrame();
-
     const width = container.clientWidth, height = container.clientHeight;
     if (width > 0 && height > 0) {
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
-      axisRenderer.setSize(axisGizmoEl.clientWidth, axisGizmoEl.clientHeight);
-      controls.update();
+      camera.aspect = width / height; camera.updateProjectionMatrix();
+      renderer.setSize(width, height); axisRenderer.setSize(axisGizmoEl.clientWidth, axisGizmoEl.clientHeight); controls.update();
     }
-
-    if (opacity < 100 && fragments.models.list.size) {
-      setModelIQLoading(true, "Applying model opacity...");
-      await queueOpacity([...fragments.models.list.values()], opacity);
-    } else if (fragments.models.list.size) {
-      fragments.update(true);
+    if (fragments?.models.list.size) {
+      if (opacity < 100) await queueOpacity([...fragments.models.list.values()], opacity);
+      else fragments.update(true);
     }
-
-    setModelIQLoading(true, "Rebuilding Model Explorer tree...");
-    updateNav();
-    renderTree();
-    await nextFrame();
-    renderer.render(scene, camera);
-    updateAxisGizmo();
-  } catch (err) {
-    setModelIQLoading(true, err?.message || String(err), true);
-    return;
-  }
-
+    updateNav(); renderTree(); await nextFrame();
+    renderer.render(scene, camera); updateAxisGizmo();
+  } catch (err) { setModelIQLoading(true, err?.message || String(err), true); return; }
   setModelIQLoading(false);
 }
 
 async function runConnectWithLoading() {
   if (trimbleInitPromise) return trimbleInitPromise;
-  connectTrimbleButton.disabled = true;
-  connectTrimbleButton.textContent = "Connecting...";
+  connectTrimbleButton.disabled = true; connectTrimbleButton.textContent = "Connecting...";
   setTrimbleLoading(true, "Loading Trimble Connect viewer...");
   trimbleInitPromise = (async () => {
-    try {
-      await initializeTrimbleViewer();
-      connectTrimbleButton.textContent = "Reconnect Viewer";
-    } catch (error) {
+    try { await initializeTrimbleViewer(); connectTrimbleButton.textContent = "Reconnect Viewer"; }
+    catch (error) {
       const errMsg = error.message || String(error);
-      setTrimbleStatus(errMsg, true);
-      setTrimbleLoading(true, errMsg, true);
-      connectTrimbleButton.textContent = "Retry Connection";
-    } finally {
-      connectTrimbleButton.disabled = false;
-      trimbleInitPromise = null;
-    }
+      setTrimbleStatus(errMsg, true); setTrimbleLoading(true, errMsg, true); connectTrimbleButton.textContent = "Retry Connection";
+    } finally { connectTrimbleButton.disabled = false; trimbleInitPromise = null; }
   })();
   return trimbleInitPromise;
 }
 
 viewerModeSelect.addEventListener("change", () => {
-  const mode = viewerModeSelect.value;
-  if (mode === "trimble") {
-    setModelIQLoading(false);
-    document.body.classList.add("trimble-view-mode");
-    setBottomMenuOpen(true);
-    updateTrimbleNav();
-    if (trimbleWorkspaceAPI) {
-      setTrimbleLoading(true, "Refreshing Trimble Connect Explorer...");
-      refreshTrimbleExplorer().finally(() => setTrimbleLoading(false));
-    } else {
-      runConnectWithLoading();
-    }
-  } else {
-    switchToModelIQViewer();
-  }
+  if (viewerModeSelect.value === "trimble") {
+    setModelIQLoading(false); document.body.classList.add("trimble-view-mode"); setBottomMenuOpen(true); updateTrimbleNav();
+    if (trimbleWorkspaceAPI) { setTrimbleLoading(true, "Refreshing Trimble Connect Explorer..."); refreshTrimbleExplorer().finally(() => setTrimbleLoading(false)); }
+    else runConnectWithLoading();
+  } else switchToModelIQViewer();
 });
 
 function loadTrimbleFrame() {
@@ -2886,12 +1991,10 @@ async function connectToTrimbleWorkspace() {
           const key = `${pModelId}:${pRuntimeId}`;
           trimbleTreeState.selectedKey = key;
           trimbleTreeState.selectedObject = { modelId: pModelId, runtimeId: pRuntimeId, ids: [pRuntimeId], key };
-          renderTrimbleTree();
-          showTrimbleProperties(pModelId, pRuntimeId).catch(() => {});
+          renderTrimbleTree(); showTrimbleProperties(pModelId, pRuntimeId).catch(() => {});
         }
-      } else if (event === "viewer.onSelectionChanged") {
-        syncTrimbleSelection(data?.data || data).catch(() => {});
-      } else if (event === "viewer.onModelStateChanged" || event === "viewer.onPresentationChanged") {
+      } else if (event === "viewer.onSelectionChanged") syncTrimbleSelection(data?.data || data).catch(() => {});
+      else if (event === "viewer.onModelStateChanged" || event === "viewer.onPresentationChanged") {
         clearTimeout(trimbleTreeState.refreshTimer);
         trimbleTreeState.refreshTimer = setTimeout(refreshTrimbleExplorer, 1200);
       } else if (event === "embed.session.invalid" || event === "extension.sessionInvalid") {
@@ -2923,8 +2026,7 @@ async function initializeTrimbleViewer() {
   setTrimbleLoading(true, "Building Model Explorer tree...");
   await refreshTrimbleExplorer();
   try { await syncTrimbleSelection(await API.viewer.getSelection()); } catch (_) {}
-  toggleExplorer(true);
-  explorerBtn?.classList.add("active");
+  toggleExplorer(true); explorerBtn?.classList.add("active");
   setTrimbleLoading(false);
   setTrimbleStatus(projectId ? "Trimble Connect 3D Viewer initialized. Explorer ready." : "Connected. Select a project and model in the viewer.");
 }
@@ -2935,19 +2037,11 @@ function getTrimbleAuthToken() {
 function getTrimbleProjectId() {
   const raw = embedProjectInput?.value?.trim() || document.querySelector('[id$="hdnProjectDetail"]')?.value?.trim() || "";
   if (raw.startsWith("{")) {
-    try {
-      const obj = JSON.parse(raw);
-      return String(obj?.id || obj?.projectId || "").trim();
-    } catch (_) {
-      return "";
-    }
+    try { const obj = JSON.parse(raw); return String(obj?.id || obj?.projectId || "").trim(); } catch (_) { return ""; }
   }
   return raw;
 }
-function getSelectedHierarchyType() {
-  const val = trimbleHierarchySelect?.value?.trim() || "";
-  return val || undefined;
-}
+function getSelectedHierarchyType() { const val = trimbleHierarchySelect?.value?.trim() || ""; return val || undefined; }
 function isValidTrimbleRuntimeId(id) {
   if (typeof id === "number") return Number.isFinite(id);
   if (typeof id === "string" && id.trim() !== "") return /^-?\d+$/.test(id.trim()) && Number.isFinite(Number(id.trim()));
@@ -2958,88 +2052,53 @@ function normalizeTrimbleRuntimeId(id) {
   return typeof id === "number" ? id : Number(String(id).trim());
 }
 
-// ============================================================
-// LOAD .IFC FILES BY PROJECT ID INTO fileIdDropdown
-// ============================================================
-
 async function loadIfcFilesByProjectId(projectId, token) {
   const dropdown = document.getElementById("fileIdDropdown");
   if (!dropdown || !projectId || !token) return;
-
   const headers = { Authorization: `Bearer ${token}` };
-
-  const projRes = await fetch(
-    `${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}`,
-    { headers }
-  );
+  const projRes = await fetch(`${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}`, { headers });
   if (!projRes.ok) throw new Error(`Project lookup failed: ${projRes.status}`);
   const proj = await projRes.json();
   const rootFolderId = proj?.rootFolderId || proj?.rootId || projectId;
-
-  const ifcFiles = [];
-  const visited = new Set();
+  const ifcFiles = [], visited = new Set();
 
   async function scanFolder(folderId) {
     const key = String(folderId);
     if (visited.has(key)) return;
     visited.add(key);
-
-    const res = await fetch(
-      `${TRIMBLE_API}/folders/${encodeURIComponent(folderId)}/items`,
-      { headers }
-    );
-    if (res.status === 401 || res.status === 403) return;
-    if (!res.ok) return;
-
+    const res = await fetch(`${TRIMBLE_API}/folders/${encodeURIComponent(folderId)}/items`, { headers });
+    if (res.status === 401 || res.status === 403 || !res.ok) return;
     const data = await res.json();
     const items = Array.isArray(data) ? data : (data?.items || data?.data || []);
-
     for (const item of items) {
-      const type = String(item?.type || "").toLowerCase();
-      if (type === "folder") {
+      if (String(item?.type || "").toLowerCase() === "folder") {
         const subId = item?.id || item?.folderId;
         if (subId) await scanFolder(subId);
         continue;
       }
-
       const name = String(item?.name || "").trim();
       if (!name.toLowerCase().endsWith(".ifc")) continue;
-
-      const versionId =
-        item?.versionId ||
-        item?.latestVersionId ||
-        item?.version?.id ||
-        item?.id;
-
-      if (versionId) {
-        ifcFiles.push({ name, versionId: String(versionId) });
-      }
+      const versionId = item?.versionId || item?.latestVersionId || item?.version?.id || item?.id;
+      if (versionId) ifcFiles.push({ name, versionId: String(versionId) });
     }
   }
 
   await scanFolder(rootFolderId);
-
   dropdown.replaceChildren();
   const placeholder = document.createElement("option");
-  placeholder.value = "";
-  placeholder.textContent = "Select Trimble File ID";
+  placeholder.value = ""; placeholder.textContent = "Select Trimble File ID";
   dropdown.appendChild(placeholder);
-
   for (const file of ifcFiles) {
     const opt = document.createElement("option");
-    opt.value = file.versionId;
-    opt.textContent = file.name;
+    opt.value = file.versionId; opt.textContent = file.name;
     dropdown.appendChild(opt);
   }
 }
 
 function triggerIfcDropdownLoad() {
-  const token = getTrimbleAuthToken();
-  const projectId = getTrimbleProjectId();
+  const token = getTrimbleAuthToken(), projectId = getTrimbleProjectId();
   if (!token || !projectId) return;
-  loadIfcFilesByProjectId(projectId, token).catch((err) => {
-    console.warn("[LADYQ] IFC dropdown load failed:", err);
-  });
+  loadIfcFilesByProjectId(projectId, token).catch((err) => console.warn("[LADYQ] IFC dropdown load failed:", err));
 }
 
 document.getElementById("token")?.addEventListener("change", triggerIfcDropdownLoad);
@@ -3062,9 +2121,7 @@ function formatPrettyData(value) {
 
 function trimbleSetPanelMessage(message) {
   treeEl.innerHTML = "";
-  const note = document.createElement("div");
-  note.className = "note";
-  note.textContent = message;
+  const note = document.createElement("div"); note.className = "note"; note.textContent = message;
   treeEl.appendChild(note);
 }
 
@@ -3138,18 +2195,14 @@ function normalizeTrimbleModelRef(rawModel, fallbackProjectId = "") {
   const workspaceModelId = rawModel?.versionId || rawModel?.modelId || rawModel?.id || null;
   const fileId = rawModel?.fileId || rawModel?.fsId || rawModel?.documentId || (typeof rawModel?.id === "string" && !rawModel?.versionId ? rawModel.id : null);
   return {
-    workspaceModelId,
-    coreModelId: rawModel?.modelId || rawModel?.versionId || rawModel?.id || null,
-    fileId,
+    workspaceModelId, coreModelId: rawModel?.modelId || rawModel?.versionId || rawModel?.id || null, fileId,
     projectId: rawModel?.projectId || fallbackProjectId || "",
-    name: cleanLabel(rawModel?.name || rawModel?.fileName || rawModel?.title) || workspaceModelId || "Trimble Model",
-    raw: rawModel
+    name: cleanLabel(rawModel?.name || rawModel?.fileName || rawModel?.title) || workspaceModelId || "Trimble Model", raw: rawModel
   };
 }
 
 async function fetchWorkspaceLoadedModels(API) {
-  const projectId = getTrimbleProjectId();
-  const collected = [];
+  const projectId = getTrimbleProjectId(), collected = [];
   if (API?.viewer && typeof API.viewer.getModels === "function") {
     for (const scope of ["loaded", "all"]) {
       try {
@@ -3191,14 +2244,8 @@ async function fetchCoreObjectProperties(modelRef, runtimeId, token) {
     if (!res.ok) return null;
     const meta = await res.json();
     return {
-      id: runtimeId,
-      name: cleanLabel(meta?.name || modelRef?.name) || `Object #${runtimeId}`,
-      class: "TrimbleEntity",
-      attributes: [
-        { name: "Source", value: "Trimble Connect Core API" },
-        { name: "File ID", value: fileId },
-        { name: "Version ID", value: meta?.versionId || modelRef?.workspaceModelId || "" }
-      ]
+      id: runtimeId, name: cleanLabel(meta?.name || modelRef?.name) || `Object #${runtimeId}`, class: "TrimbleEntity",
+      attributes: [{ name: "Source", value: "Trimble Connect Core API" }, { name: "File ID", value: fileId }, { name: "Version ID", value: meta?.versionId || modelRef?.workspaceModelId || "" }]
     };
   } catch (_) { return null; }
 }
@@ -3217,52 +2264,27 @@ async function fetchTrimbleModelObjects(API, modelId) {
 }
 
 function indexTrimbleNodes(nodes) {
-  for (const n of nodes || []) {
-    if (!n?.key) continue;
-    trimbleTreeState.nodeByKey.set(n.key, n);
-    if (Array.isArray(n.children) && n.children.length) indexTrimbleNodes(n.children);
-  }
+  for (const n of nodes || []) { if (!n?.key) continue; trimbleTreeState.nodeByKey.set(n.key, n); if (n.children?.length) indexTrimbleNodes(n.children); }
 }
 
 function makeTrimbleNode({ modelId, fileId = null, projectId = "", runtimeId = null, className = "Entity", label, object = null, type = "object", source = "trimble-hierarchy", hasChildren = false, children = null, fragModel = null, fragIds = null, keySuffix = null }) {
-  const cleanedLabel = cleanLabel(label);
-  if (!cleanedLabel) return null;
+  const cleanedLabel = cleanLabel(label); if (!cleanedLabel) return null;
   const idPart = runtimeId != null ? String(runtimeId) : "root";
   const key = keySuffix || `${modelId || fileId || "model"}:${type}:${idPart}`;
   const upperCls = String(className || "").toUpperCase();
   const isSpatial = TRIMBLE_SPATIAL_CLASSES.has(upperCls) || hasChildren;
   return {
-    type: isSpatial ? "spatial" : type,
-    source,
-    modelId: modelId || null,
-    fileId,
-    projectId,
-    runtimeId,
-    ids: runtimeId != null ? [runtimeId] : [],
-    fragModel,
-    fragIds: fragIds || [],
-    guids: [],
-    className: upperCls,
-    badge: type === "class" ? "TYPE" : (isSpatial ? upperCls.replace(/^IFC/i, "") : ""),
-    label: cleanedLabel,
-    object,
-    key,
-    hasChildren: Boolean(hasChildren || (Array.isArray(children) && children.length)),
-    childrenLoaded: Array.isArray(children),
-    children: Array.isArray(children) ? children : []
+    type: isSpatial ? "spatial" : type, source, modelId: modelId || null, fileId, projectId, runtimeId,
+    ids: runtimeId != null ? [runtimeId] : [], fragModel, fragIds: fragIds || [], guids: [], className: upperCls,
+    badge: type === "class" ? "TYPE" : (isSpatial ? upperCls.replace(/^IFC/i, "") : ""), label: cleanedLabel, object, key,
+    hasChildren: Boolean(hasChildren || (Array.isArray(children) && children.length)), childrenLoaded: Array.isArray(children), children: Array.isArray(children) ? children : []
   };
 }
 
 function normalizeChildrenResponse(raw, parentId) {
   const combined = [...extractHierarchyIds(raw), ...extractParentChildPairs(raw, parentId, null).filter((p) => String(p.parentId) === String(parentId)).map((p) => p.childId)];
   const seen = new Set(), out = [];
-  for (const id of combined) {
-    if (id == null || id === "") continue;
-    const k = String(id);
-    if (k === String(parentId) || seen.has(k)) continue;
-    seen.add(k);
-    out.push(id);
-  }
+  for (const id of combined) { if (id == null || id === "") continue; const k = String(id); if (k === String(parentId) || seen.has(k)) continue; seen.add(k); out.push(id); }
   return out;
 }
 
@@ -3272,10 +2294,7 @@ async function fetchTrimbleObjectsByIds(API, modelId, ids) {
   for (let i = 0; i < ids.length; i += 250) {
     try {
       const res = await API.viewer.getObjects({ modelObjectIds: [{ modelId, objectRuntimeIds: ids.slice(i, i + 250) }] });
-      for (const obj of trimbleNormalizeObjects(res, modelId)) {
-        const oid = trimbleObjectId(obj);
-        if (oid != null) map.set(String(oid), obj);
-      }
+      for (const obj of trimbleNormalizeObjects(res, modelId)) { const oid = trimbleObjectId(obj); if (oid != null) map.set(String(oid), obj); }
     } catch (_) {}
   }
   return map;
@@ -3295,10 +2314,7 @@ async function buildTrimbleRootNodesFromAPI(API, modelId, objects = [], hierarch
   }
   if (!rootIds.length && objects.length) {
     const parentIds = new Set(objects.map(trimbleParentId).filter((p) => p != null).map(String));
-    rootIds = objects.filter((o) => {
-      const id = trimbleObjectId(o), pid = trimbleParentId(o);
-      return id != null && (pid == null || !objById.has(String(pid))) && (TRIMBLE_SPATIAL_CLASSES.has(String(trimbleObjectClass(o)).toUpperCase()) || parentIds.has(String(id)));
-    }).map(trimbleObjectId);
+    rootIds = objects.filter((o) => { const id = trimbleObjectId(o), pid = trimbleParentId(o); return id != null && (pid == null || !objById.has(String(pid))) && (TRIMBLE_SPATIAL_CLASSES.has(String(trimbleObjectClass(o)).toUpperCase()) || parentIds.has(String(id))); }).map(trimbleObjectId);
   }
   if (!rootIds.length || typeof API?.viewer?.getHierarchyChildren !== "function") return null;
   return rootIds.slice(0, 300).map((rid) => {
@@ -3330,31 +2346,18 @@ async function lazyLoadTrimbleNodeChildren(node, ancestorKeys = new Set()) {
       if (childNode) kids.push(childNode);
     }
     kids.sort(byLabel);
-    node.children = kids;
-    node.childrenLoaded = true;
-    node.hasChildren = kids.length > 0;
-    trimbleTreeState.loadedChildrenKeys.add(node.key);
-    indexTrimbleNodes(kids);
-  } catch (_) {
-    node.childrenLoaded = true;
-    node.children = [];
-  } finally {
-    trimbleTreeState.loadingKeys.delete(node.key);
-  }
+    node.children = kids; node.childrenLoaded = true; node.hasChildren = kids.length > 0;
+    trimbleTreeState.loadedChildrenKeys.add(node.key); indexTrimbleNodes(kids);
+  } catch (_) { node.childrenLoaded = true; node.children = []; }
+  finally { trimbleTreeState.loadingKeys.delete(node.key); }
 }
 
 async function ensureTrimbleNodeExpanded(node, ancestorKeys = new Set()) {
   if (!node) return;
-  const willExpand = !trimbleTreeState.expandedKeys.has(node.key);
-  if (willExpand) {
+  if (!trimbleTreeState.expandedKeys.has(node.key)) {
     trimbleTreeState.expandedKeys.add(node.key);
-    if (node.source === "trimble-hierarchy" && !node.childrenLoaded) {
-      renderTrimbleTree();
-      await lazyLoadTrimbleNodeChildren(node, ancestorKeys);
-    }
-  } else {
-    trimbleTreeState.expandedKeys.delete(node.key);
-  }
+    if (node.source === "trimble-hierarchy" && !node.childrenLoaded) { renderTrimbleTree(); await lazyLoadTrimbleNodeChildren(node, ancestorKeys); }
+  } else trimbleTreeState.expandedKeys.delete(node.key);
   renderTrimbleTree();
 }
 
@@ -3379,8 +2382,7 @@ function buildHierarchyFromObjects(modelId, objects) {
     node.hasChildren = hasKids;
     node.type = TRIMBLE_SPATIAL_CLASSES.has(node.className.toUpperCase()) || hasKids ? "spatial" : "object";
     node.badge = node.type === "spatial" ? node.className.replace(/^IFC/i, "") : "";
-    node.children.sort(byLabel);
-    node.children.forEach(finalize);
+    node.children.sort(byLabel); node.children.forEach(finalize);
     node.ids = hasKids ? [...new Set([node.runtimeId, ...node.children.flatMap((c) => c.ids)])] : [node.runtimeId];
     return node;
   };
@@ -3408,36 +2410,28 @@ function countLeafObjects(nodes) {
 }
 
 function adaptModelIQNodeForTrimble(n, fragModel, trimbleModelId, prefix = "fb") {
-  const lbl = cleanLabel(n.label);
-  if (!lbl) return null;
+  const lbl = cleanLabel(n.label); if (!lbl) return null;
   const fragIds = Array.isArray(n.ids) ? n.ids : [];
   const runtimeId = fragIds.length === 1 ? fragIds[0] : null;
   const kids = (n.children || []).map((c) => adaptModelIQNodeForTrimble(c, fragModel, trimbleModelId, prefix)).filter(Boolean);
   return {
-    type: n.leaf ? "object" : (n.kind === "type" ? "class" : "spatial"),
-    source: "modeliq-fallback", modelId: trimbleModelId || null, runtimeId, ids: runtimeId != null ? [runtimeId] : [],
+    type: n.leaf ? "object" : (n.kind === "type" ? "class" : "spatial"), source: "modeliq-fallback", modelId: trimbleModelId || null, runtimeId, ids: runtimeId != null ? [runtimeId] : [],
     fragModel, fragIds, guids: [], className: cleanLabel(n.category) || (n.kind === "type" ? lbl : "Object"),
-    badge: n.kind === "type" ? "TYPE" : (n.category ? String(n.category).replace(/^IFC/i, "") : ""),
-    label: lbl, key: `${trimbleModelId || fragModel?.modelId || "miq"}:${prefix}:${n.id}`, hasChildren: kids.length > 0, childrenLoaded: true, children: kids
+    badge: n.kind === "type" ? "TYPE" : (n.category ? String(n.category).replace(/^IFC/i, "") : ""), label: lbl, key: `${trimbleModelId || fragModel?.modelId || "miq"}:${prefix}:${n.id}`,
+    hasChildren: kids.length > 0, childrenLoaded: true, children: kids
   };
 }
 
 async function ensureFallbackFragmentModels(API) {
-  const token = getTrimbleAuthToken();
-  const fileId = document.getElementById("fileId")?.value?.trim() || embedModelInput?.value?.trim();
-  const fileType = document.getElementById("fileType")?.value || "ifc";
-  if (!loadedFiles.size && token && fileId && trimbleTreeState.fallbackFetchedFileId !== fileId) {
+  const token = getTrimbleAuthToken(), fileId = document.getElementById("fileId")?.value?.trim() || embedModelInput?.value?.trim(), fileType = document.getElementById("fileType")?.value || "ifc";
+  if (fragments && !loadedFiles.size && token && fileId && trimbleTreeState.fallbackFetchedFileId !== fileId) {
     trimbleTreeState.fallbackFetchedFileId = fileId;
     const [bytes, fetchedName] = await Promise.all([getFileFromTrimble(fileId, token), getTrimbleFileName(fileId, token).catch(() => null)]);
     await showModel(bytes, fileType, fetchedName || `Trimble file ${fileId}`, { skipTree: true });
   }
   let activeTrimbleModelId = embedModelInput?.value?.trim() || null;
   if (!activeTrimbleModelId && API?.viewer && typeof API.viewer.getModels === "function") {
-    try {
-      const mRes = await API.viewer.getModels("all");
-      const list = Array.isArray(mRes) ? mRes : (mRes?.models || mRes?.items || mRes?.data || []);
-      activeTrimbleModelId = list[0]?.versionId || list[0]?.id || null;
-    } catch (_) {}
+    try { const mRes = await API.viewer.getModels("all"); const list = Array.isArray(mRes) ? mRes : (mRes?.models || mRes?.items || mRes?.data || []); activeTrimbleModelId = list[0]?.versionId || list[0]?.id || null; } catch (_) {}
   }
   const results = [];
   for (const [fragModelId, entry] of loadedFiles.entries()) {
@@ -3450,19 +2444,13 @@ async function ensureFallbackFragmentModels(API) {
 }
 
 async function buildSingleTrimbleModelNode(API, ref, token) {
-  const wsId = ref.workspaceModelId;
-  const hierarchyType = getSelectedHierarchyType();
+  const wsId = ref.workspaceModelId, hierarchyType = getSelectedHierarchyType();
   let objects = [], treeChildren = null, source = "trimble";
-  if (wsId) {
-    objects = await fetchTrimbleModelObjects(API, wsId);
-    treeChildren = await buildTrimbleRootNodesFromAPI(API, wsId, objects, hierarchyType);
-  }
+  if (wsId) { objects = await fetchTrimbleModelObjects(API, wsId); treeChildren = await buildTrimbleRootNodesFromAPI(API, wsId, objects, hierarchyType); }
   if (!treeChildren?.length && objects.length && wsId) treeChildren = buildHierarchyFromObjects(wsId, objects);
   if (!treeChildren?.length && objects.length && wsId) treeChildren = buildClassGroupedNodes(wsId, objects);
-  if (!treeChildren?.length && ref.fileId && token) {
-    const lowerName = String(ref.name || "").toLowerCase();
-    const fileType = lowerName.endsWith(".frag") ? "frag" : "ifc";
-    const cacheKey = `${ref.fileId}:${fileType}`;
+  if (!treeChildren?.length && ref.fileId && token && fragments) {
+    const lowerName = String(ref.name || "").toLowerCase(), fileType = lowerName.endsWith(".frag") ? "frag" : "ifc", cacheKey = `${ref.fileId}:${fileType}`;
     if (!loadedFiles.size && trimbleTreeState.fallbackFetchedFileId !== cacheKey) {
       trimbleTreeState.fallbackFetchedFileId = cacheKey;
       const bytes = await getFileFromTrimble(ref.fileId, token);
@@ -3482,17 +2470,14 @@ async function buildSingleTrimbleModelNode(API, ref, token) {
     ids:treeChildren.flatMap((c) => c.ids || []), label:cleanLabel(ref.name) || "Model", key:`model:${wsId || ref.fileId}`,
     hasChildren:true, childrenLoaded:true, count:countLeafObjects(treeChildren), children:treeChildren
   };
-  trimbleTreeState.expandedKeys.add(modelNode.key);
-  indexTrimbleNodes([modelNode]);
+  trimbleTreeState.expandedKeys.add(modelNode.key); indexTrimbleNodes([modelNode]);
   return modelNode;
 }
 
 async function refreshTrimbleExplorer() {
   const API = trimbleWorkspaceAPI;
   if (trimbleTreeState.loading) return;
-  trimbleTreeState.loading = true;
-  trimbleTreeState.loadedChildrenKeys.clear();
-  trimbleTreeState.nodeByKey.clear();
+  trimbleTreeState.loading = true; trimbleTreeState.loadedChildrenKeys.clear(); trimbleTreeState.nodeByKey.clear();
   trimbleSetPanelMessage("Reading models...");
   try {
     const token = getTrimbleAuthToken(), projectId = getTrimbleProjectId();
@@ -3506,14 +2491,10 @@ async function refreshTrimbleExplorer() {
       fallbackNodes.forEach((n) => { trimbleTreeState.expandedKeys.add(n.key); indexTrimbleNodes([n]); });
       modelNodes.push(...fallbackNodes);
     }
-    trimbleTreeState.models = modelNodes;
-    renderTrimbleTree();
+    trimbleTreeState.models = modelNodes; renderTrimbleTree();
     setTrimbleStatus(modelNodes.length ? `Explorer ready (${modelNodes.length} model(s))` : "No models found.");
-  } catch (error) {
-    trimbleSetPanelMessage(`Unable to read models: ${error.message || error}`);
-  } finally {
-    trimbleTreeState.loading = false;
-  }
+  } catch (error) { trimbleSetPanelMessage(`Unable to read models: ${error.message || error}`); }
+  finally { trimbleTreeState.loading = false; }
 }
 
 function nodeMatchesQuery(node, q) {
@@ -3523,8 +2504,7 @@ function nodeMatchesQuery(node, q) {
 }
 
 function renderTrimbleTree() {
-  const q = exSearch.value.trim().toLowerCase();
-  const root = document.createDocumentFragment();
+  const q = exSearch.value.trim().toLowerCase(), root = document.createDocumentFragment();
   let visibleRows = 0;
 
   const makeRow = ({ label, level, key, count, badge, hasChildren, isLoading, onCaretClick, onRowClick }) => {
@@ -3532,18 +2512,14 @@ function renderTrimbleTree() {
     row.className = "tn" + (trimbleTreeState.selectedKey === key ? " sel" : "");
     row.style.paddingLeft = `${8 + level * 14}px`;
     const isExpanded = Boolean(q) || trimbleTreeState.expandedKeys.has(key);
-    const caret = document.createElement("span");
-    caret.className = "caret";
+    const caret = document.createElement("span"); caret.className = "caret";
     caret.textContent = isLoading ? "…" : (hasChildren ? (isExpanded ? "\u25BE" : "\u25B8") : "");
     if (hasChildren && onCaretClick) caret.addEventListener("click", (e) => { e.stopPropagation(); onCaretClick(); });
-    const lbl = document.createElement("span");
-    lbl.className = "lbl";
-    lbl.textContent = label;
+    const lbl = document.createElement("span"); lbl.className = "lbl"; lbl.textContent = label;
     row.append(caret, lbl);
     if (badge) { const b = document.createElement("span"); b.className = "badge"; b.textContent = badge; row.appendChild(b); }
     if (Number.isFinite(count) && count > 0) { const c = document.createElement("span"); c.className = "cnt"; c.textContent = count; row.appendChild(c); }
-    row.addEventListener("click", onRowClick);
-    visibleRows++;
+    row.addEventListener("click", onRowClick); visibleRows++;
     return { row, isExpanded };
   };
 
@@ -3553,19 +2529,15 @@ function renderTrimbleTree() {
       const hasKids = Boolean(node.hasChildren || (node.children && node.children.length));
       const isLoading = trimbleTreeState.loadingKeys.has(node.key);
       const leafCount = node.childrenLoaded && node.children?.length ? countLeafObjects(node.children) : undefined;
-      const childContainer = document.createElement("div");
-      const nextAncestors = new Set(ancestors); nextAncestors.add(node.key);
+      const childContainer = document.createElement("div"), nextAncestors = new Set(ancestors); nextAncestors.add(node.key);
       const { row, isExpanded } = makeRow({
         label: node.label, level, key: node.key, count: leafCount, badge: node.badge, hasChildren: hasKids, isLoading,
         onCaretClick: () => ensureTrimbleNodeExpanded(node, ancestors),
         onRowClick: async () => {
-          trimbleTreeState.selectedKey = node.key;
-          trimbleTreeState.selectedObject = node;
+          trimbleTreeState.selectedKey = node.key; trimbleTreeState.selectedObject = node;
           if (hasKids) await ensureTrimbleNodeExpanded(node, ancestors);
-          if (node.source === "modeliq-fallback" || node.fragModel) {
-            highlightNodeInTrimbleViewer(node).catch(() => {});
-            await showModelIQFallbackProperties(node);
-          } else if (node.modelId && isValidTrimbleRuntimeId(node.runtimeId)) {
+          if (node.source === "modeliq-fallback" || node.fragModel) { highlightNodeInTrimbleViewer(node).catch(() => {}); await showModelIQFallbackProperties(node); }
+          else if (node.modelId && isValidTrimbleRuntimeId(node.runtimeId)) {
             const targetIds = collectTrimbleTargetIds(node);
             if (targetIds.length) applyTrimbleSelection(node.modelId, targetIds, "set").catch(() => {});
             await showTrimbleProperties(node.modelId, node.runtimeId, node);
@@ -3587,21 +2559,15 @@ function renderTrimbleTree() {
       onCaretClick: () => ensureTrimbleNodeExpanded(model, new Set()),
       onRowClick: () => { trimbleTreeState.selectedKey = model.key; trimbleTreeState.selectedObject = model; ensureTrimbleNodeExpanded(model, new Set()); }
     });
-    modelChildren.hidden = !isExpanded;
-    renderSubtree(model.children, 1, modelChildren, new Set([model.key]));
-    modelBlock.append(modelRow, modelChildren);
-    root.appendChild(modelBlock);
+    modelChildren.hidden = !isExpanded; renderSubtree(model.children, 1, modelChildren, new Set([model.key]));
+    modelBlock.append(modelRow, modelChildren); root.appendChild(modelBlock);
   }
-
   if (!visibleRows) { trimbleSetPanelMessage(trimbleTreeState.models.length ? "No matching objects." : "No loaded models found."); return; }
   treeEl.replaceChildren(root);
 }
 
 trimbleHierarchySelect?.addEventListener("change", () => {
-  if (document.body.classList.contains("trimble-view-mode")) {
-    setTrimbleLoading(true, "Switching hierarchy...");
-    refreshTrimbleExplorer().finally(() => setTrimbleLoading(false));
-  }
+  if (document.body.classList.contains("trimble-view-mode")) { setTrimbleLoading(true, "Switching hierarchy..."); refreshTrimbleExplorer().finally(() => setTrimbleLoading(false)); }
 });
 
 async function showModelIQFallbackProperties(node) {
@@ -3611,13 +2577,11 @@ async function showModelIQFallbackProperties(node) {
     if (!fragModel || localId == null) return;
     const [data] = await fragModel.getItemsData([localId], { attributesDefault:true, relations:{ IsDefinedBy:{ attributes:true, relations:true }, IsTypedBy:{ attributes:true, relations:{ HasPropertySets:{ attributes:true, relations:true } } } } });
     if (!data) return;
-    const guid = extractGuidFromItemData(data);
-    if (guid && node) node.guids = [guid];
+    const guid = extractGuidFromItemData(data); if (guid && node) node.guids = [guid];
     const attrRows = attributeRows(data).map(([k, v]) => ({ name: k, value: v }));
     if (guid && !attrRows.some((r) => /guid|globalid/i.test(r.name))) attrRows.unshift({ name: "GUID / GlobalId", value: guid });
     const tabs = [{ name:"Attributes", kind:"table", rows:attrRows }, ...collectPsets(data).map((ps) => ({ name:ps.name, kind:"table", rows:ps.rows.map(([k, v]) => ({ name:k, value:v })) })), { name:"Raw Data", kind:"raw", data }];
-    propTitle.textContent = cleanLabel(data.Name?.value) || node?.label || "Properties";
-    propTabs.replaceChildren();
+    propTitle.textContent = cleanLabel(data.Name?.value) || node?.label || "Properties"; propTabs.replaceChildren();
     const showTab = (index) => {
       [...propTabs.children].forEach((b, i) => b.classList.toggle("active", i === index));
       const tab = tabs[index]; if (!tab) return;
@@ -3625,10 +2589,7 @@ async function showModelIQFallbackProperties(node) {
     };
     tabs.forEach((tab, index) => { const b = document.createElement("button"); b.type = "button"; b.className = "tab"; b.textContent = tab.name; b.addEventListener("click", () => showTab(index)); propTabs.appendChild(b); });
     const dataBtnActive = document.querySelector('#bottomMenu .menu-btn[data-tool="data"]')?.classList.contains("active");
-    showTab(dataBtnActive ? tabs.length - 1 : 0);
-    updateTrimbleNav();
-    propsPanel.style.display = "flex";
-    propsWin.clamp();
+    showTab(dataBtnActive ? tabs.length - 1 : 0); updateTrimbleNav(); propsPanel.style.display = "flex"; propsWin.clamp();
   } catch (_) {}
 }
 
@@ -3636,8 +2597,7 @@ function findTrimbleNodeByRuntimeId(nodes, runtimeId) {
   for (const n of nodes || []) {
     if (n.runtimeId != null && String(n.runtimeId) === String(runtimeId)) return n;
     if (Array.isArray(n.fragIds) && n.fragIds.some((fid) => String(fid) === String(runtimeId))) return n;
-    const found = findTrimbleNodeByRuntimeId(n.children, runtimeId);
-    if (found) return found;
+    const found = findTrimbleNodeByRuntimeId(n.children, runtimeId); if (found) return found;
   }
   return null;
 }
@@ -3646,11 +2606,7 @@ const trimbleValueText = (v) => v == null || v === "" ? "—" : typeof v === "bo
 
 function renderTrimblePropertyRows(rows) {
   const table = document.createElement("table");
-  for (const row of rows || []) {
-    const tr = table.insertRow();
-    tr.insertCell().textContent = cleanLabel(row.name) || "Unnamed";
-    const vc = tr.insertCell(); vc.textContent = trimbleValueText(row.value); if (row.type) vc.title = row.type;
-  }
+  for (const row of rows || []) { const tr = table.insertRow(); tr.insertCell().textContent = cleanLabel(row.name) || "Unnamed"; const vc = tr.insertCell(); vc.textContent = trimbleValueText(row.value); if (row.type) vc.title = row.type; }
   if (!rows?.length) { const td = table.insertRow().insertCell(); td.colSpan = 2; td.textContent = "No properties available."; }
   return table;
 }
@@ -3658,18 +2614,12 @@ function renderTrimblePropertyRows(rows) {
 function renderRawDataTab(objectProperties) { const pre = document.createElement("pre"); pre.className = "raw-json"; pre.textContent = formatPrettyData(objectProperties); return pre; }
 
 function extractTrimbleAttributeRows(obj) {
-  const rows = [];
-  const push = (name, value, type) => { if (value != null && value !== "" && cleanLabel(value)) rows.push({ name, value, type }); };
+  const rows = [], push = (name, value, type) => { if (value != null && value !== "" && cleanLabel(value)) rows.push({ name, value, type }); };
   push("Object ID", obj?.id ?? obj?.objectRuntimeId ?? obj?.runtimeId);
   push("GUID / GlobalId", obj?.guid || obj?.globalId || obj?.product?.guid);
   push("Name", obj?.name || obj?.Name || obj?.product?.name);
-  push("Class", obj?.class || obj?.type);
-  push("Product Type", obj?.product?.type);
-  push("Color", obj?.color);
-  if (obj?.position && typeof obj.position === "object") {
-    const { x, y, z } = obj.position;
-    if ([x, y, z].every((v) => typeof v === "number" && Number.isFinite(v))) push("Position (X, Y, Z)", `${x.toFixed(3)}, ${y.toFixed(3)}, ${z.toFixed(3)} m`);
-  }
+  push("Class", obj?.class || obj?.type); push("Product Type", obj?.product?.type); push("Color", obj?.color);
+  if (obj?.position && typeof obj.position === "object") { const { x, y, z } = obj.position; if ([x, y, z].every((v) => typeof v === "number" && Number.isFinite(v))) push("Position (X, Y, Z)", `${x.toFixed(3)}, ${y.toFixed(3)}, ${z.toFixed(3)} m`); }
   if (Array.isArray(obj?.attributes)) for (const a of obj.attributes) if (a?.name) push(a.name, a.value, a.type);
   return rows;
 }
@@ -3678,10 +2628,7 @@ function extractTrimblePropertySets(obj) {
   const rawSets = [...(obj?.properties || []), ...(obj?.propertySets || []), ...(obj?.quantities || [])];
   return rawSets.filter((s) => s && typeof s === "object").map((set) => {
     const entries = set.properties || set.items || set.quantities || [];
-    return {
-      name: cleanLabel(set.name || set.Name || set.groupName) || "Property Set",
-      rows: entries.filter((p) => p && typeof p === "object").map((p) => ({ name: cleanLabel(p.name || p.Name) || "(unnamed)", value: p.value ?? p.val ?? p.nominalValue, type: p.type || p.dataType || p.unit }))
-    };
+    return { name: cleanLabel(set.name || set.Name || set.groupName) || "Property Set", rows: entries.filter((p) => p && typeof p === "object").map((p) => ({ name: cleanLabel(p.name || p.Name) || "(unnamed)", value: p.value ?? p.val ?? p.nominalValue, type: p.type || p.dataType || p.unit })) };
   });
 }
 
@@ -3690,16 +2637,9 @@ function showTrimblePropertyTabs(objectProperties, defaultToRawData = false) {
   const tabs = [{ name:"Attributes", kind:"table", rows:extractTrimbleAttributeRows(objectProperties) }, ...extractTrimblePropertySets(objectProperties).map((ps) => ({ name:ps.name, kind:"table", rows:ps.rows })), { name:"Raw Data", kind:"raw", data:objectProperties }];
   propTitle.textContent = cleanLabel(objectProperties?.name || objectProperties?.Name || objectProperties?.product?.name || objectProperties?.class) || `Object ${objectProperties?.id ?? ""}`;
   propTabs.replaceChildren();
-  const showTab = (index) => {
-    [...propTabs.children].forEach((b, i) => b.classList.toggle("active", i === index));
-    const tab = tabs[index]; if (!tab) return;
-    propContent.replaceChildren(tab.kind === "raw" ? renderRawDataTab(tab.data) : renderTrimblePropertyRows(tab.rows));
-  };
+  const showTab = (index) => { [...propTabs.children].forEach((b, i) => b.classList.toggle("active", i === index)); const tab = tabs[index]; if (!tab) return; propContent.replaceChildren(tab.kind === "raw" ? renderRawDataTab(tab.data) : renderTrimblePropertyRows(tab.rows)); };
   tabs.forEach((tab, index) => { const b = document.createElement("button"); b.type = "button"; b.className = "tab"; b.textContent = tab.name; b.addEventListener("click", () => showTab(index)); propTabs.appendChild(b); });
-  showTab(defaultToRawData ? tabs.length - 1 : 0);
-  updateTrimbleNav();
-  propsPanel.style.display = "flex";
-  propsWin.clamp();
+  showTab(defaultToRawData ? tabs.length - 1 : 0); updateTrimbleNav(); propsPanel.style.display = "flex"; propsWin.clamp();
 }
 
 async function showTrimbleProperties(modelId, runtimeId, matchedNode = null) {
@@ -3708,49 +2648,35 @@ async function showTrimbleProperties(modelId, runtimeId, matchedNode = null) {
   const dataBtnActive = document.querySelector('#bottomMenu .menu-btn[data-tool="data"]')?.classList.contains("active");
   if (fallbackNode?.source === "modeliq-fallback" || fallbackNode?.fragModel) { await showModelIQFallbackProperties(fallbackNode); return; }
   if (trimbleWorkspaceAPI?.viewer?.getObjectProperties && typeof modelId === "string" && modelId && numRuntimeId !== null) {
-    try {
-      const result = await trimbleWorkspaceAPI.viewer.getObjectProperties(modelId, [numRuntimeId]);
-      const obj = Array.isArray(result) ? result[0] : (result?.objects?.[0] || result?.data?.[0] || result);
-      if (obj && typeof obj === "object") { showTrimblePropertyTabs(obj, !!dataBtnActive); return; }
-    } catch (_) {}
+    try { const result = await trimbleWorkspaceAPI.viewer.getObjectProperties(modelId, [numRuntimeId]); const obj = Array.isArray(result) ? result[0] : (result?.objects?.[0] || result?.data?.[0] || result); if (obj && typeof obj === "object") { showTrimblePropertyTabs(obj, !!dataBtnActive); return; } } catch (_) {}
   }
   const coreProps = await fetchCoreObjectProperties(fallbackNode, numRuntimeId, getTrimbleAuthToken());
   if (coreProps) { showTrimblePropertyTabs(coreProps, !!dataBtnActive); return; }
-  propTitle.textContent = "Element Properties";
-  propTabs.replaceChildren();
-  propContent.innerHTML = '<div id="propMsg">No property data returned for this object.</div>';
-  updateTrimbleNav();
-  propsPanel.style.display = "flex";
+  propTitle.textContent = "Element Properties"; propTabs.replaceChildren(); propContent.innerHTML = '<div id="propMsg">No property data returned for this object.</div>';
+  updateTrimbleNav(); propsPanel.style.display = "flex";
 }
 
 function updateTrimbleNav() {
   const nav = document.getElementById("propNav"), entries = trimbleTreeState.selectionEntries || [];
-  if (entries.length > 1) { nav.style.display = "flex"; document.getElementById("propNavLabel").textContent = `${trimbleTreeState.selectionIndex + 1} / ${entries.length}`; }
-  else nav.style.display = "none";
+  if (entries.length > 1) { nav.style.display = "flex"; document.getElementById("propNavLabel").textContent = `${trimbleTreeState.selectionIndex + 1} / ${entries.length}`; } else nav.style.display = "none";
 }
 
 async function stepTrimbleSelection(delta) {
-  const entries = trimbleTreeState.selectionEntries || [];
-  if (entries.length <= 1) return;
+  const entries = trimbleTreeState.selectionEntries || []; if (entries.length <= 1) return;
   trimbleTreeState.selectionIndex = (trimbleTreeState.selectionIndex + delta + entries.length) % entries.length;
   const current = entries[trimbleTreeState.selectionIndex]; if (!current) return;
   const model = trimbleTreeState.models.find((m) => String(m.id) === String(current.modelId) || String(m.modelId) === String(current.modelId));
   const item = current.node || findTrimbleNodeByRuntimeId(model?.children || trimbleTreeState.models, current.runtimeId);
   trimbleTreeState.selectedKey = item?.key || `${current.modelId}:${current.runtimeId}`;
   trimbleTreeState.selectedObject = item || { modelId: current.modelId, runtimeId: current.runtimeId, ids: [current.runtimeId], key: trimbleTreeState.selectedKey };
-  renderTrimbleTree();
-  updateTrimbleNav();
-  await showTrimbleProperties(current.modelId, current.runtimeId, item);
+  renderTrimbleTree(); updateTrimbleNav(); await showTrimbleProperties(current.modelId, current.runtimeId, item);
 }
 
 async function syncTrimbleSelection(selection) {
   if (!trimbleWorkspaceAPI?.viewer) return;
   try {
-    let current = selection;
-    let entries = Array.isArray(current) ? current : (current?.data || current?.modelObjectIds || current?.selection?.modelObjectIds || []);
-    if (!Array.isArray(entries) || !entries.length) {
-      try { current = await trimbleWorkspaceAPI.viewer.getSelection(); entries = Array.isArray(current) ? current : (current?.data || current?.modelObjectIds || []); } catch (_) { return; }
-    }
+    let current = selection, entries = Array.isArray(current) ? current : (current?.data || current?.modelObjectIds || current?.selection?.modelObjectIds || []);
+    if (!Array.isArray(entries) || !entries.length) { try { current = await trimbleWorkspaceAPI.viewer.getSelection(); entries = Array.isArray(current) ? current : (current?.data || current?.modelObjectIds || []); } catch (_) { return; } }
     const flat = [], seen = new Set();
     for (const e of (Array.isArray(entries) ? entries : [])) {
       if (!e || typeof e !== "object" || typeof e.modelId !== "string" || !e.modelId) continue;
@@ -3764,8 +2690,7 @@ async function syncTrimbleSelection(selection) {
     trimbleTreeState.selectionEntries = flat;
     if (!flat.length) {
       trimbleTreeState.selectionIndex = 0; trimbleTreeState.selectedKey = null; trimbleTreeState.selectedObject = null;
-      updateTrimbleNav(); renderTrimbleTree();
-      propTitle.textContent = "Element Properties & Data"; propTabs.replaceChildren();
+      updateTrimbleNav(); renderTrimbleTree(); propTitle.textContent = "Element Properties & Data"; propTabs.replaceChildren();
       propContent.innerHTML = '<div id="propMsg">Click or select an object in the Trimble Connect viewer to inspect attributes, property sets, and data.</div>';
       return;
     }
@@ -3775,14 +2700,12 @@ async function syncTrimbleSelection(selection) {
     const active = flat[trimbleTreeState.selectionIndex];
     trimbleTreeState.selectedKey = active.node?.key || `${active.modelId}:node:${active.runtimeId}`;
     trimbleTreeState.selectedObject = active.node || { modelId: active.modelId, runtimeId: active.runtimeId, ids: [active.runtimeId], key: trimbleTreeState.selectedKey };
-    updateTrimbleNav(); renderTrimbleTree();
-    await showTrimbleProperties(active.modelId, active.runtimeId, active.node);
+    updateTrimbleNav(); renderTrimbleTree(); await showTrimbleProperties(active.modelId, active.runtimeId, active.node);
   } catch (_) {}
 }
 
 function subscribeTrimbleViewerEvents(API) {
-  if (trimbleEventsSubscribed) return;
-  trimbleEventsSubscribed = true;
+  if (trimbleEventsSubscribed) return; trimbleEventsSubscribed = true;
   try { API.viewer?.onSelectionChanged?.addListener?.(async (_, d) => syncTrimbleSelection(d?.data || d)); } catch (_) {}
   try { API.viewer?.onModelStateChanged?.addListener?.(() => { clearTimeout(trimbleTreeState.refreshTimer); trimbleTreeState.refreshTimer = setTimeout(refreshTrimbleExplorer, 1200); }); } catch (_) {}
 }
@@ -3793,10 +2716,7 @@ window.addEventListener("resize", () => {
 });
 
 connectTrimbleButton.addEventListener("click", async () => {
-  viewerModeSelect.value = "trimble";
-  setModelIQLoading(false);
-  document.body.classList.add("trimble-view-mode");
-  setBottomMenuOpen(true);
+  viewerModeSelect.value = "trimble"; setModelIQLoading(false); document.body.classList.add("trimble-view-mode"); setBottomMenuOpen(true);
   await runConnectWithLoading();
 });
 </script>
