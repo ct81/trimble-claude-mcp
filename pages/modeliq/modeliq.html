@@ -3176,6 +3176,7 @@ async function initializeTrimbleViewer() {
   setTrimbleLoading(true, "Initializing Trimble Connect 3D Viewer...");
   if (await API.embed.init3DViewer(config) === false) throw new Error("Trimble Connect 3D Viewer initialization failed.");
   subscribeTrimbleViewerEvents(API);
+  loadTrimbleIfcFilesIntoDropdown().catch(() => {});
   setTrimbleLoading(true, "Building Model Explorer tree...");
   await refreshTrimbleExplorer();
   try { await syncTrimbleSelection(await API.viewer.getSelection()); } catch (_) {}
@@ -3204,6 +3205,186 @@ function normalizeTrimbleRuntimeId(id) {
   if (!isValidTrimbleRuntimeId(id)) return null;
   return typeof id === "number" ? id : Number(String(id).trim());
 }
+
+// ============================================================
+// TRIMBLE CONNECT: RECURSIVE IFC FOLDER SCAN -> fileIdDropdown
+// ============================================================
+
+const fileIdDropdownEl = document.getElementById("fileIdDropdown");
+const fileIdInputEl = document.getElementById("fileId");
+
+function parseProjectIdCandidate(raw) {
+  const val = String(raw || "").trim();
+  if (!val) return "";
+  if (val.startsWith("{")) {
+    try {
+      const obj = JSON.parse(val);
+      return String(obj?.id || obj?.projectId || obj?.identifier || "").trim();
+    } catch (_) {
+      return "";
+    }
+  }
+  return val;
+}
+
+async function resolveTrimbleProjectId(token) {
+  const fromEmbed = parseProjectIdCandidate(embedProjectInput?.value);
+  if (fromEmbed) return fromEmbed;
+
+  const hdnVal = document.querySelector('[id$="hdnProjectDetail"]')?.value;
+  const fromHidden = parseProjectIdCandidate(hdnVal);
+  if (fromHidden) return fromHidden;
+
+  if (!token) return "";
+
+  const res = await fetch(`${TRIMBLE_API}/projects`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch Trimble projects (${res.status})`);
+  }
+  const data = await res.json();
+  const list = Array.isArray(data) ? data : (data?.projects || data?.items || data?.data || []);
+  const first = list[0];
+  const resolved = String(first?.id || first?.projectId || "").trim();
+  if (resolved && embedProjectInput && !embedProjectInput.value.trim()) {
+    embedProjectInput.value = resolved;
+  }
+  return resolved;
+}
+
+async function fetchTrimbleFolderItems(projectId, token, folderId = null) {
+  const url = folderId
+    ? `${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}/folders/${encodeURIComponent(folderId)}/items`
+    : `${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}/items`;
+
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!res.ok) {
+    throw new Error(`Folder scan failed (${res.status}) for ${folderId || "root"}`);
+  }
+  const data = await res.json();
+  return Array.isArray(data) ? data : (data?.items || data?.data || []);
+}
+
+function isFolderItem(item) {
+  const type = String(item?.type || item?.itemType || item?.kind || "").toLowerCase();
+  return type === "folder" || type === "dir" || type === "directory";
+}
+
+function extractIfcFileEntry(item) {
+  const name = cleanLabel(item?.name || item?.fileName || item?.title || "");
+  const ext = String(item?.extension || item?.fileExtension || "").toLowerCase().replace(/^\./, "");
+  const isIfc = ext === "ifc" || /\.ifc$/i.test(name);
+  if (!isIfc || !name) return null;
+
+  const versionId = String(
+    item?.versionId ||
+    item?.latestVersionId ||
+    item?.version?.id ||
+    item?.version?.versionId ||
+    ""
+  ).trim();
+
+  if (!versionId) return null;
+  return { name, versionId };
+}
+
+async function fetchTrimbleIfcFilesRecursive(projectId, token) {
+  const visitedFolders = new Set();
+  const filesByVersionId = new Map();
+
+  async function walk(folderId) {
+    const visitKey = folderId ? String(folderId) : "__ROOT__";
+    if (visitedFolders.has(visitKey)) return;
+    visitedFolders.add(visitKey);
+
+    const items = await fetchTrimbleFolderItems(projectId, token, folderId);
+    const subfolders = [];
+
+    for (const item of items) {
+      if (!item || typeof item !== "object") continue;
+
+      if (isFolderItem(item)) {
+        const subId = item?.id || item?.folderId || item?.itemId;
+        if (subId && !visitedFolders.has(String(subId))) {
+          subfolders.push(subId);
+        }
+        continue;
+      }
+
+      const ifcEntry = extractIfcFileEntry(item);
+      if (ifcEntry && !filesByVersionId.has(ifcEntry.versionId)) {
+        filesByVersionId.set(ifcEntry.versionId, ifcEntry);
+      }
+    }
+
+    const CONCURRENCY = 4;
+    for (let i = 0; i < subfolders.length; i += CONCURRENCY) {
+      const batch = subfolders.slice(i, i + CONCURRENCY);
+      await Promise.all(batch.map((id) => walk(id).catch(() => {})));
+    }
+  }
+
+  await walk(null);
+  return [...filesByVersionId.values()].sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
+  );
+}
+
+function populateIfcFileDropdown(files, { preserveCurrentValue = true } = {}) {
+  if (!fileIdDropdownEl) return;
+  const previousValue = preserveCurrentValue ? (fileIdInputEl?.value || fileIdDropdownEl.value) : "";
+
+  fileIdDropdownEl.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Select Trimble File ID";
+  fileIdDropdownEl.appendChild(placeholder);
+
+  for (const file of files) {
+    const opt = document.createElement("option");
+    opt.value = file.versionId;
+    opt.textContent = file.name;
+    fileIdDropdownEl.appendChild(opt);
+  }
+
+  if (previousValue && [...fileIdDropdownEl.options].some((o) => o.value === previousValue)) {
+    fileIdDropdownEl.value = previousValue;
+  }
+}
+
+let ifcScanTimer = null;
+async function loadTrimbleIfcFilesIntoDropdown() {
+  const token = getTrimbleAuthToken();
+  if (!token) return;
+
+  try {
+    setStatus("Scanning Trimble folders for .ifc files...");
+    const projectId = await resolveTrimbleProjectId(token);
+    if (!projectId) {
+      setStatus("No Trimble projectId found.");
+      return;
+    }
+
+    const ifcFiles = await fetchTrimbleIfcFilesRecursive(projectId, token);
+    populateIfcFileDropdown(ifcFiles);
+    setStatus(`Found ${ifcFiles.length} .ifc file(s) in project ${projectId}.`);
+  } catch (err) {
+    showErr(err.message || String(err));
+  }
+}
+
+function scheduleIfcDropdownRefresh() {
+  clearTimeout(ifcScanTimer);
+  ifcScanTimer = setTimeout(() => {
+    loadTrimbleIfcFilesIntoDropdown();
+  }, 400);
+}
+
+document.getElementById("token")?.addEventListener("change", scheduleIfcDropdownRefresh);
+embedProjectInput?.addEventListener("change", scheduleIfcDropdownRefresh);
 
 function safeStringify(value, seen = new WeakSet()) {
   if (value === null || value === undefined) return String(value);
