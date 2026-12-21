@@ -1452,10 +1452,6 @@ const setStatus = (t) => {
 
 setStatus("Starting viewer...");
 
-// ============================================================
-// LABEL SANITIZER (HIDE UNDEFINED)
-// ============================================================
-
 function cleanLabel(val) {
   if (val === null || val === undefined) return "";
   const s = String(val).trim();
@@ -1464,10 +1460,6 @@ function cleanLabel(val) {
   if (/#undefined\b|^undefined\b/i.test(s)) return "";
   return s;
 }
-
-// ============================================================
-// THREE.JS SCENE
-// ============================================================
 
 const container = document.getElementById("container");
 
@@ -1501,10 +1493,6 @@ container.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-
-// ============================================================
-// AXIS GIZMO
-// ============================================================
 
 const axisGizmoEl = document.getElementById("axisGizmo");
 const axisScene = new THREE.Scene();
@@ -1559,10 +1547,6 @@ function updateAxisGizmo() {
   axisRenderer.render(axisScene, axisCamera);
 }
 
-// ============================================================
-// LIGHTS AND GRID
-// ============================================================
-
 scene.add(new THREE.AmbientLight(0xffffff, 1.2));
 const sun = new THREE.DirectionalLight(0xffffff, 2);
 sun.position.set(50,100,50);
@@ -1570,10 +1554,6 @@ scene.add(sun);
 
 let grid = new THREE.GridHelper(100, 100, 0x0063a3, 0x3a4147);
 scene.add(grid);
-
-// ============================================================
-// FRAGMENTS WORKER
-// ============================================================
 
 setStatus("Loading Fragments worker...");
 
@@ -1593,10 +1573,6 @@ if (!workerBlob) throw new Error("Could not load Fragments worker. Tried: " + tr
 const workerUrl = URL.createObjectURL(new File([workerBlob], "worker.mjs", { type:"text/javascript" }));
 const fragments = new FRAGS.FragmentsModels(workerUrl);
 setStatus("Viewer ready.");
-
-// ============================================================
-// OPACITY
-// ============================================================
 
 let opacity = 100;
 let opacityQueue = Promise.resolve();
@@ -1629,10 +1605,6 @@ fragments.models.list.onItemSet.add(({ value:model }) => {
     setTimeout(() => { fitGrid(); fitCamera(model.object); }, 500);
   }
 });
-
-// ============================================================
-// GRID FITTING
-// ============================================================
 
 function niceStep(v) {
   const p = Math.pow(10, Math.floor(Math.log10(v)));
@@ -1682,10 +1654,6 @@ function fitCamera(object) {
   fragments.update(true);
 }
 
-// ============================================================
-// GRID AND STANDARD VIEWS
-// ============================================================
-
 document.getElementById("gridToggle").addEventListener("change", (e) => { grid.visible = e.target.checked; });
 const viewSelect = document.getElementById("viewSelect");
 const VIEW_DIRS = { axon:[1,1,1], top:[0,1,0.0001], bottom:[0,-1,0.0001], front:[0,0,1], back:[0,0,-1], left:[-1,0,0], right:[1,0,0] };
@@ -1712,10 +1680,6 @@ function setView(name) {
 viewSelect.addEventListener("change", () => setView(viewSelect.value));
 controls.addEventListener("start", () => { viewSelect.value = ""; });
 
-// ============================================================
-// TRIMBLE FILE DOWNLOAD (CORE API)
-// ============================================================
-
 async function getFileFromTrimble(fileId, token) {
   const urlResponse = await fetch(`${TRIMBLE_API}/files/fs/${encodeURIComponent(fileId)}/downloadurl`, {
     headers:{ Authorization:`Bearer ${token}` }
@@ -1741,10 +1705,6 @@ async function getTrimbleFileName(fileId, token) {
   }
   return null;
 }
-
-// ============================================================
-// IFC TO FRAGMENTS
-// ============================================================
 
 async function convertIfc(bytes) {
   const importer = new FRAGS.IfcImporter();
@@ -1785,10 +1745,6 @@ async function showModel(bytes, type, name = "Model", options = {}) {
   }
   return { modelId, model, name: safeName };
 }
-
-// ============================================================
-// LOADED FILES
-// ============================================================
 
 const loadedFiles = new Map();
 const fileListEl = document.getElementById("fileList");
@@ -1855,10 +1811,6 @@ async function removeModel(modelId) {
   setStatus(`Removed ${f.name}`);
 }
 
-// ============================================================
-// LOAD FROM TRIMBLE & LOCAL FILE & EXPORT
-// ============================================================
-
 document.getElementById("loadBtn").addEventListener("click", async () => {
   const token = document.getElementById("token").value.trim();
   const fileId = document.getElementById("fileId").value.trim();
@@ -1905,10 +1857,6 @@ document.getElementById("exportBtn").addEventListener("click", async () => {
     showErrObj(err);
   }
 });
-
-// ============================================================
-// DRAGGABLE & RESIZABLE FLOATING PANELS
-// ============================================================
 
 let panelZCounter = 185;
 function bringToFront(panel) { panelZCounter += 1; panel.style.zIndex = String(panelZCounter); }
@@ -2051,10 +1999,6 @@ openBtn.addEventListener("click", () => { panel.style.display = "flex"; openBtn.
 
 const propsPanel = document.getElementById("propsPanel");
 const propsWin = makeWindow(propsPanel, () => clearSelection());
-
-// ============================================================
-// OBJECT SELECTION AND HIGHLIGHT (LADYQ VIEWER)
-// ============================================================
 
 const HIGHLIGHT_COLOR = new THREE.Color(0xfbad26);
 let selected = null;
@@ -2215,10 +2159,6 @@ async function pickObject(clientX, clientY) {
   return best;
 }
 
-// ============================================================
-// SELECTION MODES
-// ============================================================
-
 const selectionButtons = document.querySelectorAll("#selectionModes button");
 const areaSelectionBox = document.getElementById("areaSelectionBox");
 let selectionMode = "single";
@@ -2328,10 +2268,6 @@ renderer.domElement.addEventListener("pointerup", async (e) => {
   }
 }, { capture:true });
 
-// ============================================================
-// PROPERTIES PANEL (LADYQ)
-// ============================================================
-
 const propTabs = document.getElementById("propTabs");
 const propContent = document.getElementById("propContent");
 const propTitle = document.getElementById("propTitle");
@@ -2415,10 +2351,6 @@ async function showProperties(model, localId) {
   select(0);
   if (propsPanel.style.display !== "flex") { propsPanel.style.display = "flex"; propsWin.clamp(); }
 }
-
-// ============================================================
-// MODEL EXPLORER (LADYQ + CACHED HIERARCHY)
-// ============================================================
 
 const explorerPanel = document.getElementById("explorerPanel");
 const exSearch = document.getElementById("exSearch");
@@ -2581,10 +2513,6 @@ async function onNodeClick(node, event = null) {
 let searchTimer = null;
 exSearch.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderTree, 150); });
 
-// ============================================================
-// ZOOM / ISOLATE / RESET
-// ============================================================
-
 function zoomBox(box) {
   if (!box || box.isEmpty()) return;
   const center = box.getCenter(new THREE.Vector3());
@@ -2606,10 +2534,6 @@ async function boxOfAll() {
   for (const m of fragments.models.list.values()) if (m.object.visible) box.expandByObject(m.object);
   return box;
 }
-
-// ============================================================
-// FRAGMENT LOCALID -> IFC GUID -> TRIMBLE RUNTIME ID BRIDGE
-// ============================================================
 
 const fragGuidCache = new Map();
 const trimbleGuidRuntimeCache = new Map();
@@ -2897,10 +2821,6 @@ document.getElementById("exReset").addEventListener("click", async () => {
   } catch (err) { showErrObj(err); }
 });
 
-// ============================================================
-// EXPLORER & BOTTOM MENU
-// ============================================================
-
 const explorerBtn = document.querySelector('#bottomMenu .menu-btn[data-tool="explorer"]');
 const exWin = makeWindow(explorerPanel, () => explorerBtn.classList.remove("active"));
 
@@ -2946,10 +2866,6 @@ bottomMenu.querySelectorAll(".menu-btn").forEach((btn) => {
   });
 });
 
-// ============================================================
-// RESIZE AND RENDER LOOP
-// ============================================================
-
 window.addEventListener("resize", () => {
   const width = container.clientWidth, height = container.clientHeight;
   if (width > 0 && height > 0) { camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setSize(width, height); }
@@ -2957,10 +2873,6 @@ window.addEventListener("resize", () => {
 });
 
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); updateAxisGizmo(); });
-
-// ============================================================
-// TRIMBLE CONNECT WORKSPACE API + LAZY TREEVIEW
-// ============================================================
 
 const viewerModeSelect = document.getElementById("viewerMode");
 const trimbleViewerFrame = document.getElementById("trimbleViewerFrame");
@@ -3208,10 +3120,13 @@ function normalizeTrimbleRuntimeId(id) {
 
 // ============================================================
 // TRIMBLE CONNECT: RECURSIVE IFC FOLDER SCAN -> fileIdDropdown
+// (403-resilient + rootFolderId resolution)
 // ============================================================
 
 const fileIdDropdownEl = document.getElementById("fileIdDropdown");
 const fileIdInputEl = document.getElementById("fileId");
+const forbiddenFolderIds = new Set();
+const forbiddenMetaFileIds = new Set();
 
 function parseProjectIdCandidate(raw) {
   const val = String(raw || "").trim();
@@ -3240,6 +3155,10 @@ async function resolveTrimbleProjectId(token) {
   const res = await fetch(`${TRIMBLE_API}/projects`, {
     headers: { Authorization: `Bearer ${token}` }
   });
+  if (res.status === 403 || res.status === 401) {
+    console.warn(`[LADYQ] GET /projects returned ${res.status}.`);
+    return "";
+  }
   if (!res.ok) {
     throw new Error(`Failed to fetch Trimble projects (${res.status})`);
   }
@@ -3253,19 +3172,75 @@ async function resolveTrimbleProjectId(token) {
   return resolved;
 }
 
-async function fetchTrimbleFolderItems(projectId, token, folderId = null) {
-  const url = folderId
-    ? `${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}/folders/${encodeURIComponent(folderId)}/items`
-    : `${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}/items`;
-
-  const res = await fetch(url, {
+async function resolveTrimbleRootFolderId(projectId, token) {
+  const res = await fetch(`${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}`, {
     headers: { Authorization: `Bearer ${token}` }
   });
-  if (!res.ok) {
-    throw new Error(`Folder scan failed (${res.status}) for ${folderId || "root"}`);
+  if (res.status === 403 || res.status === 401) {
+    console.warn(`[LADYQ] Project ${projectId} returned ${res.status}; falling back to projectId as root.`);
+    return projectId;
   }
-  const data = await res.json();
-  return Array.isArray(data) ? data : (data?.items || data?.data || []);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch project ${projectId} (${res.status})`);
+  }
+  const proj = await res.json();
+  return String(
+    proj?.rootFolderId ||
+    proj?.rootId ||
+    proj?.folderId ||
+    proj?.project?.rootFolderId ||
+    projectId
+  ).trim();
+}
+
+async function fetchTrimbleFolderItems(projectId, token, folderId) {
+  const key = String(folderId);
+  if (forbiddenFolderIds.has(key)) return [];
+
+  const endpoints = [
+    `${TRIMBLE_API}/folders/${encodeURIComponent(folderId)}/items`,
+    `${TRIMBLE_API}/projects/${encodeURIComponent(projectId)}/folders/${encodeURIComponent(folderId)}/items`
+  ];
+
+  let allForbidden = true;
+  let lastError = null;
+
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.status === 403 || res.status === 401) {
+        console.warn(`[LADYQ] Folder scan ${res.status} for ${folderId} (${url})`);
+        continue;
+      }
+      allForbidden = false;
+      if (!res.ok) {
+        lastError = new Error(`Folder scan failed (${res.status}) for ${folderId}`);
+        continue;
+      }
+      const data = await res.json();
+      if (Array.isArray(data)) return data;
+      if (Array.isArray(data?.items)) return data.items;
+      if (Array.isArray(data?.data)) return data.data;
+      if (Array.isArray(data?.folders) || Array.isArray(data?.files)) {
+        return [
+          ...(data.folders || []).map((f) => ({ ...f, type: "folder" })),
+          ...(data.files || []).map((f) => ({ ...f, type: "file" }))
+        ];
+      }
+      return [];
+    } catch (err) {
+      allForbidden = false;
+      lastError = err;
+    }
+  }
+
+  if (allForbidden) {
+    forbiddenFolderIds.add(key);
+    return [];
+  }
+  throw lastError || new Error(`Unable to list items for folder ${folderId}`);
 }
 
 function isFolderItem(item) {
@@ -3273,64 +3248,95 @@ function isFolderItem(item) {
   return type === "folder" || type === "dir" || type === "directory";
 }
 
-function extractIfcFileEntry(item) {
-  const name = cleanLabel(item?.name || item?.fileName || item?.title || "");
-  const ext = String(item?.extension || item?.fileExtension || "").toLowerCase().replace(/^\./, "");
-  const isIfc = ext === "ifc" || /\.ifc$/i.test(name);
-  if (!isIfc || !name) return null;
-
-  const versionId = String(
+async function resolveIfcVersionId(item, token) {
+  const direct = String(
     item?.versionId ||
     item?.latestVersionId ||
     item?.version?.id ||
     item?.version?.versionId ||
+    item?.productId ||
     ""
   ).trim();
+  if (direct) return direct;
 
-  if (!versionId) return null;
-  return { name, versionId };
+  const fsId = String(item?.id || item?.fileId || item?.fsId || "").trim();
+  if (!fsId || !token || forbiddenMetaFileIds.has(fsId)) return fsId;
+
+  try {
+    const res = await fetch(`${TRIMBLE_API}/files/fs/${encodeURIComponent(fsId)}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (res.status === 403 || res.status === 401) {
+      forbiddenMetaFileIds.add(fsId);
+      return fsId;
+    }
+    if (!res.ok) return fsId;
+    const meta = await res.json();
+    return String(meta?.versionId || meta?.latestVersionId || meta?.id || fsId).trim();
+  } catch (_) {
+    return fsId;
+  }
 }
 
 async function fetchTrimbleIfcFilesRecursive(projectId, token) {
+  const rootFolderId = await resolveTrimbleRootFolderId(projectId, token);
   const visitedFolders = new Set();
   const filesByVersionId = new Map();
+  let restrictedCount = 0;
 
   async function walk(folderId) {
-    const visitKey = folderId ? String(folderId) : "__ROOT__";
-    if (visitedFolders.has(visitKey)) return;
-    visitedFolders.add(visitKey);
+    const key = String(folderId);
+    if (visitedFolders.has(key) || forbiddenFolderIds.has(key)) return;
+    visitedFolders.add(key);
 
-    const items = await fetchTrimbleFolderItems(projectId, token, folderId);
+    let items = [];
+    try {
+      items = await fetchTrimbleFolderItems(projectId, token, folderId);
+    } catch (_) {
+      return;
+    }
+    if (forbiddenFolderIds.has(key)) {
+      restrictedCount++;
+      return;
+    }
+
     const subfolders = [];
-
     for (const item of items) {
       if (!item || typeof item !== "object") continue;
 
       if (isFolderItem(item)) {
         const subId = item?.id || item?.folderId || item?.itemId;
-        if (subId && !visitedFolders.has(String(subId))) {
+        if (subId && !visitedFolders.has(String(subId)) && !forbiddenFolderIds.has(String(subId))) {
           subfolders.push(subId);
         }
         continue;
       }
 
-      const ifcEntry = extractIfcFileEntry(item);
-      if (ifcEntry && !filesByVersionId.has(ifcEntry.versionId)) {
-        filesByVersionId.set(ifcEntry.versionId, ifcEntry);
+      const name = cleanLabel(item?.name || item?.fileName || item?.title || "");
+      const ext = String(item?.extension || item?.fileExtension || "").toLowerCase().replace(/^\./, "");
+      if (!name || (ext !== "ifc" && !/\.ifc$/i.test(name))) continue;
+
+      const versionId = await resolveIfcVersionId(item, token);
+      if (versionId && !filesByVersionId.has(versionId)) {
+        filesByVersionId.set(versionId, { name, versionId });
       }
     }
 
     const CONCURRENCY = 4;
     for (let i = 0; i < subfolders.length; i += CONCURRENCY) {
       const batch = subfolders.slice(i, i + CONCURRENCY);
-      await Promise.all(batch.map((id) => walk(id).catch(() => {})));
+      await Promise.all(batch.map((id) => walk(id)));
     }
   }
 
-  await walk(null);
-  return [...filesByVersionId.values()].sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
-  );
+  await walk(rootFolderId);
+
+  return {
+    files: [...filesByVersionId.values()].sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
+    ),
+    restrictedCount
+  };
 }
 
 function populateIfcFileDropdown(files, { preserveCurrentValue = true } = {}) {
@@ -3364,14 +3370,18 @@ async function loadTrimbleIfcFilesIntoDropdown() {
     setStatus("Scanning Trimble folders for .ifc files...");
     const projectId = await resolveTrimbleProjectId(token);
     if (!projectId) {
-      setStatus("No Trimble projectId found.");
+      setStatus("No accessible Trimble projectId (check 401/403 permissions).");
       return;
     }
 
-    const ifcFiles = await fetchTrimbleIfcFilesRecursive(projectId, token);
-    populateIfcFileDropdown(ifcFiles);
-    setStatus(`Found ${ifcFiles.length} .ifc file(s) in project ${projectId}.`);
+    const { files: ifcFiles, restrictedCount } = await fetchTrimbleIfcFilesRecursive(projectId, token);
+    if (ifcFiles.length) {
+      populateIfcFileDropdown(ifcFiles);
+    }
+    const suffix = restrictedCount ? ` (${restrictedCount} restricted folder(s) skipped)` : "";
+    setStatus(`Found ${ifcFiles.length} .ifc file(s) in project ${projectId}${suffix}.`);
   } catch (err) {
+    console.error("[LADYQ] IFC dropdown scan failed:", err);
     showErr(err.message || String(err));
   }
 }
@@ -3384,7 +3394,9 @@ function scheduleIfcDropdownRefresh() {
 }
 
 document.getElementById("token")?.addEventListener("change", scheduleIfcDropdownRefresh);
+document.getElementById("token")?.addEventListener("blur", scheduleIfcDropdownRefresh);
 embedProjectInput?.addEventListener("change", scheduleIfcDropdownRefresh);
+embedProjectInput?.addEventListener("blur", scheduleIfcDropdownRefresh);
 
 function safeStringify(value, seen = new WeakSet()) {
   if (value === null || value === undefined) return String(value);
@@ -3526,9 +3538,13 @@ async function fetchCoreTrimbleModels(projectId, token) {
 
 async function fetchCoreObjectProperties(modelRef, runtimeId, token) {
   const fileId = modelRef?.fileId || modelRef?.coreModelId;
-  if (!fileId || !token) return null;
+  if (!fileId || !token || forbiddenMetaFileIds.has(String(fileId))) return null;
   try {
     const res = await fetch(`${TRIMBLE_API}/files/fs/${encodeURIComponent(fileId)}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 403 || res.status === 401) {
+      forbiddenMetaFileIds.add(String(fileId));
+      return null;
+    }
     if (!res.ok) return null;
     const meta = await res.json();
     return {
