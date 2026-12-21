@@ -108,7 +108,6 @@ html, body {
 .file-id-container { display:flex; flex-wrap:wrap; gap:8px; width:100%; }
 .file-id-container select, .file-id-container input { flex:1 1 100%; min-width:0; }
 #fileIdDropdown { flex:1 1 auto; }
-/*#scanIfcBtn { width:auto; margin-top:8px; padding:0 12px; flex:0 0 auto; }*/
 
 input, select, button { width:100%; padding:10px; margin-top:8px; border-radius:5px; border:none; }
 button { background:var(--tb-blue); color:#fff; cursor:pointer; font-weight:bold; }
@@ -194,6 +193,67 @@ input::placeholder { color:#8b949b; }
 
 #trimbleViewerContainer { display:none; position:absolute; top:56px; left:0; right:0; bottom:0; z-index:25; background:#252a2e; }
 #trimbleViewerFrame { display:block; width:100%; height:100%; border:0; background:#252a2e; }
+
+#backToLadyqBtn {
+  position:absolute;
+  top:12px;
+  right:14px;
+  z-index:40;
+  width:auto;
+  margin:0;
+  padding:8px 14px;
+  border-radius:8px;
+  background:var(--tb-dark);
+  border:1px solid var(--tb-yellow);
+  color:#fff;
+  font-size:12px;
+  box-shadow:0 4px 12px rgba(0,0,0,.45);
+}
+#backToLadyqBtn:hover { background:var(--tb-blue); }
+
+#folderScanModalBackdrop {
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:260;
+  align-items:center;
+  justify-content:center;
+  background:rgba(0,0,0,.65);
+  backdrop-filter:blur(2px);
+  padding:16px;
+}
+#folderScanModalBackdrop.open { display:flex; }
+
+#folderScanModalCard {
+  width:100%;
+  max-width:380px;
+  background:#252a2e;
+  color:#fff;
+  border:1px solid var(--tb-dark);
+  border-top:3px solid var(--tb-yellow);
+  border-radius:8px;
+  padding:20px;
+  text-align:center;
+  box-shadow:0 12px 32px rgba(0,0,0,.55);
+}
+#folderScanModalTitle {
+  font-size:15px;
+  font-weight:700;
+  color:var(--tb-yellow);
+  margin-top:10px;
+}
+#folderScanModalDetail {
+  font-size:13px;
+  color:#e2e8f0;
+  margin-top:6px;
+  overflow-wrap:anywhere;
+}
+#folderScanModalHide {
+  width:auto;
+  margin-top:14px;
+  padding:8px 16px;
+  font-size:12px;
+}
 
 #trimbleLoadingOverlay, #modeliqLoadingOverlay { display:none; position:absolute; inset:0; z-index:35; background:rgba(37,42,46,.92); backdrop-filter:blur(3px); flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:24px; text-align:center; color:#fff; }
 #modeliqLoadingOverlay { position:fixed; top:56px; left:0; right:0; bottom:0; inset:auto; z-index:220; }
@@ -407,6 +467,7 @@ body.trimble-view-mode #trimbleHierarchyType { display:block; }
 </div>
 
 <div id="trimbleViewerContainer">
+  <button id="backToLadyqBtn" type="button">Back to LADYQ Viewer</button>
   <div id="trimbleLoadingOverlay" role="status" aria-live="polite">
     <div class="trimble-spinner" id="trimbleLoadingSpinner"></div>
     <div id="trimbleLoadingTitle">Loading Trimble Connect Viewer</div>
@@ -414,6 +475,15 @@ body.trimble-view-mode #trimbleHierarchyType { display:block; }
     <button id="trimbleLoadingDismiss" type="button" class="secondary">Hide Loading</button>
   </div>
   <iframe id="trimbleViewerFrame" title="Trimble Connect 3D Viewer" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen></iframe>
+</div>
+
+<div id="folderScanModalBackdrop" role="dialog" aria-modal="true" aria-live="polite">
+  <div id="folderScanModalCard">
+    <div class="trimble-spinner" id="folderScanSpinner" style="margin:0 auto;"></div>
+    <div id="folderScanModalTitle">Scanning Folders for .ifc Files</div>
+    <div id="folderScanModalDetail">Checking Trimble project folders...</div>
+    <button id="folderScanModalHide" type="button" class="tertiary">Hide</button>
+  </div>
 </div>
 
 <div id="axisGizmo" aria-label="X, Y, Z orientation indicator"></div>
@@ -707,7 +777,6 @@ function extractVersionId(item) {
   ).trim();
 }
 
-// Dropdown value: versionId if available, else fileId
 function extractDropdownId(item) {
   return extractVersionId(item) || extractFileId(item) || "";
 }
@@ -1214,6 +1283,25 @@ const trimbleLoadingOverlay = document.getElementById("trimbleLoadingOverlay"), 
 const modeliqLoadingOverlay = document.getElementById("modeliqLoadingOverlay"), modeliqLoadingSpinner = document.getElementById("modeliqLoadingSpinner"), modeliqLoadingTitle = document.getElementById("modeliqLoadingTitle"), modeliqLoadingDetail = document.getElementById("modeliqLoadingDetail"), modeliqLoadingDismiss = document.getElementById("modeliqLoadingDismiss");
 const connectTrimbleButton = document.getElementById("connectTrimbleViewer"), trimbleEmbedStatus = document.getElementById("trimbleEmbedStatus");
 const embedProjectInput = document.getElementById("embedProjectId"), embedModelInput = document.getElementById("embedModelId"), trimbleHierarchySelect = document.getElementById("trimbleHierarchyType");
+const backToLadyqBtn = document.getElementById("backToLadyqBtn");
+
+const folderScanModalBackdrop = document.getElementById("folderScanModalBackdrop");
+const folderScanSpinner = document.getElementById("folderScanSpinner");
+const folderScanModalTitle = document.getElementById("folderScanModalTitle");
+const folderScanModalDetail = document.getElementById("folderScanModalDetail");
+const folderScanModalHide = document.getElementById("folderScanModalHide");
+
+function setFolderScanModal(visible, detail = "", isError = false) {
+  if (!folderScanModalBackdrop) return;
+  folderScanModalBackdrop.classList.toggle("open", !!visible);
+  if (folderScanSpinner) folderScanSpinner.style.display = isError ? "none" : "block";
+  if (folderScanModalTitle) {
+    folderScanModalTitle.textContent = isError ? "Folder Scan Error" : "Scanning Folders for .ifc Files";
+    folderScanModalTitle.style.color = isError ? "#fca5a5" : "var(--tb-yellow)";
+  }
+  if (folderScanModalDetail && detail) folderScanModalDetail.textContent = detail;
+}
+folderScanModalHide?.addEventListener("click", () => setFolderScanModal(false));
 
 let trimbleWorkspaceAPI = null, trimbleFrameLoaded = false, trimbleFrameLoadPromise = null, trimbleConnectionPromise = null, trimbleEventsSubscribed = false, trimbleInitPromise = null;
 const TRIMBLE_SPATIAL_CLASSES = new Set(["IFCPROJECT", "IFCSITE", "IFCBUILDING", "IFCBUILDINGSTOREY", "IFCSPACE", "IFCFACILITY", "IFCFACILITYPART", "IFCELEMENTASSEMBLY"]);
@@ -1302,6 +1390,11 @@ async function switchToModelIQViewer() {
 
   setModelIQLoading(false);
 }
+
+backToLadyqBtn?.addEventListener("click", async () => {
+  viewerModeSelect.value = "modeliq";
+  await switchToModelIQViewer();
+});
 
 async function runConnectWithLoading() {
   if (trimbleInitPromise) return trimbleInitPromise;
@@ -1714,21 +1807,25 @@ async function waitForTrimbleProjectId(maxAttempts = PROJECT_ID_RETRY_LIMIT, del
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const projectId = getTrimbleProjectId();
     if (projectId) return { projectId, attempt };
-    setStatus(`Waiting for Project ID (attempt ${attempt}/${maxAttempts})...`);
+    const msg = `Waiting for Project ID (attempt ${attempt}/${maxAttempts})...`;
+    setStatus(msg);
+    if (folderScanModalBackdrop?.classList.contains("open")) {
+      setFolderScanModal(true, msg);
+    }
     if (attempt < maxAttempts) await wait(delayMs);
   }
   return { projectId: "", attempt: maxAttempts };
 }
 
 // ============================================================
-// PAGE-LOAD FOLDER SCAN PRELOADER
+// FOLDER SCAN MODAL PRELOADER
 // ============================================================
 
 async function loadProjectIfcFilesToDropdown({
   retries = 1,
   showPopupOnFail = false,
   force = false,
-  showPreloader = false
+  showPreloader = true
 } = {}) {
   if (autoScanInFlight) return autoScanInFlight;
 
@@ -1736,56 +1833,52 @@ async function loadProjectIfcFilesToDropdown({
     const token = getTrimbleAuthToken();
     if (!token) {
       setStatus("Error: enter the Trimble access token first.");
-      if (showPreloader) setModelIQLoading(false);
+      if (showPreloader) setFolderScanModal(false);
       return;
     }
 
-    if (showPreloader) {
-      setModelIQLoading(true, "Checking Trimble Project ID...");
-    }
+    if (showPreloader) setFolderScanModal(true, "Checking Trimble Project ID...");
 
-    const { projectId } = retries > 1
-      ? await waitForTrimbleProjectId(retries, PROJECT_ID_RETRY_DELAY_MS)
-      : { projectId: getTrimbleProjectId() };
-
-    if (!projectId) {
-      const msg = "Not able to get the Project ID. Please refresh again.";
-      setStatus(`Error: ${msg}`);
-      if (showPreloader) setModelIQLoading(false);
-      if (showPopupOnFail) showProjectIdPopup(msg);
-      return;
-    }
-
-    if (embedProjectInput && !embedProjectInput.value.trim()) embedProjectInput.value = projectId;
-
-    const scanKey = `${token.slice(-12)}::${projectId}`;
-    if (!force && scanKey === lastAutoScannedKey) {
-      if (showPreloader) setModelIQLoading(false);
-      return;
-    }
-
-    if (scanIfcBtn) scanIfcBtn.disabled = true;
     try {
-      if (showPreloader) {
-        setModelIQLoading(true, "Searching folders for .ifc files...");
+      const { projectId } = retries > 1
+        ? await waitForTrimbleProjectId(retries, PROJECT_ID_RETRY_DELAY_MS)
+        : { projectId: getTrimbleProjectId() };
+
+      if (!projectId) {
+        const msg = "Not able to get the Project ID. Please refresh again.";
+        setStatus(`Error: ${msg}`);
+        if (showPreloader) setFolderScanModal(false);
+        if (showPopupOnFail) showProjectIdPopup(msg);
+        return;
       }
-      const files = await getAllIfcFilesInProject(projectId, token, ({ foldersScanned, ifcFound }) => {
+
+      if (embedProjectInput && !embedProjectInput.value.trim()) embedProjectInput.value = projectId;
+
+      const scanKey = `${token.slice(-12)}::${projectId}`;
+      if (!force && scanKey === lastAutoScannedKey) {
+        if (showPreloader) setFolderScanModal(false);
+        return;
+      }
+
+      if (scanIfcBtn) scanIfcBtn.disabled = true;
+      if (showPreloader) setFolderScanModal(true, "Searching folders for .ifc files...");
+
+      const files = await getAllIfcFilesInProject(projectId, token, ({ foldersScanned, ifcFound, currentPath }) => {
         const msg = `Scanning folders (${foldersScanned})... found ${ifcFound} .ifc file(s)`;
         setStatus(msg);
-        if (showPreloader) setModelIQLoading(true, msg);
+        if (showPreloader) setFolderScanModal(true, `${msg} — ${currentPath}`);
       });
+
       populateFileIdDropdown(files, { keepExistingPresets: true });
       lastAutoScannedKey = scanKey;
       setStatus(`Loaded ${files.length} .ifc file(s) from project ${projectId}.`);
+      if (showPreloader) setFolderScanModal(false);
     } catch (err) {
       const errMsg = err?.message || String(err);
       showErr(errMsg);
-      if (showPreloader) setModelIQLoading(true, errMsg, true);
+      if (showPreloader) setFolderScanModal(true, errMsg, true);
     } finally {
       if (scanIfcBtn) scanIfcBtn.disabled = false;
-      if (showPreloader && !modeliqLoadingDismiss?.style.display?.includes("inline-block")) {
-        setModelIQLoading(false);
-      }
     }
   })();
 
@@ -1793,12 +1886,12 @@ async function loadProjectIfcFilesToDropdown({
 }
 
 scanIfcBtn?.addEventListener("click", () => {
-  loadProjectIfcFilesToDropdown({ retries: PROJECT_ID_RETRY_LIMIT, showPopupOnFail: true, force: true });
+  loadProjectIfcFilesToDropdown({ retries: PROJECT_ID_RETRY_LIMIT, showPopupOnFail: true, force: true, showPreloader: true });
 });
 
 embedProjectInput?.addEventListener("input", () => {
   if (embedProjectInput.value.trim()) {
-    loadProjectIfcFilesToDropdown({ retries: 1, showPopupOnFail: false });
+    loadProjectIfcFilesToDropdown({ retries: 1, showPopupOnFail: false, showPreloader: true });
   }
 });
 
@@ -1900,11 +1993,11 @@ loadTrimbleViewerBtn?.addEventListener("click", async () => {
 const _origInitializeTrimbleViewer = initializeTrimbleViewer;
 initializeTrimbleViewer = async function patchedInitializeTrimbleViewer() {
   const result = await _origInitializeTrimbleViewer.apply(this, arguments);
-  loadProjectIfcFilesToDropdown({ retries: PROJECT_ID_RETRY_LIMIT, showPopupOnFail: true });
+  loadProjectIfcFilesToDropdown({ retries: PROJECT_ID_RETRY_LIMIT, showPopupOnFail: true, showPreloader: true });
   return result;
 };
 
-// Run initial folder scan with preloader until complete
+// Run initial folder scan with modal preloader until complete
 (async function runInitialIfcScanPreloader() {
   if (!getTrimbleAuthToken()) return;
   try {
@@ -1914,9 +2007,8 @@ initializeTrimbleViewer = async function patchedInitializeTrimbleViewer() {
       showPreloader: true
     });
   } finally {
-    // Ensure overlay closes on normal completion or missing Project ID
-    if (getComputedStyle(modeliqLoadingDismiss).display === "none") {
-      setModelIQLoading(false);
+    if (getComputedStyle(folderScanSpinner).display !== "none") {
+      setFolderScanModal(false);
     }
   }
 })();
