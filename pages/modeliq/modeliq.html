@@ -1720,12 +1720,29 @@ async function waitForTrimbleProjectId(maxAttempts = PROJECT_ID_RETRY_LIMIT, del
   return { projectId: "", attempt: maxAttempts };
 }
 
-async function loadProjectIfcFilesToDropdown({ retries = 1, showPopupOnFail = false, force = false } = {}) {
+// ============================================================
+// PAGE-LOAD FOLDER SCAN PRELOADER
+// ============================================================
+
+async function loadProjectIfcFilesToDropdown({
+  retries = 1,
+  showPopupOnFail = false,
+  force = false,
+  showPreloader = false
+} = {}) {
   if (autoScanInFlight) return autoScanInFlight;
 
   autoScanInFlight = (async () => {
     const token = getTrimbleAuthToken();
-    if (!token) { setStatus("Error: enter the Trimble access token first."); return; }
+    if (!token) {
+      setStatus("Error: enter the Trimble access token first.");
+      if (showPreloader) setModelIQLoading(false);
+      return;
+    }
+
+    if (showPreloader) {
+      setModelIQLoading(true, "Checking Trimble Project ID...");
+    }
 
     const { projectId } = retries > 1
       ? await waitForTrimbleProjectId(retries, PROJECT_ID_RETRY_DELAY_MS)
@@ -1734,6 +1751,7 @@ async function loadProjectIfcFilesToDropdown({ retries = 1, showPopupOnFail = fa
     if (!projectId) {
       const msg = "Not able to get the Project ID. Please refresh again.";
       setStatus(`Error: ${msg}`);
+      if (showPreloader) setModelIQLoading(false);
       if (showPopupOnFail) showProjectIdPopup(msg);
       return;
     }
@@ -1741,20 +1759,33 @@ async function loadProjectIfcFilesToDropdown({ retries = 1, showPopupOnFail = fa
     if (embedProjectInput && !embedProjectInput.value.trim()) embedProjectInput.value = projectId;
 
     const scanKey = `${token.slice(-12)}::${projectId}`;
-    if (!force && scanKey === lastAutoScannedKey) return;
+    if (!force && scanKey === lastAutoScannedKey) {
+      if (showPreloader) setModelIQLoading(false);
+      return;
+    }
 
     if (scanIfcBtn) scanIfcBtn.disabled = true;
     try {
+      if (showPreloader) {
+        setModelIQLoading(true, "Searching folders for .ifc files...");
+      }
       const files = await getAllIfcFilesInProject(projectId, token, ({ foldersScanned, ifcFound }) => {
-        setStatus(`Scanning folders (${foldersScanned})... found ${ifcFound} .ifc file(s)`);
+        const msg = `Scanning folders (${foldersScanned})... found ${ifcFound} .ifc file(s)`;
+        setStatus(msg);
+        if (showPreloader) setModelIQLoading(true, msg);
       });
       populateFileIdDropdown(files, { keepExistingPresets: true });
       lastAutoScannedKey = scanKey;
       setStatus(`Loaded ${files.length} .ifc file(s) from project ${projectId}.`);
     } catch (err) {
-      showErr(err.message || String(err));
+      const errMsg = err?.message || String(err);
+      showErr(errMsg);
+      if (showPreloader) setModelIQLoading(true, errMsg, true);
     } finally {
       if (scanIfcBtn) scanIfcBtn.disabled = false;
+      if (showPreloader && !modeliqLoadingDismiss?.style.display?.includes("inline-block")) {
+        setModelIQLoading(false);
+      }
     }
   })();
 
@@ -1873,9 +1904,22 @@ initializeTrimbleViewer = async function patchedInitializeTrimbleViewer() {
   return result;
 };
 
-if (getTrimbleAuthToken()) {
-  loadProjectIfcFilesToDropdown({ retries: PROJECT_ID_RETRY_LIMIT, showPopupOnFail: false });
-}
+// Run initial folder scan with preloader until complete
+(async function runInitialIfcScanPreloader() {
+  if (!getTrimbleAuthToken()) return;
+  try {
+    await loadProjectIfcFilesToDropdown({
+      retries: PROJECT_ID_RETRY_LIMIT,
+      showPopupOnFail: false,
+      showPreloader: true
+    });
+  } finally {
+    // Ensure overlay closes on normal completion or missing Project ID
+    if (getComputedStyle(modeliqLoadingDismiss).display === "none") {
+      setModelIQLoading(false);
+    }
+  }
+})();
 </script>
 </body>
 </html>
