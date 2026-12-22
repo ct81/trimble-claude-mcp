@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>calma.py</title>
+<meta name="claude:search" content="An animated dot-matrix pixel-art scene of a rope swing under a tree beside a sparkling teal lake, with falling leaves, a live code panel and soothing generated ambient music. Tap to start the music. Similar to ASCII or pixel-art loops.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#080c07;--fg:#d8e4cf;--panel:#0d1410;--dim:#5d6b57;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:ui-monospace,Menlo,Consolas,monospace;display:flex;justify-content:center}
+#app{width:100%;max-width:520px;position:relative}
+#stage{position:relative}
+canvas{display:block;width:100%;height:auto;background:#0a0f08}
+.hud{position:absolute;left:10px;bottom:8px;font-size:12px;display:flex;gap:14px;text-shadow:0 1px 3px #000;flex-wrap:wrap}
+#clock{position:absolute;right:10px;top:8px;font-size:12px;text-shadow:0 1px 3px #000}
+#snd{position:absolute;right:10px;bottom:8px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px}
+#ct{font:inherit;font-size:12px;border:1px solid #3a4a36;background:transparent;color:#cfe0c4;border-radius:12px;padding:2px 10px}
+#themes{display:flex;gap:6px;padding:8px 10px;background:var(--panel);overflow-x:auto}#themes button{font:inherit;font-size:12px;padding:7px 12px;border-radius:20px;border:1px solid #3a4a36;background:transparent;color:#cfe0c4;white-space:nowrap}#themes button.on{background:#d8e4cf;color:#0b1209}
+.bar{display:flex;justify-content:space-between;padding:8px 12px;background:var(--panel);font-size:12px;color:#cfe0c4}
+.bar span:last-child{color:var(--dim)}
+#code{margin:0;padding:6px 0;background:var(--panel);height:190px;overflow:hidden;font-size:12px;line-height:20px;position:relative}
+#code div{white-space:pre;padding:0 12px;color:#7f9078}
+#code div.hl{background:rgba(255,255,255,.06);color:#e9f1dd}
+#start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);z-index:5}
+#start button{font:inherit;font-size:16px;padding:14px 22px;border-radius:30px;border:1px solid #fff;background:rgba(0,0,0,.5);color:#fff}
+</style></head>
+<body><div id="app">
+<div id="stage">
+<canvas id="cv" width="512" height="624"></canvas>
+<div id="clock">t 00.00s</div>
+<div class="hud"><span id="h0">summer</span><span id="h1">sparkles 0</span><span id="h2">leaves 5</span><span id="h3">swing 0°</span></div>
+<button id="snd" aria-label="toggle music">♪</button>
+<div id="start"><button id="go">▶ tap to start ♪</button></div>
+</div>
+<div id="themes"></div>
+<div class="bar"><span>lakeside.py</span><span>running · 30 fps</span><button id="ct">▾ hide code</button></div>
+<div id="code"></div>
+</div>
+<script>
+const W=64,H=78,C=8,cv=document.getElementById('cv'),x2=cv.getContext('2d');
+const hash=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
+const sm=a=>a*a*(3-2*a);
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=sm(x-xi),yf=sm(y-yi);const a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*xf+(c-a)*yf+(a-b-c+d)*xf*yf}
+const mx=(a,b,t)=>{t=Math.max(0,Math.min(1,t));return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
+function seg(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay;let t=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy);t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
+const leaves=[...Array(40)].map((_,i)=>({x:Math.random()*W,y:Math.random()*H*.6,s:.6+Math.random()*.6,p:Math.random()*6}));
+const TH={
+summer:{nm:'☀ Summer',mist:[[70,120,105],[170,205,175]],water:[[10,110,130],[40,185,185]],grass:[[30,60,12],[170,210,40]],can:[[18,45,10],[210,235,70]],fr:[[40,90,15],[190,220,60]],sun:[W*.1,H*.3],leaf:[200,235,80],sp:[235,250,245],dim:1,n:5,pl:'leaves',pv:.05,py:0,fth:.3,cd:1,ch:[[45,52,60,67,71],[41,48,57,64,69],[48,55,64,67,71],[43,50,59,66,69]],tp:.85,pad:'triangle',lp:700,arp:'sine',oct:12,ap:.75,dc:2.2,cr:0},
+autumn:{nm:'🍂 Autumn',mist:[[120,85,60],[230,190,130]],water:[[40,90,110],[120,150,150]],grass:[[70,35,10],[200,130,30]],can:[[60,20,8],[240,150,40]],fr:[[120,40,10],[240,170,50]],sun:[W*.15,H*.3],leaf:[235,120,30],sp:[255,235,200],dim:1,n:14,pl:'leaves',pv:.07,py:.01,fth:.35,cd:1,ch:[[38,50,57,65,72],[34,46,53,62,69],[41,53,57,65,72],[36,48,55,64,67]],tp:1,pad:'triangle',lp:520,arp:'triangle',oct:12,ap:.6,dc:2.6,cr:0},
+winter:{nm:'❄ Winter',mist:[[120,140,170],[225,235,245]],water:[[50,90,130],[170,205,225]],grass:[[170,185,205],[245,248,255]],can:[[70,85,105],[235,242,250]],fr:[[120,140,165],[240,245,255]],sun:[W*.2,H*.25],leaf:[255,255,255],sp:[255,255,255],dim:1,n:40,pl:'flakes',pv:.12,py:.02,fth:.93,cd:.3,ch:[[48,55,59,64,67],[45,52,55,60,64],[41,48,57,64,69],[43,50,59,62,67]],tp:1.1,pad:'sine',lp:1200,arp:'sine',oct:24,ap:.5,dc:3.5,cr:0},
+night:{nm:'🌙 Night',mist:[[8,14,35],[30,50,85]],water:[[5,18,45],[30,70,120]],grass:[[5,15,12],[30,70,45]],can:[[4,12,14],[40,85,70]],fr:[[6,20,20],[45,95,80]],sun:[W*.3,H*.12],leaf:[235,255,120],sp:[200,225,255],dim:.8,n:22,pl:'fireflies',pv:0,py:.04,fth:.3,cd:1,ch:[[33,45,52,57,60],[40,52,59,64,67],[41,53,57,60,64],[36,48,52,55,60]],tp:1.2,pad:'sine',lp:500,arp:'sine',oct:12,ap:.3,dc:3,cr:1},
+sunset:{nm:'🌅 Sunset',mist:[[150,60,70],[255,190,110]],water:[[90,50,100],[255,150,100]],grass:[[40,30,20],[200,130,50]],can:[[30,15,20],[250,130,60]],fr:[[60,30,30],[255,160,70]],sun:[W*.55,H*.3],leaf:[255,180,90],sp:[255,230,190],dim:1,n:8,pl:'leaves',pv:.05,py:0,fth:.3,cd:1,ch:[[41,53,57,64,69],[43,55,59,62,69],[40,52,59,62,67],[45,57,60,64,67]],tp:.95,pad:'triangle',lp:900,arp:'sine',oct:12,ap:.65,dc:2.4,cr:0},
+spring:{nm:'🌸 Spring',mist:[[130,175,205],[225,240,245]],water:[[30,140,170],[110,215,210]],grass:[[50,120,40],[190,240,90]],can:[[190,90,130],[255,215,225]],fr:[[90,170,70],[250,190,215]],sun:[W*.12,H*.28],leaf:[255,190,215],sp:[255,255,255],dim:1,n:18,pl:'petals',pv:.06,py:.015,fth:.3,cd:1,ch:[[48,55,62,64,67],[43,55,59,62,67],[45,57,60,64,67],[41,53,57,60,64]],tp:.75,pad:'triangle',lp:1000,arp:'triangle',oct:12,ap:.85,dc:1.8,cr:2},
+sunrise:{nm:'🌄 Sunrise',mist:[[90,110,150],[255,225,160]],water:[[60,100,140],[255,215,150]],grass:[[35,55,25],[190,200,70]],can:[[20,40,25],[255,225,110]],fr:[[40,80,35],[230,225,100]],sun:[W*.4,H*.3],leaf:[255,235,150],sp:[255,245,210],dim:.95,n:10,pl:'motes',pv:.03,py:.03,fth:.3,cd:1,ch:[[43,50,59,62,67],[38,50,57,62,66],[40,52,59,62,67],[36,48,55,59,64]],tp:1.05,pad:'sine',lp:800,arp:'sine',oct:12,ap:.5,dc:3,cr:2}};
+let T=TH.summer,usePh=false,PH=null;
+function pp(i,j,wind,t){const sx=Math.max(0,Math.min(W-1,Math.round(i+Math.sin(t*1.2+j*.15)*wind*1.2*(1+j/H))));const k=(j*W+sx)*4;const r=PH[k],g=PH[k+1],b=PH[k+2];if((r+g+b)/3>175&&hash(i,j+Math.floor(t*4))>.97){spark++;return [255,255,255]}const br=1+.06*Math.sin(t*.8+i*.2+j*.1);return [r*br,g*br,b*br]}
+let spark=0,t=0;
+function frame(){
+ const wind=Math.sin(t*.6)*.5+Math.sin(t*1.3)*.3;const lv=leaves.slice(0,T.n);
+ const th=.07*Math.sin(t*.9+.5);
+ const y0=H*.22,L=H*.48,xa=W*.52,xb=W*.68;
+ const ax=xa+L*Math.sin(th),ay=y0+L*Math.cos(th),bx=xb+L*Math.sin(th),by=y0+L*Math.cos(th);
+ x2.fillStyle='#0a0f08';x2.fillRect(0,0,cv.width,cv.height);
+ spark=0;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const x=i+.5,y=j+.5,u=x/W,v=y/H;let c;
+  if(usePh){c=pp(i,j,wind,t)}else{
+  // misty background
+  c=mx(T.mist[0],T.mist[1],(1-v*2.2)*.8+vn(u*4,v*4)*.3);
+  // water
+  if(v>.58&&v<.8){
+   const n=vn(u*22+t*.3,v*70-t*.4);
+   c=mx(T.water[0],T.water[1],(v-.58)*3+n*.5-.2);
+   if(hash(i,j+Math.floor(t*4))>.985){c=T.sp;spark++}
+  }
+  // grass
+  if(v>=.78||(v>.74&&vn(u*18,v*30)>.55)){
+   const n=vn(u*12+wind*.3,v*12);
+   c=mx(T.grass[0],T.grass[1],n*.9+(1-v)*.6-.2-(v>.92?.25:0));
+  }
+  // trunk
+  if(u>.88+.02*Math.sin(v*5)){c=mx([30,18,12],[75,48,30],vn(u*30,v*8)*.8+(.95-u)*3)}
+  // fronds
+  const edge=.2+.17*vn(u*5,3)+.05*vn(u*14+wind,7)+(u>.8?.05:0);
+  const fx=x+Math.sin(t*1.1+y*.12)*1.2*wind*(v-edge+.2);
+  if(u<.36||u>.7){
+   const len=(u<.36?.18+.4*hash(Math.floor(fx/2),1)*(1-u*1.5):.06+.2*hash(Math.floor(fx/2),2));
+   if(v>=edge&&v<edge+len&&hash(Math.floor(fx/1.5),5)>T.fth){c=mx(T.fr[0],T.fr[1],.8-(v-edge)*1.2+vn(x*.3,y*.3)*.4)}
+  }
+  // ropes + seat
+  if(seg(x,y,xa,y0,ax,ay)<.75||seg(x,y,xb,y0,bx,by)<.75)c=[205,175,125];
+  if(seg(x,y,ax,ay,bx,by)<1.5)c=mx([170,140,95],[215,190,140],hash(i,3));
+  // canopy
+  if(v<edge&&vn(x*.5+9,y*.5)<T.cd){
+   const n=vn(x*.35+wind*1.5,y*.35),sun=Math.exp(-Math.hypot(x-T.sun[0],y-T.sun[1])/17);
+   c=mx(T.can[0],T.can[1],n*.55+sun*.95-.1+(hash(i*3,j)>.93?.2:0));
+  }
+  // leaves
+  }
+  for(const l of lv){if(Math.abs(l.x-x)<1&&Math.abs(l.y-y)<1)c=T.leaf}
+  const vg=(1-.45*Math.hypot(u-.5,(v-.5)*.8)*1.2)*T.dim;
+  const rad=C*(.28+.17*Math.min(1,(c[0]+c[1]+c[2])/400));
+  x2.fillStyle=`rgb(${c[0]*vg|0},${c[1]*vg|0},${c[2]*vg|0})`;
+  x2.beginPath();x2.arc(i*C+C/2,j*C+C/2,rad,0,6.283);x2.fill();
+ }
+ for(const l of lv){l.y+=T.pv*l.s+Math.cos(t*l.s+l.p)*T.py;l.x+=.08*Math.sin(t*l.s+l.p)+wind*.04;if(l.y>H*.75){l.y=0;l.x=Math.random()*W}}
+ document.getElementById('h1').textContent='sparkles '+spark;document.getElementById('h2').textContent=T.pl+' '+T.n;
+ document.getElementById('h3').textContent='swing '+(th*57.3).toFixed(1)+'°';
+ document.getElementById('clock').textContent='t '+t.toFixed(2).padStart(5,'0')+'s';
+}
+let last=0;
+function loop(ts){if(ts-last>=33){t+=.033;last=ts;frame()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+// code panel
+const src=`    def canopy(self, img, t, w, leaf):
+        S = self.scene
+        dens = S.density(t)
+        wd = wind(t)
+        F = tex(FOLIAGE, XX * 1.6 + wd * 1.5)
+        on = (dens * (0.45 + F) > 0.62)
+        sunward = np.exp(-np.hypot(XX - SUN[0], YY - SUN[1]) / 70)
+        b = 0.18 + 0.55 * np.clip(1.4 - 0.5 * dens, 0, 1)
+        b = b + 0.3 * (cell_hash(XX, YY, np.floor(t * 5)) > 0.965)
+        col = sum(w[i] * ramp(b, LEAF_STOPS[i]) for i in range(3))
+        img[on] = col[on]
+
+    def swing(self, img, t):
+        th = 0.07 * np.sin(t * 0.9 + 0.5)
+        rope(img, PIVOT_A, th, LENGTH)
+        rope(img, PIVOT_B, th, LENGTH)
+        seat(img, th)
+
+    def sparkles(self, img, t):
+        hit = cell_hash(XX, YY, np.floor(t * 4)) > 0.985
+        img[hit & WATER] = (0.92, 0.98, 0.96)`.split('\n');
+const cd=document.getElementById('code');
+src.forEach(s=>{const d=document.createElement('div');d.textContent=s;cd.appendChild(d)});
+let ln=0;setInterval(()=>{const k=[...cd.children];k.forEach(e=>e.classList.remove('hl'));k[ln%k.length].classList.add('hl');
+ cd.scrollTop=Math.max(0,(ln%k.length-4)*20);ln++},700);
+
+// ambient music (generated)
+let A=null,on=false,nextT=0,step=0,master;
+const N=m=>440*Math.pow(2,(m-69)/12);
+
+function init(){
+ A=new (window.AudioContext||window.webkitAudioContext)();
+ master=A.createGain();master.gain.value=.5;master.connect(A.destination);
+ const cvb=A.createConvolver(),len=A.sampleRate*3,buf=A.createBuffer(2,len,A.sampleRate);
+ for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5)}
+ cvb.buffer=buf;const wet=A.createGain();wet.gain.value=.7;cvb.connect(wet);wet.connect(master);
+ A.rev=cvb;nextT=A.currentTime+.1;
+ setInterval(sched,200);
+}
+function tone(f,st,dur,type,vol,att,lp){
+ const o=A.createOscillator(),g=A.createGain(),fl=A.createBiquadFilter();
+ o.type=type;o.frequency.value=f;fl.type='lowpass';fl.frequency.value=lp;
+ g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(vol,st+att);g.gain.exponentialRampToValueAtTime(.0001,st+dur);
+ o.connect(fl);fl.connect(g);g.connect(master);g.connect(A.rev);o.start(st);o.stop(st+dur+.1);
+}
+function sched(){
+ if(!on)return;
+ while(nextT<A.currentTime+.6){
+  const ci=Math.floor(step/8)%4,ch=T.ch[ci],k=step%8;
+  if(k===0){ch.forEach((m,i)=>{tone(N(m),nextT,T.tp*8+1,T.pad,.07,2,T.lp);tone(N(m)*1.004,nextT,T.tp*8+1,'sine',.05,2.2,T.lp+200)})}
+  if(Math.random()<T.ap){const m=ch[1+Math.floor(Math.random()*4)]+T.oct+(T.oct<24&&Math.random()<.4?12:0);tone(N(m),nextT,T.dc,T.arp,.09,.01,3000)}
+  if(T.cr===2&&Math.random()<.5){const f=2200+Math.random()*1500;for(let q=0;q<3;q++)tone(f*(1+q*.12),nextT+q*.11,.12,'sine',.025,.01,6000)}
+  if(T.cr===1&&Math.random()<.6){for(let q=0;q<3;q++)tone(4300,nextT+q*.07,.05,'square',.012,.005,6000)}
+  nextT+=T.tp;step++;
+ }
+}
+function setOn(v){on=v;document.getElementById('snd').textContent=v?'♪':'✕';if(A){master.gain.value=v?.5:0;if(v&&A.state!=='running')A.resume()}}
+document.getElementById('go').onclick=()=>{document.getElementById('start').remove();init();setOn(true)};
+document.getElementById('snd').onclick=()=>{if(!A){init()}setOn(!on)};
+const tb=document.getElementById('themes');
+Object.keys(TH).forEach(k=>{const b=document.createElement('button');b.textContent=TH[k].nm;b.id='b_'+k;b.onclick=()=>setTheme(k);tb.appendChild(b)});
+function setTheme(k){T=TH[k];cur=k;step=0;if(A)nextT=A.currentTime+.1;document.getElementById('h0').textContent=(usePh?'photo · ':'')+k;[...tb.children].forEach(b=>b.classList.toggle('on',b.id==='b_'+k))}
+let cur='summer';
+const pf=document.createElement('input');pf.type='file';pf.accept='image/*';pf.hidden=true;document.body.appendChild(pf);
+const pb=document.createElement('button');pb.textContent='📷 Photo';pb.onclick=()=>pf.click();tb.appendChild(pb);
+const cb=document.createElement('button');cb.textContent='✕ Photo';cb.style.display='none';tb.appendChild(cb);
+cb.onclick=()=>{usePh=false;cb.style.display='none';setTheme(cur)};
+pf.onchange=async()=>{const f=pf.files[0];pf.value='';if(!f)return;
+ try{const im=await createImageBitmap(f);const oc=document.createElement('canvas');oc.width=W;oc.height=H;const g=oc.getContext('2d');
+ const s=Math.max(W/im.width,H/im.height),w=im.width*s,h=im.height*s;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);
+ PH=g.getImageData(0,0,W,H).data;let r=0,gr=0,b=0;for(let i=0;i<PH.length;i+=4){r+=PH[i];gr+=PH[i+1];b+=PH[i+2]}
+ const n=PH.length/4;r/=n;gr/=n;b/=n;const lum=(r+gr+b)/3;let k='summer';
+ if(lum<75)k='night';else if(lum>185&&Math.abs(r-b)<30)k='winter';
+ else if(r>gr*1.15&&r>b*1.3)k=lum>130?'sunset':'autumn';
+ else if(r>gr&&b>gr*.95)k='spring';
+ else if(r>b*1.25&&gr>b*1.2)k='sunrise';
+ else if(b>r&&b>gr)k='winter';
+ usePh=true;cb.style.display='';setTheme(k);
+ }catch(e){document.getElementById('h0').textContent='could not read photo'}};
+const ct=document.getElementById('ct');
+ct.onclick=()=>{const h=cd.style.display!=='none';cd.style.display=h?'none':'';ct.textContent=h?'▸ show code':'▾ hide code'};
+setTheme('summer');
+</script></body></html>
