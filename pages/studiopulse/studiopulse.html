@@ -347,6 +347,93 @@
       transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
     }
 
+    /* Responsive top builder toolbar */
+    .studio-topbar {
+      min-height: 3.5rem;
+      flex-wrap: nowrap;
+    }
+    .studio-topbar > div:nth-child(1) { flex: 0 1 auto; }
+    .studio-topbar > div:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+    .studio-topbar > div:nth-child(3) { flex: 0 1 auto; min-width: 0; }
+
+    @media (max-width: 1100px) {
+      #sidebar-palette { top: 7rem; }
+      .studio-topbar {
+        min-height: auto;
+        padding-top: .45rem;
+        padding-bottom: .45rem;
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: .45rem;
+      }
+      .studio-topbar > div:nth-child(1) {
+        flex: 1 1 100%;
+        min-width: 0;
+      }
+      .studio-topbar > div:nth-child(2) {
+        order: 2;
+        flex: 1 1 auto;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: visible;
+        min-width: 0;
+        padding: 1px 0 3px;
+        scrollbar-width: thin;
+      }
+      .studio-topbar > div:nth-child(3) {
+        order: 3;
+        flex: 1 1 100%;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: visible;
+        min-width: 0;
+        padding: 1px 0 3px;
+        scrollbar-width: thin;
+      }
+      .studio-topbar > div:nth-child(2) > *,
+      .studio-topbar > div:nth-child(3) > * { flex: 0 0 auto; }
+      .studio-topbar #presets-dropdown-menu,
+      .studio-topbar #export-dropdown-menu,
+      .studio-topbar #drawing-dropdown-menu { z-index: 70; }
+    }
+
+    @media (max-width: 640px) {
+      #sidebar-palette { top: 8.5rem; }
+      .studio-topbar {
+        padding-left: .55rem;
+        padding-right: .55rem;
+        gap: .35rem;
+      }
+      .studio-topbar > div:nth-child(1) { gap: .45rem; }
+      .studio-topbar > div:nth-child(1) > div:nth-child(2) { gap: .4rem; }
+      .studio-topbar > div:nth-child(1) .w-8.h-8 { width: 1.8rem; height: 1.8rem; }
+      .studio-topbar > div:nth-child(1) .w-8.h-8 svg { width: .9rem; height: .9rem; }
+      .studio-topbar #mode-switcher button {
+        padding-left: .45rem;
+        padding-right: .45rem;
+        white-space: nowrap;
+      }
+      .studio-topbar button,
+      .studio-topbar select { min-height: 2rem; white-space: nowrap; }
+      .studio-topbar > div:nth-child(2),
+      .studio-topbar > div:nth-child(3) {
+        width: 100%;
+        gap: .4rem;
+      }
+      .studio-topbar #btn-clear-all span,
+      .studio-topbar #btn-open-tender span { display: inline; }
+      .studio-topbar #btn-reset-camera { display: inline-flex; }
+    }
+
+    @media (min-width: 1101px) and (max-width: 1450px) {
+      .studio-topbar { gap: .45rem; padding-left: .6rem; padding-right: .6rem; }
+      .studio-topbar > div:nth-child(2) { gap: .35rem; }
+      .studio-topbar > div:nth-child(3) { gap: .35rem; }
+      .studio-topbar #mode-switcher button { padding-left: .45rem; padding-right: .45rem; }
+    }
+
     /* Floating drag pill that follows pointer when dragging from palette */
     #drag-ghost-badge {
       position: fixed;
@@ -360,7 +447,7 @@
 <body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
 
   <!-- Top Builder Toolbar -->
-  <header class="h-14 shrink-0 bg-slate-900/95 border-b border-slate-800 px-3 lg:px-4 flex items-center justify-between gap-2 z-30 backdrop-blur">
+  <header class="studio-topbar shrink-0 bg-slate-900/95 border-b border-slate-800 px-3 lg:px-4 flex items-center justify-between gap-2 z-30 backdrop-blur">
     <!-- Brand & Mobile Palette Toggle -->
     <div class="flex items-center gap-2.5 min-w-0">
       <button
@@ -6790,6 +6877,26 @@
     const presetsDropdownBtn = document.getElementById('btn-presets-dropdown');
     const presetsDropdownMenu = document.getElementById('presets-dropdown-menu');
 
+    // Render top-bar menus at document level so horizontal toolbar scrollers
+    // cannot clip them. Fixed positioning keeps them anchored to their trigger.
+    [exportDropdownMenu, drawingDropdownMenu, presetsDropdownMenu].forEach((menu) => {
+      if (menu && menu.parentElement !== document.body) document.body.appendChild(menu);
+    });
+
+    function openTopDropdown(menu, button, align = 'left') {
+      if (!menu || !button) return;
+      const rect = button.getBoundingClientRect();
+      menu.classList.remove('hidden');
+      menu.style.position = 'fixed';
+      menu.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - 100)}px`;
+      menu.style.left = align === 'left' ? `${Math.max(8, rect.left)}px` : 'auto';
+      menu.style.right = align === 'right' ? `${Math.max(8, window.innerWidth - rect.right)}px` : 'auto';
+      menu.style.zIndex = '9999';
+      menu.style.maxHeight = `calc(100vh - ${Math.min(rect.bottom + 14, window.innerHeight - 80)}px)`;
+      menu.style.overflowY = 'auto';
+      menu.style.overscrollBehavior = 'contain';
+    }
+
     function closeAllTopDropdowns() {
       exportDropdownMenu?.classList.add('hidden');
       exportDropdownBtn?.setAttribute('aria-expanded', 'false');
@@ -6804,7 +6911,7 @@
       const willOpen = presetsDropdownMenu.classList.contains('hidden');
       closeAllTopDropdowns();
       if (willOpen) {
-        presetsDropdownMenu.classList.remove('hidden');
+        openTopDropdown(presetsDropdownMenu, presetsDropdownBtn, 'left');
         presetsDropdownBtn.setAttribute('aria-expanded', 'true');
       }
     });
@@ -6814,7 +6921,7 @@
       const willOpen = exportDropdownMenu.classList.contains('hidden');
       closeAllTopDropdowns();
       if (willOpen) {
-        exportDropdownMenu.classList.remove('hidden');
+        openTopDropdown(exportDropdownMenu, exportDropdownBtn, 'right');
         exportDropdownBtn.setAttribute('aria-expanded', 'true');
       }
     });
@@ -6824,7 +6931,7 @@
       const willOpen = drawingDropdownMenu.classList.contains('hidden');
       closeAllTopDropdowns();
       if (willOpen) {
-        drawingDropdownMenu.classList.remove('hidden');
+        openTopDropdown(drawingDropdownMenu, drawingDropdownBtn, 'right');
         drawingDropdownBtn.setAttribute('aria-expanded', 'true');
       }
     });
