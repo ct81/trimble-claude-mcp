@@ -312,8 +312,8 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
   font-size:11px;padding:9px 8px;border-radius:12px;
   white-space:normal;overflow-wrap:anywhere;box-shadow:0 0 12px rgba(var(--ar),0.2);
 }
-#links button .ev-title{flex:1;min-width:0}
 #links button .ev-icon{flex-shrink:0;font-size:13px;line-height:1}
+#links button .ev-title{flex:1;min-width:0}
 #links button:active{background:var(--acc);color:var(--on)}
 .vwrap{position:relative;display:flex;justify-content:center;gap:8px}
 #askp{
@@ -866,11 +866,11 @@ function renderEventButtons(){
     var label=e.title||('Event '+(index+1));
     var icon=e.icon||EVENT_ICONS[0].icon;
     var b=document.createElement('button');b.type='button';
-    var tSpan=document.createElement('span');tSpan.className='ev-title';tSpan.textContent=label;
     var iSpan=document.createElement('span');iSpan.className='ev-icon';iSpan.textContent=icon;iSpan.setAttribute('aria-hidden','true');
-    b.appendChild(tSpan);
+    var tSpan=document.createElement('span');tSpan.className='ev-title';tSpan.textContent=label;
     b.appendChild(iSpan);
-    b.setAttribute('aria-label','View event: '+label+' '+icon);
+    b.appendChild(tSpan);
+    b.setAttribute('aria-label','View event: '+icon+' '+label);
     b.onclick=function(){openEventModal(index)};container.appendChild(b);
   });
 }
