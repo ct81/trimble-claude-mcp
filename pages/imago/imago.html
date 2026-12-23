@@ -215,8 +215,8 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
 }
 @keyframes ringPulse{50%{filter:brightness(1.5);box-shadow:0 0 55px rgba(var(--ar),0.73),0 0 100px rgba(var(--ar),0.27)}}
 .size{
-  position:absolute;right:12px;top:45%;transform:translateY(-50%);
-  height:24%;width:30px;background:rgba(var(--dkr),0.72);
+  position:absolute;right:12px;top:42%;transform:translateY(-50%);
+  height:22%;width:30px;background:rgba(var(--dkr),0.72);
   border:1px solid rgba(var(--ar),0.33);border-radius:16px;z-index:6;
   display:grid;place-items:center;padding:6px 0;
   box-shadow:0 0 18px rgba(var(--ar),0.13);backdrop-filter:blur(10px);
@@ -232,7 +232,7 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
   position:fixed;
   right:calc(env(safe-area-inset-right,0px) + 12px);
   bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
-  z-index:12;
+  z-index:55;
   display:flex;flex-direction:column;align-items:center;gap:4px;
   padding:7px;border-radius:14px;
   background:rgba(var(--dkr),0.94);
@@ -280,14 +280,14 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
 }
 @keyframes scanMove{to{background-position:0 100px}}
 #cap{
-  position:absolute;left:12px;right:12px;
+  position:absolute;left:12px;right:calc(env(safe-area-inset-right,0px) + 124px);
   bottom:calc(env(safe-area-inset-bottom,0px) + 128px);
   text-align:center;font-size:13px;min-height:18px;z-index:6;
   text-shadow:0 0 8px #000;color:var(--fg);
 }
 .dock{
-  position:absolute;left:0;right:calc(env(safe-area-inset-right,0px) + 116px);
-  bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
+  position:absolute;left:0;right:calc(env(safe-area-inset-right,0px) + 118px);
+  bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
   z-index:7;display:grid;gap:8px;padding:0 10px;
 }
 .chips{display:flex;gap:6px;overflow-x:auto;justify-content:center}
@@ -385,14 +385,14 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
   .info{top:calc(env(safe-area-inset-top,0px) + 100px)}
   #holo{height:44%;bottom:24%}
   .cone{bottom:24%}
-  #cap{bottom:calc(env(safe-area-inset-bottom,0px) + 122px);font-size:12px}
-  .dock{right:calc(env(safe-area-inset-right,0px) + 94px);padding:0 7px;gap:7px}
+  #cap{right:calc(env(safe-area-inset-right,0px) + 104px);bottom:calc(env(safe-area-inset-bottom,0px) + 122px);font-size:12px}
+  .dock{right:calc(env(safe-area-inset-right,0px) + 98px);padding:0 7px;gap:7px}
   .dock button{font-size:11px;padding:8px 10px}
   .chips{justify-content:center;flex-wrap:wrap;overflow:visible}
   #links{left:5px;max-width:88px;max-height:42%;gap:6px}
   #links button{font-size:10px;padding:7px 5px}
   .size{right:6px;height:20%;top:38%}
-  #qrBadge canvas{width:74px;height:74px}
+  #qrBadge canvas{width:76px;height:76px}
   .event-item{align-items:flex-start;flex-direction:column}
   .event-item .bar{width:100%}
 }
@@ -603,7 +603,7 @@ function applyTheme(n){
 }
 $('iTheme').addEventListener('change',function(){applyTheme(this.value)});
 
-/* vCard 3.0 + QR Code (node-qrcode, ECC Level Q) */
+/* vCard 3.0 + QR Code (ECC Level Q) with fallback CDN */
 function escVcard(s){
   return String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
 }
@@ -631,29 +631,56 @@ function buildVcard(){
   lines.push('END:VCARD');
   return lines.join('\r\n');
 }
+var qrFallbackLoading=false;
+function ensureQrLib(cb){
+  if(window.QRCode&&typeof QRCode.toCanvas==='function'){cb();return;}
+  if(window.qrcode){cb();return;}
+  if(qrFallbackLoading)return;
+  qrFallbackLoading=true;
+  var s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+  s.onload=function(){qrFallbackLoading=false;renderQR();};
+  s.onerror=function(){qrFallbackLoading=false;};
+  document.head.appendChild(s);
+}
 function drawQR(canvas,text){
   if(!canvas)return;
   var ctx=canvas.getContext('2d');
-  if(!window.QRCode||typeof QRCode.toCanvas!=='function'){
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle='#111';ctx.font='14px sans-serif';
-    ctx.fillText('Loading QR…',14,32);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  if(window.QRCode&&typeof QRCode.toCanvas==='function'){
+    QRCode.toCanvas(canvas,text,{
+      errorCorrectionLevel:'Q',
+      margin:3,
+      width:canvas.width,
+      color:{dark:'#04101c',light:'#ffffff'}
+    },function(err){
+      if(err)drawFallbackQR(canvas,text);
+    });
     return;
   }
-  QRCode.toCanvas(canvas,text,{
-    errorCorrectionLevel:'Q',
-    margin:3,
-    width:canvas.width,
-    color:{dark:'#04101c',light:'#ffffff'}
-  },function(err){
-    if(err){
-      ctx.clearRect(0,0,canvas.width,canvas.height);
-      ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
-      ctx.fillStyle='#900';ctx.font='12px sans-serif';
-      ctx.fillText('QR error',12,28);
-    }
-  });
+  if(window.qrcode){
+    drawFallbackQR(canvas,text);
+    return;
+  }
+  ctx.fillStyle='#04101c';ctx.font='bold 14px sans-serif';
+  ctx.fillText('QR loading…',16,38);
+  ensureQrLib(renderQR);
+}
+function drawFallbackQR(canvas,text){
+  var ctx=canvas.getContext('2d');
+  if(!window.qrcode)return;
+  var qr=window.qrcode(0,'Q');
+  qr.addData(text);
+  qr.make();
+  var count=qr.getModuleCount(),margin=3,total=count+margin*2;
+  var cell=Math.floor(Math.min(canvas.width,canvas.height)/total);
+  var ox=Math.floor((canvas.width-cell*total)/2),oy=Math.floor((canvas.height-cell*total)/2);
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#04101c';
+  for(var r=0;r<count;r++)for(var c=0;c<count;c++){
+    if(qr.isDark(r,c))ctx.fillRect(ox+(c+margin)*cell,oy+(r+margin)*cell,cell,cell);
+  }
 }
 function renderQR(){
   var vcard=buildVcard();
