@@ -215,8 +215,8 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
 }
 @keyframes ringPulse{50%{filter:brightness(1.5);box-shadow:0 0 55px rgba(var(--ar),0.73),0 0 100px rgba(var(--ar),0.27)}}
 .size{
-  position:absolute;right:12px;top:50%;transform:translateY(-50%);
-  height:26%;width:30px;background:rgba(var(--dkr),0.72);
+  position:absolute;right:12px;top:45%;transform:translateY(-50%);
+  height:24%;width:30px;background:rgba(var(--dkr),0.72);
   border:1px solid rgba(var(--ar),0.33);border-radius:16px;z-index:6;
   display:grid;place-items:center;padding:6px 0;
   box-shadow:0 0 18px rgba(var(--ar),0.13);backdrop-filter:blur(10px);
@@ -231,13 +231,13 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
 #qrBadge{
   position:fixed;
   right:calc(env(safe-area-inset-right,0px) + 12px);
-  bottom:calc(env(safe-area-inset-bottom,0px) + 114px);
-  z-index:8;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+  z-index:12;
   display:flex;flex-direction:column;align-items:center;gap:4px;
   padding:7px;border-radius:14px;
-  background:rgba(var(--dkr),0.92);
-  border:1px solid rgba(var(--ar),0.45);
-  box-shadow:0 0 22px rgba(var(--ar),0.2);
+  background:rgba(var(--dkr),0.94);
+  border:1px solid rgba(var(--ar),0.5);
+  box-shadow:0 0 22px rgba(var(--ar),0.24);
   backdrop-filter:blur(12px);
   cursor:pointer;
 }
@@ -270,8 +270,7 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
   font-size:10px;line-height:1.4;text-align:left;overflow:auto;max-height:130px;
   color:var(--fg);
 }
-#qrModal .qr-actions{display:flex;gap:8px;width:100%;justify-content:space-between}
-#qrModal .qr-close{background:transparent;color:var(--fg);border:1px solid rgba(var(--ar),0.47)}
+#qrModal .qr-close{justify-self:end;background:transparent;color:var(--fg);border:1px solid rgba(var(--ar),0.47)}
 
 .scan{
   position:absolute;inset:0;
@@ -287,7 +286,7 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
   text-shadow:0 0 8px #000;color:var(--fg);
 }
 .dock{
-  position:absolute;left:0;right:0;
+  position:absolute;left:0;right:calc(env(safe-area-inset-right,0px) + 116px);
   bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
   z-index:7;display:grid;gap:8px;padding:0 10px;
 }
@@ -387,14 +386,13 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
   #holo{height:44%;bottom:24%}
   .cone{bottom:24%}
   #cap{bottom:calc(env(safe-area-inset-bottom,0px) + 122px);font-size:12px}
-  .dock{padding:0 7px;gap:7px}
+  .dock{right:calc(env(safe-area-inset-right,0px) + 94px);padding:0 7px;gap:7px}
   .dock button{font-size:11px;padding:8px 10px}
   .chips{justify-content:center;flex-wrap:wrap;overflow:visible}
   #links{left:5px;max-width:88px;max-height:42%;gap:6px}
   #links button{font-size:10px;padding:7px 5px}
-  .size{right:6px;height:22%}
+  .size{right:6px;height:20%;top:38%}
   #qrBadge canvas{width:74px;height:74px}
-  #qrBadge{bottom:calc(env(safe-area-inset-bottom,0px) + 120px)}
   .event-item{align-items:flex-start;flex-direction:column}
   .event-item .bar{width:100%}
 }
@@ -539,10 +537,6 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
   <div class="info" id="info" style="visibility:collapse;"></div>
   <div id="holo"><canvas id="cv"></canvas><div class="ring"></div></div>
   <div class="size"><span>SIZE</span><input type="range" id="size" min="40" max="180" value="100"></div>
-  <button id="qrBadge" type="button" aria-label="Show contact vCard QR code" title="Tap to enlarge vCard QR">
-    <canvas id="qrCanvas" width="240" height="240"></canvas>
-    <span>vCard QR</span>
-  </button>
   <div class="scan"></div>
   <div id="cap"></div>
   <div id="links"></div>
@@ -576,12 +570,14 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
   </div>
 </div>
 
+<button id="qrBadge" type="button" aria-label="Show contact vCard QR code" title="Tap to enlarge vCard QR">
+  <canvas id="qrCanvas" width="240" height="240"></canvas>
+  <span>vCard QR</span>
+</button>
+
 <div id="qrModal" aria-hidden="true">
   <div class="qr-card" role="dialog" aria-modal="true" aria-label="Contact vCard QR Code">
-    <div class="qr-actions">
-      <button type="button" class="sec" id="qrDownloadVcf">⬇ Save .vcf</button>
-      <button type="button" class="qr-close" id="qrModalClose">✕ Close</button>
-    </div>
+    <button type="button" class="qr-close" id="qrModalClose">✕ Close</button>
     <canvas id="qrModalCanvas" width="384" height="384"></canvas>
     <pre id="qrVcardPreview"></pre>
   </div>
@@ -612,7 +608,7 @@ function escVcard(s){
   return String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
 }
 function buildVcard(){
-  var fn=($('iName').value||'').trim();
+  var fn=($('iName').value||'').trim()||'Chester Tan';
   var parts=fn.split(/\s+/).filter(Boolean);
   var last=parts.length>1?parts.pop():(parts[0]||'');
   var first=parts.join(' ');
@@ -641,11 +637,11 @@ function drawQR(canvas,text){
   if(!window.QRCode||typeof QRCode.toCanvas!=='function'){
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle='#111';ctx.font='12px sans-serif';
-    ctx.fillText('QR lib offline',12,28);
+    ctx.fillStyle='#111';ctx.font='14px sans-serif';
+    ctx.fillText('Loading QR…',14,32);
     return;
   }
-  QRCode.toCanvas(canvas,[{data:text,mode:'byte'}],{
+  QRCode.toCanvas(canvas,text,{
     errorCorrectionLevel:'Q',
     margin:3,
     width:canvas.width,
@@ -665,16 +661,6 @@ function renderQR(){
   drawQR($('qrModalCanvas'),vcard);
   if($('qrVcardPreview'))$('qrVcardPreview').textContent=vcard;
 }
-$('qrDownloadVcf').addEventListener('click',function(){
-  var vcard=buildVcard();
-  var name=($('iName').value||'contact').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-')||'contact';
-  var blob=new Blob([vcard],{type:'text/vcard;charset=utf-8'});
-  var url=URL.createObjectURL(blob);
-  var a=document.createElement('a');
-  a.href=url;a.download=name+'.vcf';
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){URL.revokeObjectURL(url)},1000);
-});
 $('qrBadge').addEventListener('click',function(){
   renderQR();
   $('qrModal').classList.add('on');
@@ -1424,11 +1410,15 @@ function loadVoices(){
 }
 $('reload').onclick=loadVoices;
 
+renderQR();
+window.addEventListener('load',renderQR);
+
 Promise.all([pose('stand'),pose('wave'),pose('cross')]).then(function(fs){
   addFiles(fs);return loadVoices();
 }).then(function(){
   $('msg').textContent='IMAGOFLY is ready. Add your own hologram photos, videos and voice, then tap Apply.';
   $('go').onclick();
+  renderQR();
 });
 })();
 </script>
