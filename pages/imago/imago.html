@@ -303,14 +303,17 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
 #links{
   position:absolute;left:10px;top:50%;transform:translateY(-50%);
   display:flex;flex-direction:column;gap:10px;z-index:7;
-  max-width:112px;max-height:55%;overflow-y:auto;padding:4px;
+  max-width:128px;max-height:55%;overflow-y:auto;padding:4px;
 }
 #links button{
-  display:block;width:100%;max-width:104px;text-align:center;
+  display:flex;align-items:center;justify-content:flex-start;gap:6px;
+  width:100%;max-width:120px;text-align:left;
   background:rgba(var(--dkr),0.94);color:#fff;border:1px solid rgba(var(--ar),0.47);
-  font-size:11px;padding:9px 7px;border-radius:12px;
+  font-size:11px;padding:9px 8px;border-radius:12px;
   white-space:normal;overflow-wrap:anywhere;box-shadow:0 0 12px rgba(var(--ar),0.2);
 }
+#links button .ev-title{flex:1;min-width:0}
+#links button .ev-icon{flex-shrink:0;font-size:13px;line-height:1}
 #links button:active{background:var(--acc);color:var(--on)}
 .vwrap{position:relative;display:flex;justify-content:center;gap:8px}
 #askp{
@@ -389,8 +392,8 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
   .dock{right:calc(env(safe-area-inset-right,0px) + 98px);padding:0 7px;gap:7px}
   .dock button{font-size:11px;padding:8px 10px}
   .chips{justify-content:center;flex-wrap:wrap;overflow:visible}
-  #links{left:5px;max-width:88px;max-height:42%;gap:6px}
-  #links button{font-size:10px;padding:7px 5px}
+  #links{left:5px;max-width:104px;max-height:42%;gap:6px}
+  #links button{font-size:10px;padding:7px 6px}
   .size{right:6px;height:20%;top:38%}
   #qrBadge canvas{width:76px;height:76px}
   .event-item{align-items:flex-start;flex-direction:column}
@@ -457,7 +460,10 @@ button.rec{background:#ff4d6d;color:#fff;border:0}
   <div id="eventList" style="display:grid;gap:8px"></div>
   <div class="event-editor">
     <b id="eventEditorHeading">Add a new event</b>
-    <label class="f">Event title<input type="text" id="eventTitle" placeholder="Event title"></label>
+    <div class="row">
+      <label class="f">Event title<input type="text" id="eventTitle" placeholder="Event title"></label>
+      <label class="f">Event icon<select id="eventIcon" class="at" style="min-height:0"></select></label>
+    </div>
     <div class="row">
       <label class="f">Date<input type="date" id="eventDate" class="at" style="min-height:0"></label>
       <label class="f">Time<input type="time" id="eventTime" class="at" style="min-height:0"></label>
@@ -591,6 +597,43 @@ var mode=0,kick=0,cv=$('cv'),cx=cv.getContext('2d'),sc=document.createElement('c
 var SW=140,HW=320;
 var FIELDS=['iName','iTag','iOrg','iTitle','iTel','iMail','iUrl','iLang','iSrc','iTheme','iAbout','iBase','iModel','iGap','iVType','iVoice','iPitch','iRate','iSecs','iOrder'];
 $('iSrc').innerHTML=$('iLang').innerHTML;
+
+var EVENT_ICONS=[
+  {icon:'📅',label:'Calendar'},
+  {icon:'🎟️',label:'Tickets'},
+  {icon:'🎤',label:'Keynote / Talk'},
+  {icon:'🚀',label:'Launch'},
+  {icon:'🛠️',label:'Workshop'},
+  {icon:'🤝',label:'Networking'},
+  {icon:'🏆',label:'Awards'},
+  {icon:'🎥',label:'Livestream / Video'},
+  {icon:'🎧',label:'Podcast / Audio'},
+  {icon:'🌐',label:'Global / Online'},
+  {icon:'📍',label:'Meetup / Venue'},
+  {icon:'🎓',label:'Seminar / Training'},
+  {icon:'💡',label:'Demo / Pitch'},
+  {icon:'🤖',label:'AI / Tech'},
+  {icon:'📊',label:'Conference'},
+  {icon:'🥂',label:'Reception'},
+  {icon:'🎉',label:'Celebration'},
+  {icon:'🍽️',label:'Dinner / VIP'},
+  {icon:'📰',label:'Press / Media'},
+  {icon:'🛍️',label:'Expo / Booth'},
+  {icon:'🎬',label:'Screening'},
+  {icon:'🎵',label:'Concert / Music'},
+  {icon:'🏅',label:'Hackathon / Contest'},
+  {icon:'⏰',label:'Schedule / Reminder'}
+];
+(function populateEventIcons(){
+  var sel=$('eventIcon');if(!sel)return;
+  EVENT_ICONS.forEach(function(it){
+    var opt=document.createElement('option');
+    opt.value=it.icon;
+    opt.textContent=it.icon+'  '+it.label;
+    sel.appendChild(opt);
+  });
+})();
+
 var THEMES={"default":{"ar":"56,225,255","arl":"140,243,255","acc":"#38e1ff","accl":"#8cf3ff","accd":"#00a9d1","on":"#001018","fg":"#dff6ff","gold":"#ffd84a","bg0":"#02070c","bg":"#070b12","s1":"#07111d","s2":"#030810","p1":"#142536","p2":"#091522","inp":"#06121e","sec":"#0b1a28","dkr":"7,24,39"},"jarvis":{"ar":"63,184,255","arl":"150,214,255","acc":"#3fb8ff","accl":"#96d6ff","accd":"#0a7fd0","on":"#00101c","fg":"#e6f4ff","gold":"#ffc23a","bg0":"#020912","bg":"#030b16","s1":"#08182b","s2":"#030a14","p1":"#10263f","p2":"#08162a","inp":"#061424","sec":"#0a1b30","dkr":"6,22,40"},"friday":{"ar":"255,150,40","arl":"255,205,130","acc":"#ff9628","accl":"#ffcd82","accd":"#c75a00","on":"#1a0b00","fg":"#fff1e0","gold":"#ffe08a","bg0":"#0b0502","bg":"#0e0703","s1":"#1c0e05","s2":"#0b0502","p1":"#2e1a0a","p2":"#170c04","inp":"#160b04","sec":"#241308","dkr":"30,15,6"},"ultron":{"ar":"255,45,45","arl":"255,140,140","acc":"#ff2d2d","accl":"#ff8c8c","accd":"#a80000","on":"#180000","fg":"#ffe6e6","gold":"#ff7a7a","bg0":"#080203","bg":"#0a0203","s1":"#1a0608","s2":"#090203","p1":"#2e0c0f","p2":"#16050a","inp":"#150507","sec":"#240a0c","dkr":"28,8,10"}};
 var HCOL={"default":[56,225,255],"jarvis":[63,184,255],"friday":[255,150,40],"ultron":[255,45,45]};
 var HC=HCOL['default'],HL='140,243,255';
@@ -771,7 +814,9 @@ function saveEvents(){
 }
 function clearEventEditor(){
   editingEvent=-1;
-  $('eventTitle').value='';$('eventDate').value='';$('eventTime').value='';
+  $('eventTitle').value='';
+  $('eventIcon').value=EVENT_ICONS[0].icon;
+  $('eventDate').value='';$('eventTime').value='';
   $('eventLocation').value='';$('eventDescription').value='';
   $('eventEditorHeading').textContent='Add a new event';
   $('eventSave').textContent='＋ Add event';$('eventCancel').style.display='none';
@@ -779,9 +824,11 @@ function clearEventEditor(){
 function editEvent(index){
   var e=events[index];if(!e)return;
   editingEvent=index;
-  $('eventTitle').value=e.title||'';$('eventDate').value=e.date||'';
-  $('eventTime').value=e.time||'';$('eventLocation').value=e.location||'';
-  $('eventDescription').value=e.description||'';
+  $('eventTitle').value=e.title||'';
+  $('eventIcon').value=e.icon||EVENT_ICONS[0].icon;
+  $('eventDate').value=e.date||'';
+  $('eventTime').value=e.time||'';
+  $('eventLocation').value=e.location||'';$('eventDescription').value=e.description||'';
   $('eventEditorHeading').textContent='Edit event';
   $('eventSave').textContent='Save changes';$('eventCancel').style.display='';
   $('eventTitle').focus();
@@ -795,7 +842,7 @@ function renderEventsEditor(){
   events.forEach(function(e,index){
     var item=document.createElement('div');item.className='event-item';
     var summary=document.createElement('div');summary.className='event-summary';
-    var title=document.createElement('strong');title.textContent=e.title||'Untitled event';
+    var title=document.createElement('strong');title.textContent=(e.icon?e.icon+' ':'')+(e.title||'Untitled event');
     var details=document.createElement('small');
     details.textContent=[e.date,e.time,e.location].filter(Boolean).join(' · ')||'No date or location';
     summary.appendChild(title);summary.appendChild(details);
@@ -816,15 +863,20 @@ function renderEventsEditor(){
 function renderEventButtons(){
   var container=$('links');if(!container)return;container.textContent='';
   events.forEach(function(e,index){
+    var label=e.title||('Event '+(index+1));
+    var icon=e.icon||EVENT_ICONS[0].icon;
     var b=document.createElement('button');b.type='button';
-    b.textContent=e.title||'Event '+(index+1);
-    b.setAttribute('aria-label','View event: '+(e.title||'Event '+(index+1)));
+    var tSpan=document.createElement('span');tSpan.className='ev-title';tSpan.textContent=label;
+    var iSpan=document.createElement('span');iSpan.className='ev-icon';iSpan.textContent=icon;iSpan.setAttribute('aria-hidden','true');
+    b.appendChild(tSpan);
+    b.appendChild(iSpan);
+    b.setAttribute('aria-label','View event: '+label+' '+icon);
     b.onclick=function(){openEventModal(index)};container.appendChild(b);
   });
 }
 function openEventModal(index){
   var e=events[index];if(!e)return;
-  $('eventModalTitle').textContent=e.title||'Event';
+  $('eventModalTitle').textContent=(e.icon?e.icon+' ':'')+(e.title||'Event');
   $('eventModalDate').textContent=e.date?'📅 '+e.date:'';
   $('eventModalTime').textContent=e.time?'🕒 '+e.time:'';
   $('eventModalLocation').textContent=e.location?'📍 '+e.location:'';
@@ -837,7 +889,14 @@ function closeEventModal(){
 $('eventSave').onclick=function(){
   var title=$('eventTitle').value.trim();
   if(!title){$('eventStatus').textContent='Please enter an event title.';$('eventTitle').focus();return}
-  var e={title:title,date:$('eventDate').value,time:$('eventTime').value,location:$('eventLocation').value.trim(),description:$('eventDescription').value.trim()};
+  var e={
+    title:title,
+    icon:$('eventIcon').value||EVENT_ICONS[0].icon,
+    date:$('eventDate').value,
+    time:$('eventTime').value,
+    location:$('eventLocation').value.trim(),
+    description:$('eventDescription').value.trim()
+  };
   if(editingEvent>=0&&editingEvent<events.length)events[editingEvent]=e;else events.push(e);
   clearEventEditor();renderEventsEditor();saveEvents();
 };
