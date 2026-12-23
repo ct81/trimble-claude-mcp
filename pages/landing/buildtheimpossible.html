@@ -29,7 +29,13 @@ Autodesk Revit – Building information modelling for architectural design, stru
 :root{--bg:#050a14;--bg2:#0a1630;--panel:rgba(18,46,88,.38);--line:rgba(120,205,255,.32);--text:#e8f5ff;--muted:#8db4d6;--glow:#4fc3ff;--glow2:#8a7dff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.5;background-image:radial-gradient(900px 500px at 80% -5%,rgba(79,195,255,.18),transparent 60%),radial-gradient(700px 500px at 0% 40%,rgba(138,125,255,.12),transparent 60%),linear-gradient(rgba(120,205,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(120,205,255,.04) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.5;background-image:radial-gradient(900px 500px at 80% -5%,rgba(79,195,255,.18),transparent 60%),radial-gradient(700px 500px at 0% 40%,rgba(138,125,255,.12),transparent 60%),linear-gradient(rgba(120,205,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(120,205,255,.04) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px;transition:background-color .25s,color .25s}
+body[data-theme="day"]{--bg:#eef5fc;--bg2:#dcebfa;--panel:rgba(255,255,255,.82);--line:rgba(16,42,86,.18);--text:#0e1d34;--muted:#486581;--glow:#0284c7;--glow2:#4f46e5;color-scheme:light;background-image:radial-gradient(900px 500px at 80% -5%,rgba(2,132,199,.12),transparent 60%),radial-gradient(700px 500px at 0% 40%,rgba(79,70,229,.08),transparent 60%),linear-gradient(rgba(16,42,86,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(16,42,86,.05) 1px,transparent 1px)}
+body[data-theme="day"] .stage{background:radial-gradient(circle at 50% 85%,rgba(2,132,199,.18),transparent 55%),linear-gradient(180deg,rgba(224,238,252,.92),rgba(196,219,245,.96))}
+body[data-theme="day"] #cap{background:rgba(255,255,255,.9)}
+body[data-theme="day"] dialog{background:#f8fbff;border-color:var(--glow)}
+body[data-theme="day"] input,body[data-theme="day"] select,body[data-theme="day"] textarea{background:#eef5fc}
+body[data-theme="day"] #avp{background:rgba(248,251,255,.96)}
 .wrap{max-width:1100px;margin:0 auto;padding:0 18px}
 header{display:flex;align-items:center;justify-content:space-between;padding:16px 0;gap:10px}
 .brand{font-weight:700;letter-spacing:.04em}.brand span{color:var(--glow)}
@@ -39,6 +45,7 @@ nav{display:flex;gap:14px;align-items:center;font-size:.9rem}
 nav a{color:var(--muted);text-decoration:none}
 .btn{font:inherit;cursor:pointer;border:1px solid var(--glow);color:#021326;background:linear-gradient(135deg,#7fd8ff,#4fc3ff);border-radius:999px;padding:10px 18px;font-weight:600;box-shadow:0 0 18px rgba(79,195,255,.45);text-decoration:none;display:inline-block}
 .btn.ghost{background:transparent;color:var(--text);box-shadow:none;border-color:var(--line)}
+#themeToggle{padding:10px 13px;line-height:1}
 #songPlay[hidden]{display:none}
 .btn.rec{background:linear-gradient(135deg,#ff7a90,#ff4f6d);color:#fff;border-color:#ff4f6d;box-shadow:0 0 18px rgba(255,79,109,.6)}
 .hero{display:grid;grid-template-columns:1.05fr 1fr;gap:20px;align-items:center;padding:10px 0 30px}
@@ -219,7 +226,7 @@ footer{color:var(--muted);text-align:center;font-size:.8rem;padding:20px 0 30px}
     <div class="brand-tagline">Your Vision. Your Data. Our Solution</div>
   </div>
 
-  <nav><a href="#hub">Solutions</a><a href="#detail">Details</a><button class="btn ghost" id="demoTop">Request a Demo</button></nav>
+  <nav><a href="#hub">Solutions</a><a href="#detail">Details</a><button class="btn ghost" id="demoTop">Request a Demo</button><button class="btn ghost" id="themeToggle" type="button" aria-label="Switch to day mode" aria-pressed="false" title="Toggle day / night mode">☀️</button></nav>
 </header>
 
 <section class="hero">
@@ -289,6 +296,22 @@ footer{color:var(--muted);text-align:center;font-size:.8rem;padding:20px 0 30px}
 const SITE='#';                      // change to your website link
 const DEMO_REQUEST_API='https://trimble-claude-mcp-g86i.onrender.com/api/login/demo-request';
 const CHESTER_EMAIL_API='https://trimble-claude-mcp-g86i.onrender.com/api/login/chester-email';
+const $=id=>document.getElementById(id);
+const themeToggle=$('themeToggle'),themeMeta=document.querySelector('meta[name="theme-color"]');
+function applyTheme(mode){
+  const isDay=mode==='day';
+  document.body.dataset.theme=isDay?'day':'night';
+  themeToggle.textContent=isDay?'🌙':'☀️';
+  themeToggle.setAttribute('aria-pressed',String(isDay));
+  themeToggle.setAttribute('aria-label',isDay?'Switch to night mode':'Switch to day mode');
+  if(themeMeta)themeMeta.content=isDay?'#eef5fc':'#101827';
+}
+applyTheme(localStorage.getItem('hubTheme')==='day'?'day':'night');
+themeToggle.onclick=()=>{
+  const next=document.body.dataset.theme==='day'?'night':'day';
+  localStorage.setItem('hubTheme',next);
+  applyTheme(next);
+};
 const S=[
 {
   ic: '🤖',
@@ -553,7 +576,7 @@ const S=[
     }
   }
 ];
-const $=id=>document.getElementById(id),grid=$('grid'),det=$('detail'),cap=$('cap'),dlg=$('dlg'),mediaDlg=$('mediaDlg'),mediaDlgTitle=$('mediaDlgTitle'),mediaDlgBody=$('mediaDlgBody');
+const grid=$('grid'),det=$('detail'),cap=$('cap'),dlg=$('dlg'),mediaDlg=$('mediaDlg'),mediaDlgTitle=$('mediaDlgTitle'),mediaDlgBody=$('mediaDlgBody');
 $('mini').innerHTML=[...Array(10)].map((_,i)=>`<s style="animation-delay:${i*.18}s"></s>`).join('');
 $('solSel').innerHTML=S.map(s=>`<option value="${s.n}">${s.n}</option>`).join('');
 grid.innerHTML=S.map((s,i)=>`<button class="card" data-i="${i}"><div class="ic">${s.ic}</div><h3>${s.n}</h3><p>${s.t}</p></button>`).join('');
@@ -904,7 +927,7 @@ const dw=new THREE.Mesh(dg,new THREE.MeshBasicMaterial({color:0xd9c8ff,wireframe
  const pend=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),MS({color:0x9be3ff,emissive:0x4fc3ff,emissiveIntensity:1,roughness:.1}));pend.scale.set(1,1.4,1);pend.position.copy(np[10]);pend.position.z+=.04;body.add(pend);
  [-1,1].forEach(s=>{const st=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),goldM);st.position.set(s*.8,-.12,-.06);head.add(st);
   const dr=new THREE.Mesh(new THREE.SphereGeometry(.05,12,10),MS({color:0x9be3ff,emissive:0x4fc3ff,emissiveIntensity:.9,roughness:.1}));dr.scale.set(1,1.5,1);dr.position.set(s*.8,-.3,-.06);head.add(dr);
-  const ch=new THREE.Mesh(cyl,goldM);ch.scale.set(.008,.14,.008);ch.position.set(s*.8,-.2,-.06);head.add(ch)});}
+  const ch=new THREE.Mesh(cyl,goldM);ch.scale.set(.008,.14,.008);ch.position.set(s*.8,-.2,-.06);head.add(ch)})}
 function mkFoot(s,ank){
   const foot=new THREE.Group();ank.add(foot);
   const profile=[[-.29,0,-.56,-.56],[-.22,.13,-.74,-.36],[-.06,.17,-.78,-.23],[.15,.17,-.74,-.29],[.36,.21,-.76,-.4],[.58,.27,-.8,-.49],[.76,.26,-.81,-.55],[.88,.22,-.8,-.6],[.94,0,-.7,-.7]];
@@ -1253,27 +1276,29 @@ if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
 
         deferredPrompt = event;
 
-        installButton.style.display = 'inline-block';
+        if (installButton) installButton.style.display = 'inline-block';
 
     });
 
-    installButton.addEventListener('click', async () => {
+    if (installButton) {
+        installButton.addEventListener('click', async () => {
 
-        if (!deferredPrompt) return;
+            if (!deferredPrompt) return;
 
-        deferredPrompt.prompt();
+            deferredPrompt.prompt();
 
-        await deferredPrompt.userChoice;
+            await deferredPrompt.userChoice;
 
-        deferredPrompt = null;
+            deferredPrompt = null;
 
-        installButton.style.display = 'none';
+            installButton.style.display = 'none';
 
-    });
+        });
+    }
 
     // Detect installed application
     window.addEventListener('appinstalled', () => {
-        installButton.style.display = 'none';
+        if (installButton) installButton.style.display = 'none';
         console.log('Application installed!');
     });
 
