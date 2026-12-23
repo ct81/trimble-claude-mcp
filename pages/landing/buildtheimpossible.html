@@ -80,9 +80,20 @@ h2{font-size:1.6rem;margin:10px 0 4px}
 @keyframes bl{50%{opacity:.25}}
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .shot{height:84px;padding:0}
+.media-trigger{cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s}
+.media-trigger:hover{border-color:var(--glow);box-shadow:0 0 18px rgba(79,195,255,.35)}
+.shot.media-trigger:hover{transform:translateY(-2px)}
+.shot.v::after{content:"⛶";position:absolute;right:6px;top:6px;z-index:2;font-size:.75rem;line-height:1;padding:3px 5px;border-radius:6px;background:rgba(5,14,30,.82);color:var(--glow);border:1px solid var(--line);pointer-events:none}
 .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 dialog{background:#0a1a34;color:var(--text);border:1px solid var(--glow);border-radius:18px;padding:20px;width:min(92vw,420px);box-shadow:0 0 40px rgba(79,195,255,.35)}
 dialog::backdrop{background:rgba(2,6,14,.7)}
+dialog.media-dlg{width:min(94vw,960px);max-width:960px;padding:16px}
+.media-dlg-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.media-dlg-title{margin:0;font-size:1rem;color:var(--glow);font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.media-dlg-body{position:relative;width:100%;aspect-ratio:16/9;max-height:74vh;border-radius:12px;overflow:hidden;background:#040a16;border:1px solid var(--line)}
+.media-dlg-body img,.media-dlg-body video,.media-dlg-body iframe{width:100%;height:100%;border:0;display:block}
+.media-dlg-body img{object-fit:contain}
+.media-dlg-body video{object-fit:contain}
 label{display:block;font-size:.8rem;color:var(--muted);margin-top:10px}
 input,select,textarea{width:100%;font:inherit;color:var(--text);background:#07122a;border:1px solid var(--line);border-radius:10px;padding:9px}
 .form-status{min-height:1.5em;margin:10px 0 0;color:var(--muted);font-size:.9rem}.form-status.error{color:#ff7a90}
@@ -263,6 +274,14 @@ footer{color:var(--muted);text-align:center;font-size:.8rem;padding:20px 0 30px}
     <div class="row"><button class="btn" id="sendRequest" type="submit">Send request</button><button class="btn ghost" type="button" id="close">Cancel</button></div>
     <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
   </form>
+</dialog>
+
+<dialog id="mediaDlg" class="media-dlg" aria-label="Media preview">
+  <div class="media-dlg-head">
+    <h3 class="media-dlg-title" id="mediaDlgTitle">Preview</h3>
+    <button class="btn ghost" type="button" id="mediaDlgClose" style="padding:6px 14px">✕ Close</button>
+  </div>
+  <div class="media-dlg-body" id="mediaDlgBody"></div>
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -534,27 +553,68 @@ const S=[
     }
   }
 ];
-const $=id=>document.getElementById(id),grid=$('grid'),det=$('detail'),cap=$('cap'),dlg=$('dlg');
+const $=id=>document.getElementById(id),grid=$('grid'),det=$('detail'),cap=$('cap'),dlg=$('dlg'),mediaDlg=$('mediaDlg'),mediaDlgTitle=$('mediaDlgTitle'),mediaDlgBody=$('mediaDlgBody');
 $('mini').innerHTML=[...Array(10)].map((_,i)=>`<s style="animation-delay:${i*.18}s"></s>`).join('');
 $('solSel').innerHTML=S.map(s=>`<option value="${s.n}">${s.n}</option>`).join('');
 grid.innerHTML=S.map((s,i)=>`<button class="card" data-i="${i}"><div class="ic">${s.ic}</div><h3>${s.n}</h3><p>${s.t}</p></button>`).join('');
 let cur=-1;
+function isDrivePreview(url){return /drive\.google\.com\/file\/d\/[^/]+\/preview/.test(url)}
 function renderVideoSlot(url){
   if(!url)return'';
-  if(/drive\.google\.com\/file\/d\/[^/]+\/preview/.test(url)){
-    return`<iframe src="${url}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:100%;border:0;display:block"></iframe>`;
+  if(isDrivePreview(url)){
+    return`<iframe src="${url}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:100%;border:0;display:block;pointer-events:none"></iframe>`;
   }
-  return`<video src="${url}" autoplay muted loop playsinline controls preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block"></video>`;
+  return`<video src="${url}" autoplay muted loop playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none"></video>`;
 }
+function openMediaModal({type,src,title}){
+  if(!src)return;
+  mediaDlgTitle.textContent=title||'Media preview';
+  if(type==='image'){
+    const img=document.createElement('img');
+    img.src=src;
+    img.alt=title||'Enlarged preview';
+    mediaDlgBody.replaceChildren(img);
+  }else if(type==='video'){
+    if(isDrivePreview(src)){
+      const iframe=document.createElement('iframe');
+      iframe.src=src;
+      iframe.allow='autoplay; fullscreen';
+      iframe.allowFullscreen=true;
+      mediaDlgBody.replaceChildren(iframe);
+    }else{
+      const video=document.createElement('video');
+      video.src=src;
+      video.controls=true;
+      video.autoplay=true;
+      video.playsInline=true;
+      mediaDlgBody.replaceChildren(video);
+    }
+  }
+  if(!mediaDlg.open)mediaDlg.showModal();
+}
+function closeMediaModal(){
+  const video=mediaDlgBody.querySelector('video');
+  if(video){video.pause();video.removeAttribute('src');video.load()}
+  mediaDlgBody.replaceChildren();
+  if(mediaDlg.open)mediaDlg.close();
+}
+$('mediaDlgClose').onclick=closeMediaModal;
+mediaDlg.addEventListener('cancel',e=>{e.preventDefault();closeMediaModal()});
+mediaDlg.addEventListener('click',e=>{if(e.target===mediaDlg)closeMediaModal()});
 function show(i,speak,scroll){
   cur=i;const s=S[i],m=s.media||{};
   grid.querySelectorAll('.card').forEach((c,k)=>c.classList.toggle('on',k===i));
   det.innerHTML=`<div class="panel"><h3>Product description</h3><h2 style="margin-top:0">${s.ic} ${s.n} ${s.a}</h2><p>${s.d}</p>
   <h3 style="margin-top:16px">Key features</h3><ul class="feat">${s.f.map(x=>`<li>${x}</li>`).join('')}</ul>
   <div class="links"><button class="btn" id="dBtn">Request a Demo</button><a class="btn ghost" href="${s.si}" target="_blank" rel="noopener">Website link ↗</a><button class="btn ghost" id="lBtn">🔊 Listen again</button></div></div>
-  <div class="panel"><h3>Live demo</h3><div class="live"><div class="bar"><span class="dot"></span>LIVE · ${s.n.toUpperCase()}</div>${m.live?`<img src="${m.live}" alt="${s.n} live view" style="width:100%;height:122px;object-fit:cover;border-radius:8px;display:block">`:''}</div>
-  <h3 style="margin-top:16px">Screenshots and videos</h3><div class="shots"><div class="shot">${m.shots?.[0]?`<img src="${m.shots[0]}" alt="${s.n} screenshot 1" style="width:100%;height:100%;object-fit:cover;display:block">`:''}</div><div class="shot">${m.shots?.[1]?`<img src="${m.shots[1]}" alt="${s.n} screenshot 2" style="width:100%;height:100%;object-fit:cover;display:block">`:''}</div><div class="shot v">${renderVideoSlot(m.video)}</div></div>
+  <div class="panel"><h3>Live demo</h3><div class="live${m.live?' media-trigger':''}" id="liveBox" ${m.live?'role="button" tabindex="0" title="Click to enlarge live demo"':''}><div class="bar"><span class="dot"></span>LIVE · ${s.n.toUpperCase()}</div>${m.live?`<img src="${m.live}" alt="${s.n} live view" style="width:100%;height:122px;object-fit:cover;border-radius:8px;display:block">`:''}</div>
+  <h3 style="margin-top:16px">Screenshots and videos</h3><div class="shots"><div class="shot${m.shots?.[0]?' media-trigger':''}" id="shot0" ${m.shots?.[0]?'role="button" tabindex="0" title="Click to enlarge screenshot 1"':''}>${m.shots?.[0]?`<img src="${m.shots[0]}" alt="${s.n} screenshot 1" style="width:100%;height:100%;object-fit:cover;display:block">`:''}</div><div class="shot${m.shots?.[1]?' media-trigger':''}" id="shot1" ${m.shots?.[1]?'role="button" tabindex="0" title="Click to enlarge screenshot 2"':''}>${m.shots?.[1]?`<img src="${m.shots[1]}" alt="${s.n} screenshot 2" style="width:100%;height:100%;object-fit:cover;display:block">`:''}</div><div class="shot v${m.video?' media-trigger':''}" id="vidBox" ${m.video?'role="button" tabindex="0" title="Click to enlarge video"':''}>${renderVideoSlot(m.video)}</div></div>
   <div class="links"><button class="btn ghost" id="cBtn">Contact us</button></div></div>`;
+  const bindPopup=(id,opts)=>{const el=$(id);if(!el)return;const fn=()=>openMediaModal(opts);el.onclick=fn;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}};
+  if(m.live)bindPopup('liveBox',{type:'image',src:m.live,title:`${s.n} — Live Demo`});
+  if(m.shots?.[0])bindPopup('shot0',{type:'image',src:m.shots[0],title:`${s.n} — Screenshot 1`});
+  if(m.shots?.[1])bindPopup('shot1',{type:'image',src:m.shots[1],title:`${s.n} — Screenshot 2`});
+  if(m.video)bindPopup('vidBox',{type:'video',src:m.video,title:`${s.n} — Demo Video`});
   const open=()=>{$('solSel').value=s.n;openDemo()};
   $('dBtn').onclick=open;$('cBtn').onclick=open;
   $('lBtn').onclick=()=>say(pitch(i));
