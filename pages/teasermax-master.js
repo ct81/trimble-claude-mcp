@@ -14,6 +14,15 @@ document.addEventListener('DOMContentLoaded', async (event) => {
             switch (event) {
                 case "extension.command":
                     //"Command executed by the user: args.data"
+
+                    if (obj == 'submenu_1_clicked') {
+                        console.log("=====GET1: " + obj);
+                        window.open(locationParent + '/landing/buildtheimpossible.html?accessToken=' + document.getElementById('hdnAccessTokenDetail').value + '&projectId=' + document.getElementById('hdnProjectDetail').value + '&modelId=nil' + '&userId=' + document.getElementById('hdnUserId').value + '&userEmail=' + encodeURIComponent(document.getElementById('hdnUserEmail').value), '_self');
+                    }
+                    if (obj == 'submenu_2_clicked') {
+                        console.log("=====GET2: " + obj);
+                        window.open(locationParent + '/teasermax.html?accessToken=' + document.getElementById('hdnAccessTokenDetail').value + '&projectId=' + document.getElementById('hdnProjectDetail').value + '&modelId=nil' + '&userId=' + document.getElementById('hdnUserId').value + '&userEmail=' + encodeURIComponent(document.getElementById('hdnUserEmail').value), '_self');
+                    }
                     break;
                 case "extension.accessToken":
                     //"Accestoken or status: args.data"
@@ -32,6 +41,16 @@ document.addEventListener('DOMContentLoaded', async (event) => {
             , icon: "https://api.iconify.design/tabler/player-play.svg?color=%23FFFFFF"
             , command: "main_nav_menu_clicked"
             , subMenus: [
+                {
+                    title: "Website",
+                    icon: "https://api.iconify.design/tabler/world.svg?color=%23FFFFFF",
+                    command: "submenu_1_clicked",
+                }
+                ,{
+                    title: "Videos",
+                    icon: "https://api.iconify.design/tabler/video.svg?color=%23FFFFFF",
+                    command: "submenu_2_clicked",
+                }
                 // , {
                 //     title: "Auth",
                 //     icon: "https://components.connect.trimble.com/trimble-connect-project-workspace-api/logo192.png",

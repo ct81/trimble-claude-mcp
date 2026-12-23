@@ -1,8 +1,8 @@
 {
 "icon": "https://api.iconify.design/tabler/player-play.svg?color=%23FFFFFF",
 "title": "Build the Impossible",
- "url": "https://trimble-claude-mcp-g86i.onrender.com/pages/teasermax.html",
-"description": "Videos, shorts, teasers, demos",
+ "url": "https://trimble-claude-mcp-g86i.onrender.com/pages/landing/buildtheimpossible.html",
+"description": "Website, Videos, shorts, teasers, demos",
 "configCommand": "do_config",
 "enabled": true
 }
