@@ -979,7 +979,11 @@ function draw(t){
   var vw=el.videoWidth||el.naturalWidth,vh=el.videoHeight||el.naturalHeight;if(!vw||!vh)return;
   var LH=Math.round(SW*vh/vw),HH=Math.round(HW*vh/vw),N=HW*HH,i,k,x,y;
   if(sc.width!==SW||sc.height!==LH){sc.width=SW;sc.height=LH}
-  if(hc.width!==HW||hc.height!==HH){hc.width=oc.width=cv.width=HW;hc.height=oc.height=cv.height=HH;hx.imageSmoothingQuality='high';Lb=new Float32Array(N);Mb=new Float32Array(N)}
+  if(hc.width!==HW||hc.height!==HH){
+    hc.width=oc.width=cv.width=HW;hc.height=oc.height=cv.height=HH;
+    hx.imageSmoothingQuality='high';Lb=new Float32Array(N);Mb=new Float32Array(N);
+  }
+  sx.clearRect(0,0,SW,LH);hx.clearRect(0,0,HW,HH);
   sx.drawImage(el,0,0,SW,LH);hx.drawImage(el,0,0,HW,HH);
   var B=segment(sx.getImageData(0,0,SW,LH).data,SW,LH,+$('tol').value).B,p=hx.getImageData(0,0,HW,HH).data,L=Lb,M=Mb;
   for(i=0;i<N;i++){k=i*4;L[i]=(.3*p[k]+.59*p[k+1]+.11*p[k+2])/255}
@@ -995,14 +999,15 @@ function draw(t){
   for(y=1;y<HH-1;y++){
     var row=(y%3===0)?.8:1,bd=Math.abs(y-band)<bs?1:0,fade=Math.min(1,(HH-y)/(HH*.05));
     for(x=1;x<HW-1;x++){
-      i=y*HW+x;var a=Math.min(1,Math.max(0,(M[i]-.2)/.5));if(a<.02)continue;
+      i=y*HW+x;var a=Math.min(1,Math.max(0,(M[i]-.2)/.5));
+      k=i*4;
+      if(a<.02){q[k]=0;q[k+1]=0;q[k+2]=0;q[k+3]=0;continue;}
       var c=L[i],av=(c+L[i-1]+L[i+1]+L[i-HW]+L[i+HW])/5,
       l=Math.min(1,Math.max(0,c+(c-av)*2.4+(c-.5)*.25)),
       gx=L[i-HW+1]+2*L[i+1]+L[i+HW+1]-L[i-HW-1]-2*L[i-1]-L[i+HW-1],
       gy=L[i+HW-1]+2*L[i+HW]+L[i+HW+1]-L[i-HW-1]-2*L[i-HW]-L[i-HW+1],
       e=Math.min(1,Math.sqrt(gx*gx+gy*gy)*1.1),rim=Math.max(0,1-M[i]*1.25),
       w=Math.min(1,e*.9+rim*1.2+bd*.45);
-      k=i*4;
       var tt=.35+l*.6+w*.7;
       q[k]=Math.min(255,HC[0]*tt+w*50+p[k]*.08);
       q[k+1]=Math.min(255,HC[1]*tt+w*50+p[k+1]*.08);
@@ -1010,7 +1015,9 @@ function draw(t){
       q[k+3]=a*(105+l*110+w*90)*row*fade;
     }
   }
-  ox.putImageData(o,0,0);cx.clearRect(0,0,HW,HH);
+  ox.clearRect(0,0,HW,HH);
+  ox.putImageData(o,0,0);
+  cx.clearRect(0,0,HW,HH);
   if(!gl&&Math.random()<.04)gl=3;
   if(gl>0){
     gl--;var g1=Math.floor(HH*Math.random()*.8),hh=Math.floor(HH*.08+3),dx=(Math.random()-.5)*14;
@@ -1036,7 +1043,11 @@ function next(){
   var o=srcs[idx],n;if(o&&o.video){o.el.pause();o.el.muted=true}
   if($('iOrder').value==='random'){do{n=c[Math.random()*c.length|0]}while(n===idx)}
   else{var q=c.indexOf(idx);n=c[(q<0?0:q+1)%c.length]}
-  idx=n;var nx=srcs[idx];if(nx.video){nx.el.currentTime=0;nx.el.play().catch(function(){})}
+  idx=n;
+  gl=0;
+  cx.clearRect(0,0,cv.width,cv.height);
+  ox.clearRect(0,0,oc.width,oc.height);
+  var nx=srcs[idx];if(nx.video){nx.el.currentTime=0;nx.el.play().catch(function(){})}
   cv.classList.remove('g');void cv.offsetWidth;cv.classList.add('g');
 }
 function secs(){var v=parseFloat($('iSecs').value);return Math.max(1,isFinite(v)&&v>0?v:5)*1000}
